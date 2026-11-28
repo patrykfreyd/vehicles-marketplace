@@ -13,6 +13,76 @@ const visibleGeneration = { derivatives: { some: approved } };
 const visibleModel = { generations: { some: visibleGeneration } };
 const ROOT = { label: 'Research', path: '/research' };
 const PUBLIC_RELIABILITY = ['SOURCE_CONFIRMED', 'APPROVED'] as const;
+const rangeFields = {
+  powerBhp: true,
+  torqueNm: true,
+  zeroToSixtyTwoSeconds: true,
+  topSpeedMph: true,
+  lengthMm: true,
+  widthMm: true,
+  heightMm: true,
+  bootCapacityLitres: true,
+  combinedMpg: true,
+  insuranceGroup: true,
+} satisfies Prisma.DerivativeMinAggregateInputType;
+
+type Summary = NonNullable<ResearchPage['summary']>;
+
+async function catalogueSummary(scope: Prisma.DerivativeWhereInput): Promise<Summary> {
+  const where = { ...scope, ...approved };
+  const [ranges, shapes, engineFamilies, equipment] = await Promise.all([
+    db.derivative.aggregate({ where, _count: true, _min: rangeFields, _max: rangeFields }),
+    db.derivative.groupBy({ where, by: ['bodyStyle', 'fuel'] }),
+    db.derivative.findMany({
+      where: { ...where, engineFamily: { not: null } },
+      distinct: ['engineFamily'],
+      select: {
+        id: true,
+        engineFamily: true,
+        generationId: true,
+        generation: { select: { modelId: true, model: { select: { makeId: true } } } },
+      },
+      orderBy: [{ engineFamily: 'asc' }, { id: 'asc' }],
+    }),
+    db.equipment.findMany({
+      where: { derivatives: { some: { derivative: where } } },
+      select: { name: true },
+      orderBy: { name: 'asc' },
+    }),
+  ]);
+  function bounds(field: keyof typeof rangeFields): [number, number] | undefined {
+    const low = ranges._min[field];
+    const high = ranges._max[field];
+    return low === null || high === null ? undefined : [low, high];
+  }
+  return {
+    variantCount: ranges._count,
+    bodyStyles: [...new Set(shapes.map((row) => row.bodyStyle))].sort(),
+    fuels: [...new Set(shapes.map((row) => row.fuel))].sort(),
+    engines: engineFamilies.flatMap((row) => {
+      const slug = row.engineFamily && slugifyPart(row.engineFamily);
+      if (!slug || !row.engineFamily) return [];
+      const path = researchDerivativePath(
+        row.generation.model.makeId,
+        row.generation.modelId,
+        row.generationId,
+        row.id,
+      );
+      return [{ label: row.engineFamily, path: `${path}/engines/${slug}` }];
+    }),
+    equipment: [...new Set(equipment.map((row) => row.name))],
+    powerBhp: bounds('powerBhp'),
+    torqueNm: bounds('torqueNm'),
+    zeroToSixtyTwoSeconds: bounds('zeroToSixtyTwoSeconds'),
+    topSpeedMph: bounds('topSpeedMph'),
+    lengthMm: bounds('lengthMm'),
+    widthMm: bounds('widthMm'),
+    heightMm: bounds('heightMm'),
+    bootCapacityLitres: bounds('bootCapacityLitres'),
+    combinedMpg: bounds('combinedMpg'),
+    insuranceGroup: bounds('insuranceGroup'),
+  };
+}
 
 @Injectable()
 export class ResearchService {
@@ -38,21 +108,27 @@ export class ResearchService {
     const [makeId, model, generation, variant, engineDir, engine] = parts;
     if (!makeId || (parts.length > 4 && (parts.length !== 6 || engineDir !== 'engines')))
       return null;
-    const modelId = `${makeId}-${model}`;
-    const generationId = `${modelId}-${generation}`;
+    const scopedModelId = `${makeId}-${model}`;
     const make = await db.make.findFirst({
       where: { id: makeId, models: { some: visibleModel } },
       select: {
         name: true,
         models: {
-          where: { ...visibleModel, ...(model && { id: modelId }) },
+          where: { ...visibleModel, ...(model && { id: { in: [scopedModelId, model] } }) },
           orderBy: [{ name: 'asc' }, { id: 'asc' }],
           select: {
             id: true,
             name: true,
             ...(model && {
               generations: {
-                where: { ...visibleGeneration, ...(generation && { id: generationId }) },
+                where: {
+                  ...visibleGeneration,
+                  ...(generation && {
+                    id: {
+                      in: [`${scopedModelId}-${generation}`, `${model}-${generation}`, generation],
+                    },
+                  }),
+                },
                 orderBy: [{ productionStartYear: 'desc' }, { id: 'asc' }],
                 select: {
                   id: true,
@@ -82,11 +158,15 @@ export class ResearchService {
           path: `${makeLink.path}/${catalogueChildSegment(item.id, makeId)}`,
         })),
         search: SearchRequestSchema.parse({ makeIds: [makeId] }),
+        summary: await catalogueSummary({ generation: { model: { makeId } } }),
       };
     }
 
-    const modelRow = make.models[0];
+    const modelRow =
+      make.models.find((item) => item.id === scopedModelId) ??
+      make.models.find((item) => catalogueChildSegment(item.id, makeId) === model);
     if (!modelRow) return null;
+    const modelId = modelRow.id;
     const modelLink = { label: modelRow.name, path: `${makeLink.path}/${model}` };
     const modelTitle = `${make.name} ${modelRow.name}`;
     if (!generation) {
@@ -102,11 +182,15 @@ export class ResearchService {
           path: `${modelLink.path}/${catalogueChildSegment(item.id, modelId)}`,
         })),
         search: SearchRequestSchema.parse({ modelIds: [modelId] }),
+        summary: await catalogueSummary({ generation: { modelId } }),
       };
     }
 
-    const generationRow = modelRow.generations[0];
+    const generationRow =
+      modelRow.generations.find((item) => item.id === `${modelId}-${generation}`) ??
+      modelRow.generations.find((item) => catalogueChildSegment(item.id, modelId) === generation);
     if (!generationRow) return null;
+    const generationId = generationRow.id;
     const generationLink = { label: generationRow.code, path: `${modelLink.path}/${generation}` };
     const variants = await db.derivative.findMany({
       where: { generationId, ...approved },
@@ -128,6 +212,7 @@ export class ResearchService {
         breadcrumb: [ROOT, makeLink, modelLink],
         children: links,
         search: SearchRequestSchema.parse({ generationIds: [generationId] }),
+        summary: await catalogueSummary({ generationId }),
       };
     }
 

@@ -78,6 +78,7 @@ export class PublicPagesService {
       model,
       fuel: derivative?.fuel,
       bodyStyle: derivative?.bodyStyle,
+      derivativeId: derivative?.id,
       researchPath: derivative
         ? researchDerivativePath(
             derivative.generation.model.makeId,

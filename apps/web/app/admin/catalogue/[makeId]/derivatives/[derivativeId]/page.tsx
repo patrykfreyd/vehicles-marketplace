@@ -47,6 +47,7 @@ import {
   showToast,
 } from '@vehicles-marketplace/ui-web';
 import { apiClient } from '../../../../../_lib/api-client';
+import { ReliabilityEditor } from '../../../_components/reliability-editor';
 
 const BODY_STYLES = [
   'HATCHBACK',
@@ -408,6 +409,7 @@ export default function DerivativeDetailPage() {
           <TabsTrigger value="details">Details</TabsTrigger>
           <TabsTrigger value="aliases">Aliases</TabsTrigger>
           <TabsTrigger value="sources">Sources</TabsTrigger>
+          <TabsTrigger value="reliability">Reliability</TabsTrigger>
         </TabsList>
 
         <TabsContent value="details">
@@ -681,6 +683,13 @@ export default function DerivativeDetailPage() {
               </p>
             </CardContent>
           </Card>
+        </TabsContent>
+        <TabsContent value="reliability">
+          <ReliabilityEditor
+            key={detail.id}
+            derivativeId={detail.id}
+            engineFamily={detail.engineFamily}
+          />
         </TabsContent>
       </Tabs>
 

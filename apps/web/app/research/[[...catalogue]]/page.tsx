@@ -54,6 +54,76 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function SummarySpecs({ summary }: { summary: NonNullable<ResearchPage['summary']> }) {
+  function range(values?: [number, number]) {
+    if (values) return values[0] === values[1] ? values[0] : values.join('–');
+  }
+  return (
+    <>
+      <Section title="Specs">
+        <SpecRows rows={specRows({ 'Body styles': summary.bodyStyles, Fuels: summary.fuels })} />
+      </Section>
+      <Section title="Performance">
+        <SpecRows
+          rows={specRows({
+            'Power (bhp)': range(summary.powerBhp),
+            'Torque (Nm)': range(summary.torqueNm),
+            '0–62 mph (seconds)': range(summary.zeroToSixtyTwoSeconds),
+            'Top speed (mph)': range(summary.topSpeedMph),
+          })}
+        />
+      </Section>
+      <Section title="Dimensions">
+        <SpecRows
+          rows={specRows({
+            'Length (mm)': range(summary.lengthMm),
+            'Width (mm)': range(summary.widthMm),
+            'Height (mm)': range(summary.heightMm),
+            'Boot capacity (litres)': range(summary.bootCapacityLitres),
+          })}
+        />
+      </Section>
+      <Section title="Equipment">
+        {summary.equipment.length ? (
+          <>
+            <p>Factory equipment recorded on one or more variants.</p>
+            <ul className="list-disc pl-5">
+              {summary.equipment.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>Factory equipment is currently unrecorded for these variants.</p>
+        )}
+      </Section>
+      <Section title="Engines">
+        {summary.engines.length ? (
+          <ul className="flex flex-wrap gap-4">
+            {summary.engines.map((engine) => (
+              <li key={engine.path}>
+                <Link href={engine.path} className="text-primary underline">
+                  {engine.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Engine families are currently unrecorded for these variants.</p>
+        )}
+      </Section>
+      <Section title="Running Costs">
+        <SpecRows
+          rows={specRows({
+            'Combined fuel economy (UK mpg)': range(summary.combinedMpg),
+            'Insurance group': range(summary.insuranceGroup),
+          })}
+        />
+      </Section>
+    </>
+  );
+}
+
 function CatalogueSpecs({
   page,
   spec,
@@ -220,9 +290,8 @@ export default async function Page({ params }: Props) {
             </p>
           ) : (
             <p>
-              Select a{' '}
-              {page.type === 'MAKE' ? 'model' : page.type === 'MODEL' ? 'generation' : 'variant'} to
-              explore its specs.
+              {page.summary?.variantCount}{' '}
+              {page.summary?.variantCount === 1 ? 'variant' : 'variants'} in the catalogue.
             </p>
           )}
         </Section>
@@ -244,6 +313,7 @@ export default async function Page({ params }: Props) {
           )}
         </Section>
       )}
+      {page.summary && <SummarySpecs summary={page.summary} />}
       {spec && <CatalogueSpecs page={page} spec={spec} />}
       {page.search && (
         <ResearchInventory key={page.path} filters={page.search} derivativeId={spec?.id} />

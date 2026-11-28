@@ -74,7 +74,7 @@ export default async function Page({ params }: Props) {
   const listing = await getListing(id);
   const url = siteUrl(`/listings/${encodeURIComponent(id)}`);
   return (
-    <div data-page-type="LISTING">
+    <div data-page-type="LISTING" data-catalogue-id={listing?.derivativeId}>
       {listing && (
         <JsonLd
           value={{

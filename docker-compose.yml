@@ -31,7 +31,7 @@ services:
       # silently inherit apps/api's PORT=3001 and listen on the wrong port
       # (verified: happened during local testing of this plan).
       PORT: '3000'
-      INTERNAL_API_URL: http://api:3001
+      INTERNAL_API_URL: http://api:${PORT:-3001}
 
   api:
     build:
