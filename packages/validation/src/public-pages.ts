@@ -1,0 +1,52 @@
+import { z } from 'zod';
+
+const slug = z
+  .string()
+  .trim()
+  .max(150)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and hyphens');
+export const ArticleInputSchema = z.object({
+  slug,
+  title: z.string().trim().min(1).max(160),
+  bodyMarkdown: z.string().trim().min(1).max(50_000),
+  relatedMakeId: slug.optional(),
+  relatedModelId: slug.optional(),
+  publish: z.boolean(),
+});
+export type ArticleInput = z.infer<typeof ArticleInputSchema>;
+
+export const ArticleSummarySchema = z.object({
+  slug,
+  title: z.string(),
+  publishedAt: z.iso.datetime().nullable(),
+});
+export const ArticleSchema = ArticleSummarySchema.extend({
+  id: z.string(),
+  bodyMarkdown: z.string(),
+  relatedMakeId: z.string().nullable(),
+  relatedModelId: z.string().nullable(),
+});
+export type Article = z.infer<typeof ArticleSchema>;
+
+export const SitemapEntrySchema = z.object({
+  path: z.string(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const PublicListingPageSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  status: z.enum(['LIVE', 'RESERVED']),
+  pricePence: z.number().int(),
+  location: z.string().nullable(),
+  images: z.array(z.string()),
+  mileageMiles: z.number().int(),
+  firstRegisteredAt: z.iso.datetime().nullable(),
+  make: z.string().optional(),
+  model: z.string().optional(),
+  fuel: z.string().optional(),
+  bodyStyle: z.string().optional(),
+  researchPath: z.string().optional(),
+});
+export type PublicListingPage = z.infer<typeof PublicListingPageSchema>;

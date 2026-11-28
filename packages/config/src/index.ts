@@ -157,3 +157,5 @@ export function redisConnectionOptions(value: string) {
 export function loadEnv(env: Record<string, string | undefined> = process.env): Env {
   return EnvSchema.parse(env);
 }
+
+export { invalidateResearchCache, researchCacheToken } from './research-cache';

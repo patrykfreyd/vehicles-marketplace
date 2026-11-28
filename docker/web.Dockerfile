@@ -25,6 +25,8 @@ ENV NODE_ENV=production
 # Production all set it the same way `DATABASE_URL` etc. already are).
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ARG APP_URL
+ENV APP_URL=${APP_URL}
 RUN pnpm --filter @vehicles-marketplace/web build
 EXPOSE 3000
 CMD ["pnpm", "--filter", "@vehicles-marketplace/web", "start"]

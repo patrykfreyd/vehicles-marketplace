@@ -1,0 +1,54 @@
+model Article {
+  id             String    @id
+  slug           String    @unique
+  title          String
+  bodyMarkdown   String    @map("body_markdown") @db.Text
+  relatedMakeId  String?   @map("related_make_id")
+  relatedMake    Make?     @relation(fields: [relatedMakeId], references: [id], onDelete: SetNull)
+  relatedModelId String?   @map("related_model_id")
+  relatedModel   Model?    @relation(fields: [relatedModelId], references: [id], onDelete: SetNull)
+  authorUserId   String    @map("author_user_id")
+  author         User      @relation(fields: [authorUserId], references: [id])
+  publishedAt    DateTime? @map("published_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([publishedAt])
+  @@map("articles")
+}
+
+model CatalogueReliabilityNote {
+  id           String          @id
+  derivativeId String?        @map("derivative_id")
+  derivative   Derivative?    @relation(fields: [derivativeId], references: [id], onDelete: Cascade)
+  makeId       String?        @map("make_id")
+  make         Make?          @relation(fields: [makeId], references: [id], onDelete: Cascade)
+  engineSlug   String?        @map("engine_slug")
+  title        String
+  body         String          @db.Text
+  status       CatalogueStatus @default(AI_DRAFT)
+  sourceId     String?         @map("source_id")
+  source       CatalogueSource? @relation(fields: [sourceId], references: [id])
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  @@index([derivativeId, status])
+  @@index([makeId, engineSlug, status])
+  @@map("catalogue_reliability_notes")
+}
+
+enum CatalogueEquipmentFitment {
+  STANDARD
+  OPTIONAL
+}
+
+model DerivativeEquipment {
+  derivativeId String                   @map("derivative_id")
+  derivative   Derivative               @relation(fields: [derivativeId], references: [id], onDelete: Cascade)
+  equipmentId  String                   @map("equipment_id")
+  equipment    Equipment                @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  fitment      CatalogueEquipmentFitment
+
+  @@id([derivativeId, equipmentId])
+  @@map("derivative_equipment")
+}

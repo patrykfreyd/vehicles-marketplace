@@ -6,6 +6,7 @@ import { PhotoViewer } from './photo-viewer';
 import { Button } from './button';
 import { Input } from './input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs';
+import { SpecRows } from './spec-rows';
 
 export function VehicleDetail({
   detail: d,
@@ -82,14 +83,7 @@ export function VehicleDetail({
         {VEHICLE_DETAIL_TABS.map((tab) => (
           <TabsContent key={tab} value={tab}>
             <h2 className="mb-4 text-xl font-semibold">{tab}</h2>
-            <dl className="divide-y">
-              {sections[tab]!.map(([label, value], i) => (
-                <div key={`${label}-${i}`} className="grid gap-2 py-3 sm:grid-cols-[220px_1fr]">
-                  <dt className="font-medium">{label}</dt>
-                  <dd className="whitespace-pre-line">{value}</dd>
-                </div>
-              ))}
-            </dl>
+            <SpecRows rows={sections[tab]!} />
           </TabsContent>
         ))}
       </Tabs>

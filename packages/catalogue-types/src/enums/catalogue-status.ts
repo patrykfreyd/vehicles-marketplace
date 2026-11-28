@@ -15,3 +15,7 @@ export const CatalogueStatusSchema = z.enum([
 ]);
 
 export type CatalogueStatus = z.infer<typeof CatalogueStatusSchema>;
+
+export function canApproveCatalogueRecord(status: CatalogueStatus): boolean {
+  return status === 'SOURCE_CONFIRMED' || status === 'APPROVED';
+}
