@@ -50,6 +50,8 @@ model Listing {
   priceHistory ListingPriceHistory[]
   likes        Like[]
   watchlists   Watchlist[]
+  collectionItems CollectionItem[]
+  recentlyViewed  RecentlyViewed[]
   media        Media[]
   aiSummary    ListingAiSummary?
 

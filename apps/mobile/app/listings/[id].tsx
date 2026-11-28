@@ -12,6 +12,7 @@ import {
 import { money } from '@vehicles-marketplace/utils';
 import { apiClient } from '../../lib/api-client';
 import { useSession } from '../../lib/auth-client';
+import { CollectionPicker } from '../../components/collection-picker';
 
 export default function Page() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -53,7 +54,10 @@ function Detail({ id, verified }: { id: string; verified: boolean }) {
               ? 'This listing is no longer available.'
               : 'Unable to load vehicle.',
           );
-        if (!controller.signal.aborted) setDetail(VehicleDetailResponseSchema.parse(result.data));
+        if (!controller.signal.aborted) {
+          setDetail(VehicleDetailResponseSchema.parse(result.data));
+          void apiClient.POST('/api/v1/listings/{id}/view', { params: { path: { id } } });
+        }
       } catch (e) {
         if (!controller.signal.aborted)
           setError(e instanceof Error ? e.message : 'Unable to load vehicle.');
@@ -117,6 +121,7 @@ function Detail({ id, verified }: { id: string; verified: boolean }) {
               return AskVehicleAiResponseSchema.parse(result.data).answer;
             }}
           />
+          <CollectionPicker listingId={id} />
           <Text accessibilityRole="header" style={rnStyle({ color: tokens.text, fontSize: 22 })}>
             Similar cars
           </Text>
