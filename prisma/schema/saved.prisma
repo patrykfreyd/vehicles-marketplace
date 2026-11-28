@@ -1,0 +1,54 @@
+// Plan 17 — private, server-backed buyer saves shared by web and mobile.
+model Collection {
+  id        String   @id
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  items CollectionItem[]
+
+  @@index([userId, createdAt])
+  @@map("collections")
+}
+
+model CollectionItem {
+  id           String     @id
+  collectionId String     @map("collection_id")
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  listingId    String     @map("listing_id")
+  listing      Listing    @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  addedAt      DateTime   @default(now()) @map("added_at")
+
+  @@unique([collectionId, listingId])
+  @@index([listingId])
+  @@map("collection_items")
+}
+
+model SavedSearch {
+  id                   String    @id
+  userId               String    @map("user_id")
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                 String
+  filters              Json
+  notificationsEnabled Boolean   @default(true) @map("notifications_enabled")
+  lastNotifiedAt       DateTime? @map("last_notified_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("saved_searches")
+}
+
+model RecentlyViewed {
+  id        String   @id
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String   @map("listing_id")
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  viewedAt  DateTime @default(now()) @map("viewed_at")
+
+  @@unique([userId, listingId])
+  @@index([userId, viewedAt])
+  @@index([listingId])
+  @@map("recently_viewed")
+}

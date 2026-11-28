@@ -548,6 +548,166 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/saved/likes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SavedController_likes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/saved/watchlist': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SavedController_watchlist'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/saved/recently-viewed': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SavedController_recentlyViewed'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/view': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['SavedController_recordView'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/collections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SavedController_collections'];
+    put?: never;
+    post: operations['SavedController_createCollection'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/collections/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['SavedController_deleteCollection'];
+    options?: never;
+    head?: never;
+    patch: operations['SavedController_renameCollection'];
+    trace?: never;
+  };
+  '/api/v1/collections/{id}/items/{listingId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['SavedController_addCollectionItem'];
+    delete: operations['SavedController_removeCollectionItem'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/saved-searches': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SavedController_savedSearches'];
+    put?: never;
+    post: operations['SavedController_createSavedSearch'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/saved-searches/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['SavedController_deleteSavedSearch'];
+    options?: never;
+    head?: never;
+    patch: operations['SavedController_updateSavedSearch'];
+    trace?: never;
+  };
+  '/api/v1/saved-searches/{id}/run': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SavedController_runSavedSearch'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/ai-search/message': {
     parameters: {
       query?: never;
@@ -1932,6 +2092,506 @@ export interface components {
       liked: boolean;
       watched: boolean;
     };
+    SavedListingPageDto_Output: {
+      items: {
+        listingId: string;
+        vehicleId: string;
+        pricePence: number;
+        title: string | null;
+        thumbnailUrl: string | null;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        publishedAt: string | null;
+        makeId: string;
+        makeName: string;
+        modelId: string;
+        modelName: string;
+        generationId: string;
+        generationCode: string;
+        derivativeId: string;
+        derivativeName: string;
+        /** @enum {string} */
+        bodyStyle:
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP';
+        /** @enum {string} */
+        fuel: 'PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN';
+        transmissions: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        /** @enum {string} */
+        drivetrain: 'FWD' | 'RWD' | 'AWD';
+        powerBhp: number | null;
+        mileageMiles: number;
+        firstRegisteredAt: string | null;
+        colourFamily:
+          | (
+              | 'BLACK'
+              | 'WHITE'
+              | 'BLUE'
+              | 'RED'
+              | 'GREEN'
+              | 'GREY'
+              | 'SILVER'
+              | 'YELLOW'
+              | 'ORANGE'
+              | 'PURPLE'
+              | 'BROWN'
+              | 'BEIGE'
+            )
+          | null;
+        locationPostcodeArea: string | null;
+        distanceMiles: number | null;
+      }[];
+      page: number;
+      pageSize: number;
+      total: number;
+      totalPages: number;
+    };
+    RecentlyViewedResponseDto_Output: {
+      items: {
+        listingId: string;
+        vehicleId: string;
+        pricePence: number;
+        title: string | null;
+        thumbnailUrl: string | null;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        publishedAt: string | null;
+        makeId: string;
+        makeName: string;
+        modelId: string;
+        modelName: string;
+        generationId: string;
+        generationCode: string;
+        derivativeId: string;
+        derivativeName: string;
+        /** @enum {string} */
+        bodyStyle:
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP';
+        /** @enum {string} */
+        fuel: 'PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN';
+        transmissions: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        /** @enum {string} */
+        drivetrain: 'FWD' | 'RWD' | 'AWD';
+        powerBhp: number | null;
+        mileageMiles: number;
+        firstRegisteredAt: string | null;
+        colourFamily:
+          | (
+              | 'BLACK'
+              | 'WHITE'
+              | 'BLUE'
+              | 'RED'
+              | 'GREEN'
+              | 'GREY'
+              | 'SILVER'
+              | 'YELLOW'
+              | 'ORANGE'
+              | 'PURPLE'
+              | 'BROWN'
+              | 'BEIGE'
+            )
+          | null;
+        locationPostcodeArea: string | null;
+        distanceMiles: number | null;
+      }[];
+    };
+    RecentlyViewedRecordDto_Output: {
+      listingId: string;
+      /** Format: date-time */
+      viewedAt: string;
+    };
+    CollectionsResponseDto_Output: {
+      items: {
+        id: string;
+        name: string;
+        /** Format: date-time */
+        createdAt: string;
+        itemCount: number;
+        items: {
+          listingId: string;
+          vehicleId: string;
+          pricePence: number;
+          title: string | null;
+          thumbnailUrl: string | null;
+          /** @enum {string} */
+          status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+          publishedAt: string | null;
+          makeId: string;
+          makeName: string;
+          modelId: string;
+          modelName: string;
+          generationId: string;
+          generationCode: string;
+          derivativeId: string;
+          derivativeName: string;
+          /** @enum {string} */
+          bodyStyle:
+            'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP';
+          /** @enum {string} */
+          fuel: 'PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN';
+          transmissions: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+          /** @enum {string} */
+          drivetrain: 'FWD' | 'RWD' | 'AWD';
+          powerBhp: number | null;
+          mileageMiles: number;
+          firstRegisteredAt: string | null;
+          colourFamily:
+            | (
+                | 'BLACK'
+                | 'WHITE'
+                | 'BLUE'
+                | 'RED'
+                | 'GREEN'
+                | 'GREY'
+                | 'SILVER'
+                | 'YELLOW'
+                | 'ORANGE'
+                | 'PURPLE'
+                | 'BROWN'
+                | 'BEIGE'
+              )
+            | null;
+          locationPostcodeArea: string | null;
+          distanceMiles: number | null;
+        }[];
+      }[];
+    };
+    CreateCollectionDto: {
+      name: string;
+    };
+    CollectionDto_Output: {
+      id: string;
+      name: string;
+      /** Format: date-time */
+      createdAt: string;
+      itemCount: number;
+      items: {
+        listingId: string;
+        vehicleId: string;
+        pricePence: number;
+        title: string | null;
+        thumbnailUrl: string | null;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        publishedAt: string | null;
+        makeId: string;
+        makeName: string;
+        modelId: string;
+        modelName: string;
+        generationId: string;
+        generationCode: string;
+        derivativeId: string;
+        derivativeName: string;
+        /** @enum {string} */
+        bodyStyle:
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP';
+        /** @enum {string} */
+        fuel: 'PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN';
+        transmissions: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        /** @enum {string} */
+        drivetrain: 'FWD' | 'RWD' | 'AWD';
+        powerBhp: number | null;
+        mileageMiles: number;
+        firstRegisteredAt: string | null;
+        colourFamily:
+          | (
+              | 'BLACK'
+              | 'WHITE'
+              | 'BLUE'
+              | 'RED'
+              | 'GREEN'
+              | 'GREY'
+              | 'SILVER'
+              | 'YELLOW'
+              | 'ORANGE'
+              | 'PURPLE'
+              | 'BROWN'
+              | 'BEIGE'
+            )
+          | null;
+        locationPostcodeArea: string | null;
+        distanceMiles: number | null;
+      }[];
+    };
+    UpdateCollectionDto: {
+      name: string;
+    };
+    DeleteSavedItemResponseDto_Output: {
+      /** @constant */
+      deleted: true;
+    };
+    CollectionItemResponseDto_Output: {
+      collectionId: string;
+      listingId: string;
+      added: boolean;
+    };
+    SavedSearchesResponseDto_Output: {
+      items: {
+        id: string;
+        name: string;
+        filters: {
+          query?: string;
+          makeIds?: string[];
+          modelIds?: string[];
+          generationIds?: string[];
+          derivativeIds?: string[];
+          minPricePence?: number;
+          maxPricePence?: number;
+          minYear?: number;
+          maxYear?: number;
+          minMileage?: number;
+          maxMileage?: number;
+          fuel?: ('PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN')[];
+          transmission?: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+          drivetrain?: ('FWD' | 'RWD' | 'AWD')[];
+          bodyStyle?: (
+            'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP'
+          )[];
+          colourFamily?: (
+            | 'BLACK'
+            | 'WHITE'
+            | 'BLUE'
+            | 'RED'
+            | 'GREEN'
+            | 'GREY'
+            | 'SILVER'
+            | 'YELLOW'
+            | 'ORANGE'
+            | 'PURPLE'
+            | 'BROWN'
+            | 'BEIGE'
+          )[];
+          minPowerBhp?: number;
+          minTorqueNm?: number;
+          maxZeroToSixtyTwo?: number;
+          engineFamily?: string[];
+          equipmentIds?: string[];
+          originLatitude?: number;
+          originLongitude?: number;
+          maxDistanceMiles?: number;
+          boundingBox?: {
+            north: number;
+            south: number;
+            east: number;
+            west: number;
+          };
+          /**
+           * @default RELEVANCE
+           * @enum {string}
+           */
+          sort:
+            | 'NEWEST'
+            | 'RELEVANCE'
+            | 'PRICE_ASC'
+            | 'PRICE_DESC'
+            | 'MILEAGE_ASC'
+            | 'YEAR_DESC'
+            | 'DISTANCE_ASC';
+          /** @default 1 */
+          page: number;
+          /** @default 20 */
+          pageSize: number;
+        };
+        notificationsEnabled: boolean;
+        lastNotifiedAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+      }[];
+    };
+    CreateSavedSearchDto: {
+      name: string;
+      filters: {
+        query?: string;
+        makeIds?: string[];
+        modelIds?: string[];
+        generationIds?: string[];
+        derivativeIds?: string[];
+        minPricePence?: number;
+        maxPricePence?: number;
+        minYear?: number;
+        maxYear?: number;
+        minMileage?: number;
+        maxMileage?: number;
+        fuel?: ('PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN')[];
+        transmission?: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        drivetrain?: ('FWD' | 'RWD' | 'AWD')[];
+        bodyStyle?: (
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP'
+        )[];
+        colourFamily?: (
+          | 'BLACK'
+          | 'WHITE'
+          | 'BLUE'
+          | 'RED'
+          | 'GREEN'
+          | 'GREY'
+          | 'SILVER'
+          | 'YELLOW'
+          | 'ORANGE'
+          | 'PURPLE'
+          | 'BROWN'
+          | 'BEIGE'
+        )[];
+        minPowerBhp?: number;
+        minTorqueNm?: number;
+        maxZeroToSixtyTwo?: number;
+        engineFamily?: string[];
+        equipmentIds?: string[];
+        originLatitude?: number;
+        originLongitude?: number;
+        maxDistanceMiles?: number;
+        boundingBox?: {
+          north: number;
+          south: number;
+          east: number;
+          west: number;
+        };
+        /**
+         * @default RELEVANCE
+         * @enum {string}
+         */
+        sort:
+          | 'NEWEST'
+          | 'RELEVANCE'
+          | 'PRICE_ASC'
+          | 'PRICE_DESC'
+          | 'MILEAGE_ASC'
+          | 'YEAR_DESC'
+          | 'DISTANCE_ASC';
+        /** @default 1 */
+        page: number;
+        /** @default 20 */
+        pageSize: number;
+      };
+    };
+    SavedSearchDto_Output: {
+      id: string;
+      name: string;
+      filters: {
+        query?: string;
+        makeIds?: string[];
+        modelIds?: string[];
+        generationIds?: string[];
+        derivativeIds?: string[];
+        minPricePence?: number;
+        maxPricePence?: number;
+        minYear?: number;
+        maxYear?: number;
+        minMileage?: number;
+        maxMileage?: number;
+        fuel?: ('PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN')[];
+        transmission?: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        drivetrain?: ('FWD' | 'RWD' | 'AWD')[];
+        bodyStyle?: (
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP'
+        )[];
+        colourFamily?: (
+          | 'BLACK'
+          | 'WHITE'
+          | 'BLUE'
+          | 'RED'
+          | 'GREEN'
+          | 'GREY'
+          | 'SILVER'
+          | 'YELLOW'
+          | 'ORANGE'
+          | 'PURPLE'
+          | 'BROWN'
+          | 'BEIGE'
+        )[];
+        minPowerBhp?: number;
+        minTorqueNm?: number;
+        maxZeroToSixtyTwo?: number;
+        engineFamily?: string[];
+        equipmentIds?: string[];
+        originLatitude?: number;
+        originLongitude?: number;
+        maxDistanceMiles?: number;
+        boundingBox?: {
+          north: number;
+          south: number;
+          east: number;
+          west: number;
+        };
+        /**
+         * @default RELEVANCE
+         * @enum {string}
+         */
+        sort:
+          | 'NEWEST'
+          | 'RELEVANCE'
+          | 'PRICE_ASC'
+          | 'PRICE_DESC'
+          | 'MILEAGE_ASC'
+          | 'YEAR_DESC'
+          | 'DISTANCE_ASC';
+        /** @default 1 */
+        page: number;
+        /** @default 20 */
+        pageSize: number;
+      };
+      notificationsEnabled: boolean;
+      lastNotifiedAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    UpdateSavedSearchDto: {
+      name?: string;
+      notificationsEnabled?: boolean;
+    };
+    SavedSearchRunResponseDto_Output: {
+      items: {
+        listingId: string;
+        vehicleId: string;
+        pricePence: number;
+        title: string | null;
+        thumbnailUrl: string | null;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        publishedAt: string | null;
+        makeId: string;
+        makeName: string;
+        modelId: string;
+        modelName: string;
+        generationId: string;
+        generationCode: string;
+        derivativeId: string;
+        derivativeName: string;
+        /** @enum {string} */
+        bodyStyle:
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP';
+        /** @enum {string} */
+        fuel: 'PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN';
+        transmissions: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        /** @enum {string} */
+        drivetrain: 'FWD' | 'RWD' | 'AWD';
+        powerBhp: number | null;
+        mileageMiles: number;
+        firstRegisteredAt: string | null;
+        colourFamily:
+          | (
+              | 'BLACK'
+              | 'WHITE'
+              | 'BLUE'
+              | 'RED'
+              | 'GREEN'
+              | 'GREY'
+              | 'SILVER'
+              | 'YELLOW'
+              | 'ORANGE'
+              | 'PURPLE'
+              | 'BROWN'
+              | 'BEIGE'
+            )
+          | null;
+        locationPostcodeArea: string | null;
+        distanceMiles: number | null;
+      }[];
+      page: number;
+      pageSize: number;
+      total: number;
+      totalPages: number;
+      searchId: string;
+    };
     AiMessageRequestDto: {
       /** Format: uuid */
       sessionId?: string;
@@ -3075,6 +3735,331 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['SavedDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_likes: {
+    parameters: {
+      query?: {
+        page?: number;
+        pageSize?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedListingPageDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_watchlist: {
+    parameters: {
+      query?: {
+        page?: number;
+        pageSize?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedListingPageDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_recentlyViewed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecentlyViewedResponseDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_recordView: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecentlyViewedRecordDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_collections: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CollectionsResponseDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_createCollection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCollectionDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CollectionDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_deleteCollection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeleteSavedItemResponseDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_renameCollection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateCollectionDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CollectionDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_addCollectionItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        listingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CollectionItemResponseDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_removeCollectionItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        listingId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CollectionItemResponseDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_savedSearches: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedSearchesResponseDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_createSavedSearch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateSavedSearchDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedSearchDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_deleteSavedSearch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeleteSavedItemResponseDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_updateSavedSearch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateSavedSearchDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedSearchDto_Output'];
+        };
+      };
+    };
+  };
+  SavedController_runSavedSearch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedSearchRunResponseDto_Output'];
         };
       };
     };

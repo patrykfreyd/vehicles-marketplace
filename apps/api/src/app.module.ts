@@ -24,6 +24,7 @@ import { SearchModule } from './modules/search/search.module';
 import { AiSearchModule } from './modules/ai-search/ai-search.module';
 import { VehicleLookupModule } from './modules/vehicle-lookup/vehicle-lookup.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
+import { SavedModule } from './modules/saved/saved.module';
 
 // This is the module template every future module-owning plan copies (see
 // plans/05-backend-api-foundation.md §5) — `HealthModule` below is the one
@@ -67,6 +68,7 @@ import { VehiclesModule } from './modules/vehicles/vehicles.module';
     MediaModule,
     SearchModule,
     DiscoverModule,
+    SavedModule,
     AiSearchModule,
     VehicleLookupModule,
     VehiclesModule,

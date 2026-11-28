@@ -23,6 +23,7 @@ export function SearchExperience({ initialMode }: { initialMode: Mode }) {
       key={session?.user.id ?? 'guest'}
       initialMode={initialMode}
       verified={Boolean(session?.user.emailVerified)}
+      authenticated={Boolean(session)}
       pending={isPending}
     />
   );
@@ -31,10 +32,12 @@ export function SearchExperience({ initialMode }: { initialMode: Mode }) {
 function SearchForm({
   initialMode,
   verified,
+  authenticated,
   pending,
 }: {
   initialMode: Mode;
   verified: boolean;
+  authenticated: boolean;
   pending: boolean;
 }) {
   const [mode, setMode] = useState(initialMode);
@@ -44,6 +47,7 @@ function SearchForm({
   const [filters, setFilters] = useState<AiSearchFilter>({});
   const [regularResults, setRegularResults] = useState<SearchResponse>();
   const [busy, setBusy] = useState(false);
+  const [savedSearchName, setSavedSearchName] = useState('');
 
   function reset(next: Mode) {
     setMode(next);
@@ -122,6 +126,20 @@ function SearchForm({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function saveSearch() {
+    const parsed = SearchRequestSchema.safeParse({ ...filters, page: 1 });
+    if (!parsed.success || !savedSearchName.trim()) return;
+    const result = await apiClient.POST('/api/v1/saved-searches', {
+      body: { name: savedSearchName, filters: parsed.data },
+    });
+    if (!result.response.ok) {
+      showToast('error', 'Could not save this search. You may have reached the 50-search limit.');
+      return;
+    }
+    setSavedSearchName('');
+    showToast('success', 'Search saved with alerts on.');
   }
 
   const results = mode === 'regular' ? regularResults : answer?.results;
@@ -314,6 +332,28 @@ function SearchForm({
             : 'No matching listings. Try changing your requirements.'}
         </p>
       )}
+      {results &&
+        (authenticated ? (
+          <div className="flex max-w-lg gap-2">
+            <Input
+              aria-label="Saved search name"
+              maxLength={80}
+              placeholder="Name this search"
+              value={savedSearchName}
+              onChange={(event) => setSavedSearchName(event.target.value)}
+            />
+            <Button disabled={!savedSearchName.trim()} onClick={() => void saveSearch()}>
+              Save search
+            </Button>
+          </div>
+        ) : (
+          <p>
+            <Link className="underline" href="/login">
+              Log in
+            </Link>{' '}
+            to save this search and enable alerts.
+          </p>
+        ))}
       <div className="grid gap-4 sm:grid-cols-2">
         {cards.map((car) => (
           <article key={car.listingId} className="rounded-lg border p-4">

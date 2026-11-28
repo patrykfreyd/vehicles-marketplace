@@ -22,6 +22,7 @@ export function SearchExperience({ initialMode }: { initialMode: Mode }) {
       key={session?.user.id ?? 'guest'}
       initialMode={initialMode}
       verified={Boolean(session?.user.emailVerified)}
+      authenticated={Boolean(session)}
       pending={isPending}
     />
   );
@@ -30,10 +31,12 @@ export function SearchExperience({ initialMode }: { initialMode: Mode }) {
 function SearchForm({
   initialMode,
   verified,
+  authenticated,
   pending,
 }: {
   initialMode: Mode;
   verified: boolean;
+  authenticated: boolean;
   pending: boolean;
 }) {
   const [mode, setMode] = useState(initialMode);
@@ -43,6 +46,7 @@ function SearchForm({
   const [filters, setFilters] = useState<AiSearchFilter>({});
   const [regularResults, setRegularResults] = useState<SearchResponse>();
   const [busy, setBusy] = useState(false);
+  const [savedSearchName, setSavedSearchName] = useState('');
 
   function reset(next: Mode) {
     setMode(next);
@@ -116,6 +120,20 @@ function SearchForm({
       clearTimeout(timer);
       setBusy(false);
     }
+  }
+  async function saveSearch() {
+    const parsed = SearchRequestSchema.safeParse({ ...filters, page: 1 });
+    if (!parsed.success || !savedSearchName.trim()) return;
+    const result = await apiClient.POST('/api/v1/saved-searches', {
+      body: { name: savedSearchName, filters: parsed.data },
+    });
+    if (!result.response.ok)
+      return showToast(
+        'error',
+        'Could not save this search. You may have reached the 50-search limit.',
+      );
+    setSavedSearchName('');
+    showToast('success', 'Search saved with alerts on.');
   }
   const results = mode === 'regular' ? regularResults : answer?.results;
   const cards =
@@ -258,6 +276,26 @@ function SearchForm({
             : 'No matching listings. Try changing your requirements.'}
         </Text>
       )}
+      {results &&
+        (authenticated ? (
+          <>
+            <Input
+              accessibilityLabel="Saved search name"
+              placeholder="Name this search"
+              maxLength={80}
+              value={savedSearchName}
+              onChangeText={setSavedSearchName}
+            />
+            <Button disabled={!savedSearchName.trim()} onPress={() => void saveSearch()}>
+              Save search
+            </Button>
+          </>
+        ) : (
+          <View>
+            <Text>Log in to save this search and enable alerts.</Text>
+            <Link href="/login">Log in</Link>
+          </View>
+        ))}
       {cards.map((car) => (
         <View
           key={car.listingId}

@@ -18,6 +18,7 @@ export default function HomePage() {
         <Link href="/search">Search cars</Link>
         <Link href="/ai-search">AI Search</Link>
         <Link href="/car-finder">AI Car Finder</Link>
+        {session ? <Link href="/saved">My Garage</Link> : null}
       </nav>
       {session ? (
         <>
