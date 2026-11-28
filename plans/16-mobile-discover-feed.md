@@ -1,6 +1,6 @@
 # Plan 16 — Mobile Discover Feed
 
-Status: Draft
+Status: Implemented; database/device acceptance checks and Plan 17 Saved-screen verification pending
 Depends on: Plan 15 (reuses the shared `PhotoViewer` component and
 `PriceAssessmentSchema`), Plan 13 (Nearby/Latest tabs delegate to the
 search service), Plan 11 (`Listing` visibility rules), Plan 04 (design
@@ -113,10 +113,9 @@ reimplemented) plus an info overlay: price, price-rating badge (Plan 15's
 `PriceAssessmentSchema`), make/model/derivative, year, mileage, distance,
 seller type, and the Like/Watch buttons from §5.
 
-Deliberately **not** included: a finance-payment estimate — that implies
-a loan/APR calculator feature not scoped in any current plan (the
-mockups mention it, but no plan owns the underlying calculation). Flagged
-as a gap in the open questions rather than silently built or dropped.
+A finance-payment estimate remains deferred. Per the user's §10.2 decision,
+each card displays a message that finance estimates will arrive in a future
+update; no loan/APR calculation is performed.
 
 Vertical swipe transitions and the Like-button animation use Reanimated +
 Gesture Handler (already in the stack); the horizontal photo swipe within
@@ -124,8 +123,8 @@ a card is Plan 15's existing gesture handling, not re-implemented.
 
 ## 7. Performance considerations
 
-- FlashList `estimatedItemSize` tuned to the card height; only current ±1
-  cards' images are prefetched (§3).
+- FlashList 2 uses measured card height and `snapToInterval` (its API removed
+  `estimatedItemSize`); only current ±1 cards' images are prefetched (§3).
 - Cards outside the recycling window unmount their photo viewer state
   entirely — no background video/heavy processing for off-screen cards.
 - The feed's own scroll/swipe performance is validated against a
@@ -152,11 +151,11 @@ a card is Plan 15's existing gesture handling, not re-implemented.
 - [ ] Swiping vertically through at least 30 real fixture listings shows
       no dropped frames or visible image pop-in on a mid-range Android
       device.
-- [ ] Toggling Exterior/Interior and swiping through photos within a card
+- [x] Toggling Exterior/Interior and swiping through photos within a card
       behaves identically to Plan 15's Vehicle Detail page (same
       component, verified by shared component tests, not duplicated
       assertions).
-- [ ] The For You tab never shows two consecutive cards of the same
+- [x] The For You tab never shows two consecutive cards of the same
       `derivativeId` when at least two different derivatives exist in the
       candidate set.
 - [ ] Price Drops correctly surfaces a fixture listing with a recent price
@@ -167,9 +166,13 @@ a card is Plan 15's existing gesture handling, not re-implemented.
       underlying table, not a feed-local state.
 - [ ] Memory usage stays bounded over a long scroll session (verified by
       not growing unboundedly across, e.g., 200 consecutive card swipes).
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green (database-dependent tests skipped).
 
 ## 10. Open questions for you
+
+Resolved by the user: 10.1 confirmed. 10.2 and 10.3 ship explicit user-facing
+placeholders saying finance estimates and Following will be added later.
+Implementation/verification notes: `docs/mobile-discover.md`.
 
 1. Confirm shipping "For You" with the recency+diversity placeholder
    (§3) now, rather than waiting for Plan 29's real personalization to

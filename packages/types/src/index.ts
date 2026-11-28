@@ -99,3 +99,14 @@ export type ListingId = Id<'Listing'>;
 // Plan 12 (Image Upload & Processing Pipeline) — the entity this plan introduces.
 export type MediaId = Id<'Media'>;
 export type { VehicleDetailResponse, MotTest } from '@vehicles-marketplace/validation';
+export type {
+  DiscoverTab,
+  DiscoverRequest,
+  DiscoverResponse,
+  DiscoverCard,
+  SavedState,
+  SavedStatesRequest,
+  SavedStatesResponse,
+} from '@vehicles-marketplace/validation';
+export type LikeId = Id<'Like'>;
+export type WatchlistId = Id<'Watchlist'>;

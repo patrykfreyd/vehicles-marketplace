@@ -26,6 +26,7 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "db:seed": "dotenv -e .env.local -- tsx prisma/seed/index.ts",
+    "db:seed:discover": "dotenv -e .env.local -- tsx prisma/seed/discover.ts",
     "db:studio": "dotenv -e .env.local -- prisma studio"
   },
   "dependencies": {

@@ -73,8 +73,13 @@ interface SearchRow {
 export class SearchService {
   constructor(@Inject(STORAGE_SERVICE) private readonly storage: StorageService) {}
 
-  async search(input: SearchRequest, excludeListingId?: string): Promise<SearchResponse> {
+  async search(
+    input: SearchRequest,
+    excludeListingId?: string,
+    listingIds?: string[],
+  ): Promise<SearchResponse> {
     const conditions = this.buildConditions(input);
+    if (listingIds) conditions.push(Prisma.sql`listings.id = ANY(${listingIds})`);
     if (excludeListingId) conditions.push(Prisma.sql`listings.id <> ${excludeListingId}`);
     const whereClause = Prisma.join(conditions, ' AND ');
     const orderBySql = this.buildOrderBy(input);
@@ -105,6 +110,7 @@ export class SearchService {
           (
             SELECT media.thumbnail_path FROM media
             WHERE media.listing_id = listings.id
+              AND media.status = 'DONE'
             ORDER BY media.position ASC
             LIMIT 1
           ) AS thumbnail_path,
@@ -312,6 +318,8 @@ export class SearchService {
   /** §6's `ORDER BY [relevance | price | mileage | year | distance]`. A `relevance`-sorted search with no free-text `query` falls back to newest-first, since there's no similarity score to rank by. */
   private buildOrderBy(input: SearchRequest): Prisma.Sql {
     switch (input.sort) {
+      case 'NEWEST':
+        return Prisma.sql`listings.published_at DESC NULLS LAST, listings.id ASC`;
       case 'PRICE_ASC':
         return Prisma.sql`listings.price_pence ASC, listings.id ASC`;
       case 'PRICE_DESC':
