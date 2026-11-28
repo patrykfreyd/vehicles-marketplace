@@ -1,0 +1,229 @@
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { db, Prisma } from '@vehicles-marketplace/db';
+import { createId } from '@vehicles-marketplace/utils';
+import { priceAssessment } from '@vehicles-marketplace/vehicle-intelligence';
+import {
+  SearchRequestSchema,
+  type DiscoverRequest,
+  type DiscoverResponse,
+  type DiscoverCard,
+  type SavedState,
+} from '@vehicles-marketplace/validation';
+import type { StorageService } from '@vehicles-marketplace/storage';
+import type Redis from 'ioredis';
+import { REDIS } from '../../common/redis/redis.module';
+import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
+import { SearchService } from '../search/search.service';
+import { diversify } from './ranking';
+
+const PAGE_SIZE = 20;
+const CANDIDATE_LIMIT = 500;
+interface Cursor {
+  query: string;
+  page: number;
+  ids?: string[];
+}
+const visible = {
+  status: { in: ['LIVE', 'RESERVED'] as ('LIVE' | 'RESERVED')[] },
+  vehicle: { derivative: { status: 'APPROVED' as const } },
+};
+
+@Injectable()
+export class DiscoverService {
+  constructor(
+    private readonly search: SearchService,
+    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
+  ) {}
+
+  async feed(input: DiscoverRequest): Promise<DiscoverResponse> {
+    const query = JSON.stringify([input.tab, input.originLatitude, input.originLongitude]);
+    let cursor: Cursor = { query, page: 1 };
+    if (input.cursor) {
+      const stored = await this.redis.get(`DISCOVER:${input.cursor}`);
+      if (!stored) throw new BadRequestException('This feed expired. Refresh to see more cars.');
+      cursor = JSON.parse(stored) as Cursor;
+      if (cursor.query !== query)
+        throw new BadRequestException('Refresh after changing feed or location.');
+    } else if (input.tab === 'FOR_YOU') {
+      const candidates = await db.listing.findMany({
+        where: visible,
+        orderBy: [{ publishedAt: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }],
+        take: CANDIDATE_LIMIT,
+        select: { id: true, vehicle: { select: { derivativeId: true } } },
+      });
+      cursor.ids = diversify(
+        candidates.map((c) => ({ id: c.id, derivativeId: c.vehicle.derivativeId! })),
+      ).map((c) => c.id);
+    } else if (input.tab === 'PRICE_DROPS') {
+      // LAG must see the complete history, including the price before the 14-day window.
+      // Rank each listing once by its largest recent decrease, then the decrease's recency.
+      const rows = await db.$queryRaw<{ id: string }[]>(Prisma.sql`
+        WITH changes AS (
+          SELECT listing_id, changed_at, price_pence,
+            LAG(price_pence) OVER (PARTITION BY listing_id ORDER BY changed_at, id) AS previous
+          FROM listing_price_history
+        ), drops AS (
+          SELECT DISTINCT ON (listing_id) listing_id, previous - price_pence AS drop_pence, changed_at
+          FROM changes WHERE previous > price_pence AND changed_at >= NOW() - INTERVAL '14 days'
+          ORDER BY listing_id, drop_pence DESC, changed_at DESC
+        )
+        SELECT l.id FROM drops d JOIN listings l ON l.id = d.listing_id
+        JOIN vehicles v ON v.id = l.vehicle_id JOIN derivatives der ON der.id = v.derivative_id
+        WHERE l.status IN ('LIVE', 'RESERVED') AND der.status = 'APPROVED'
+        ORDER BY d.drop_pence DESC, d.changed_at DESC, l.id ASC LIMIT ${CANDIDATE_LIMIT}
+      `);
+      cursor.ids = rows.map((r) => r.id);
+    }
+    const ids = cursor.ids?.slice((cursor.page - 1) * PAGE_SIZE, cursor.page * PAGE_SIZE);
+    const response = await this.search.search(
+      SearchRequestSchema.parse({
+        sort: input.tab === 'NEARBY' ? 'DISTANCE_ASC' : 'NEWEST',
+        originLatitude: input.originLatitude,
+        originLongitude: input.originLongitude,
+        page: ids ? 1 : cursor.page,
+        pageSize: PAGE_SIZE,
+      }),
+      undefined,
+      ids,
+    );
+    const items = ids
+      ? response.items.sort((a, b) => ids.indexOf(a.listingId) - ids.indexOf(b.listingId))
+      : response.items;
+    const total = cursor.ids?.length ?? response.total;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    let nextCursor: string | null = null;
+    if (cursor.page < totalPages) {
+      nextCursor = createId('dsc');
+      await this.redis.set(
+        `DISCOVER:${nextCursor}`,
+        JSON.stringify({ ...cursor, page: cursor.page + 1 }),
+        'EX',
+        1800,
+      );
+    }
+    const cards = await this.cards(items.map((i) => i.listingId));
+    return {
+      items: items.filter((i) => cards[i.listingId]),
+      page: cursor.page,
+      pageSize: PAGE_SIZE,
+      total,
+      totalPages,
+      nextCursor,
+      cards,
+    };
+  }
+
+  private async cards(ids: string[]): Promise<Record<string, DiscoverCard>> {
+    const rows = await db.listing.findMany({
+      where: { ...visible, id: { in: ids } },
+      include: {
+        vehicle: true,
+        seller: { select: { sellerProfile: { select: { type: true } } } },
+        media: {
+          where: {
+            status: 'DONE',
+            OR: [{ mediumPath: { not: null } }, { thumbnailPath: { not: null } }],
+          },
+          orderBy: { position: 'asc' },
+        },
+      },
+    });
+    return Object.fromEntries(
+      await Promise.all(
+        rows.map(async (row) => {
+          const v = row.vehicle;
+          const year = v.firstRegisteredAt?.getUTCFullYear();
+          const comparables =
+            year && v.derivativeId
+              ? await db.listing.findMany({
+                  where: {
+                    ...visible,
+                    id: { not: row.id },
+                    vehicle: {
+                      derivativeId: v.derivativeId,
+                      mileageMiles: {
+                        gte: Math.max(0, v.mileageMiles - 15000),
+                        lte: v.mileageMiles + 15000,
+                      },
+                      firstRegisteredAt: {
+                        gte: new Date(Date.UTC(year - 1, 0, 1)),
+                        lt: new Date(Date.UTC(year + 2, 0, 1)),
+                      },
+                    },
+                  },
+                  select: { pricePence: true },
+                })
+              : [];
+          return [
+            row.id,
+            {
+              sellerType: row.seller.sellerProfile?.type ?? 'PRIVATE',
+              priceAssessment: priceAssessment(
+                row.pricePence,
+                comparables.map((c) => c.pricePence),
+              ),
+              media: row.media.map((m) => ({
+                ...m,
+                originalUrl: this.storage.getUrl(m.originalPath),
+                largeUrl: m.largePath ? this.storage.getUrl(m.largePath) : null,
+                mediumUrl: m.mediumPath ? this.storage.getUrl(m.mediumPath) : null,
+                thumbnailUrl: m.thumbnailPath ? this.storage.getUrl(m.thumbnailPath) : null,
+                createdAt: m.createdAt.toISOString(),
+                updatedAt: m.updatedAt.toISOString(),
+              })),
+            } satisfies DiscoverCard,
+          ] as const;
+        }),
+      ),
+    );
+  }
+
+  async savedStates(userId: string, listingIds: string[]) {
+    const [likes, watches] = await Promise.all([
+      db.like.findMany({
+        where: { userId, listingId: { in: listingIds } },
+        select: { listingId: true },
+      }),
+      db.watchlist.findMany({
+        where: { userId, listingId: { in: listingIds } },
+        select: { listingId: true },
+      }),
+    ]);
+    return {
+      states: Object.fromEntries(
+        listingIds.map((id) => [
+          id,
+          {
+            liked: likes.some((l) => l.listingId === id),
+            watched: watches.some((w) => w.listingId === id),
+          },
+        ]),
+      ),
+    };
+  }
+
+  async save(
+    userId: string,
+    listingId: string,
+    kind: 'like' | 'watch',
+    enabled: boolean,
+  ): Promise<SavedState> {
+    // Removing an old save remains possible after a listing leaves the public feed.
+    if (
+      enabled &&
+      !(await db.listing.findFirst({ where: { ...visible, id: listingId }, select: { id: true } }))
+    )
+      throw new NotFoundException('Listing not found');
+    const where = { userId_listingId: { userId, listingId } };
+    const data = { id: createId(kind === 'like' ? 'lik' : 'wat'), userId, listingId };
+    if (kind === 'like') {
+      if (enabled) await db.like.upsert({ where, create: data, update: {} });
+      else await db.like.deleteMany({ where: { userId, listingId } });
+    } else {
+      if (enabled) await db.watchlist.upsert({ where, create: data, update: {} });
+      else await db.watchlist.deleteMany({ where: { userId, listingId } });
+    }
+    return (await this.savedStates(userId, [listingId])).states[listingId]!;
+  }
+}

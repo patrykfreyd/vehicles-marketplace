@@ -25,6 +25,7 @@ import { TransmissionSchema } from '../enums/transmission';
  *    doesn't otherwise justify.
  */
 export const SearchSortSchema = z.enum([
+  'NEWEST',
   'RELEVANCE',
   'PRICE_ASC',
   'PRICE_DESC',

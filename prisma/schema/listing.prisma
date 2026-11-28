@@ -48,6 +48,8 @@ model Listing {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   priceHistory ListingPriceHistory[]
+  likes        Like[]
+  watchlists   Watchlist[]
   media        Media[]
   aiSummary    ListingAiSummary?
 

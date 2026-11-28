@@ -6,6 +6,11 @@ const workspaceRoot = path.resolve(projectRoot, '../..');
 
 const config = getDefaultConfig(projectRoot);
 
+// Expo 57 still resolves react-native/rn-get-polyfills, removed in RN 0.87.
+// Use React Native's supported package entry while retaining Expo's serializer.
+config.serializer.getPolyfills = ({ platform }) =>
+  platform ? require('@react-native/js-polyfills')() : [];
+
 // pnpm workspaces expose internal packages (@vehicles-marketplace/*) as
 // symlinks into packages/*/src, and Metro needs explicit help to follow
 // them and to find the workspace root's node_modules — see

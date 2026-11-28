@@ -484,6 +484,70 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/discover/feed': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DiscoverController_feed'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/discover/saved-state': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['DiscoverController_saved'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/like': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['DiscoverController_like'];
+    delete: operations['DiscoverController_unlike'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/watch': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['DiscoverController_watch'];
+    delete: operations['DiscoverController_unwatch'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/ai-search/message': {
     parameters: {
       query?: never;
@@ -1647,7 +1711,14 @@ export interface components {
        * @default RELEVANCE
        * @enum {string}
        */
-      sort: 'RELEVANCE' | 'PRICE_ASC' | 'PRICE_DESC' | 'MILEAGE_ASC' | 'YEAR_DESC' | 'DISTANCE_ASC';
+      sort:
+        | 'NEWEST'
+        | 'RELEVANCE'
+        | 'PRICE_ASC'
+        | 'PRICE_DESC'
+        | 'MILEAGE_ASC'
+        | 'YEAR_DESC'
+        | 'DISTANCE_ASC';
       /** @default 1 */
       page: number;
       /** @default 20 */
@@ -1757,6 +1828,109 @@ export interface components {
     UpdateMediaCategoryRequestDto: {
       /** @enum {string} */
       category: 'EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER';
+    };
+    FeedDto_Output: {
+      items: {
+        listingId: string;
+        vehicleId: string;
+        pricePence: number;
+        title: string | null;
+        thumbnailUrl: string | null;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        publishedAt: string | null;
+        makeId: string;
+        makeName: string;
+        modelId: string;
+        modelName: string;
+        generationId: string;
+        generationCode: string;
+        derivativeId: string;
+        derivativeName: string;
+        /** @enum {string} */
+        bodyStyle:
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP';
+        /** @enum {string} */
+        fuel: 'PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN';
+        transmissions: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        /** @enum {string} */
+        drivetrain: 'FWD' | 'RWD' | 'AWD';
+        powerBhp: number | null;
+        mileageMiles: number;
+        firstRegisteredAt: string | null;
+        colourFamily:
+          | (
+              | 'BLACK'
+              | 'WHITE'
+              | 'BLUE'
+              | 'RED'
+              | 'GREEN'
+              | 'GREY'
+              | 'SILVER'
+              | 'YELLOW'
+              | 'ORANGE'
+              | 'PURPLE'
+              | 'BROWN'
+              | 'BEIGE'
+            )
+          | null;
+        locationPostcodeArea: string | null;
+        distanceMiles: number | null;
+      }[];
+      page: number;
+      pageSize: number;
+      total: number;
+      totalPages: number;
+      nextCursor: string | null;
+      cards: {
+        [key: string]: {
+          media: {
+            id: string;
+            listingId: string;
+            category:
+              | ('EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER')
+              | null;
+            categoryConfidence: number | null;
+            categorySource: ('SELLER_DECLARED' | 'AI_DETECTED') | null;
+            /** @enum {string} */
+            status: 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED';
+            errorMessage: string | null;
+            originalUrl: string;
+            largeUrl: string | null;
+            mediumUrl: string | null;
+            thumbnailUrl: string | null;
+            position: number;
+            createdAt: string;
+            updatedAt: string;
+          }[];
+          /** @enum {string} */
+          sellerType: 'PRIVATE' | 'DEALER';
+          priceAssessment: {
+            /** @enum {string} */
+            assessment: 'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE';
+            marketRangeLowPence: number;
+            marketRangeHighPence: number;
+            comparableCount: number;
+            /** @constant */
+            provisional: true;
+          } | null;
+        };
+      };
+    };
+    SavedQueryDto: {
+      listingIds: string[];
+    };
+    SavedStatesDto_Output: {
+      states: {
+        [key: string]: {
+          liked: boolean;
+          watched: boolean;
+        };
+      };
+    };
+    SavedDto_Output: {
+      liked: boolean;
+      watched: boolean;
     };
     AiMessageRequestDto: {
       /** Format: uuid */
@@ -2770,6 +2944,137 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MediaDto_Output'];
+        };
+      };
+    };
+  };
+  DiscoverController_feed: {
+    parameters: {
+      query?: {
+        tab?: 'FOR_YOU' | 'NEARBY' | 'LATEST' | 'PRICE_DROPS';
+        cursor?: string;
+        originLatitude?: number;
+        originLongitude?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeedDto_Output'];
+        };
+      };
+    };
+  };
+  DiscoverController_saved: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SavedQueryDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedStatesDto_Output'];
+        };
+      };
+    };
+  };
+  DiscoverController_like: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedDto_Output'];
+        };
+      };
+    };
+  };
+  DiscoverController_unlike: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedDto_Output'];
+        };
+      };
+    };
+  };
+  DiscoverController_watch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedDto_Output'];
+        };
+      };
+    };
+  };
+  DiscoverController_unwatch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SavedDto_Output'];
         };
       };
     };

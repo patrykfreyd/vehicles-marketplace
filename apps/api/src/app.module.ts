@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DiscoverModule } from './modules/discover/discover.module';
 import { BullModule } from '@nestjs/bullmq';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -65,6 +66,7 @@ import { VehiclesModule } from './modules/vehicles/vehicles.module';
     ListingsModule,
     MediaModule,
     SearchModule,
+    DiscoverModule,
     AiSearchModule,
     VehicleLookupModule,
     VehiclesModule,

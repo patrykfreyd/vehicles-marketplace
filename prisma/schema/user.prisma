@@ -29,6 +29,8 @@ model User {
   sessions      Session[]
 
   vehicles       Vehicle[]
+  likes          Like[]
+  watchlists     Watchlist[]
   listings       Listing[]
   messages       Message[]
   vehicleLookups VehicleLookup[]

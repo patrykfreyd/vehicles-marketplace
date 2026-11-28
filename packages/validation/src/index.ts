@@ -83,3 +83,4 @@ export function createHealthCheck(): HealthCheck {
     timestamp: new Date().toISOString(),
   });
 }
+export * from './discover';

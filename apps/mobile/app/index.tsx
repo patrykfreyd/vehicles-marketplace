@@ -32,6 +32,7 @@ export default function HomeScreen() {
     <View style={containerStyle}>
       <Text style={titleStyle}>Vehicles Marketplace</Text>
       <Text>{buildHealthMessage(health)}</Text>
+      <Link href="/discover">Discover cars</Link>
       <Link href="/search">Search cars</Link>
       <Link href="/ai-search">AI Search</Link>
       <Link href="/car-finder">AI Car Finder</Link>
