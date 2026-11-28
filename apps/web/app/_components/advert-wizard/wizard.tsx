@@ -26,7 +26,7 @@ import { createId, money } from '@vehicles-marketplace/utils';
 import { apiClient } from '../../_lib/api-client';
 import { useSession } from '../../_lib/auth-client';
 import { VehicleLookupFlow } from '../vehicle-lookup/vehicle-lookup-flow';
-import { AdvertForm, DetailsForm, PriceForm, VehicleForm } from './forms';
+import { AdvertForm, Completeness, DetailsForm, PriceForm, VehicleForm } from './forms';
 import { PhotosForm } from './photos';
 import { Alert, storage, type StepProps } from './shared';
 
@@ -216,6 +216,7 @@ function Review({ draft, proceed, exit }: StepProps) {
   return (
     <div className="space-y-5">
       <p className="text-textMuted">Preview your advert as buyers will see it.</p>
+      <Completeness listingId={draft.listing.id} />
       {detail.error ? (
         <>
           <Alert>{detail.error}</Alert>

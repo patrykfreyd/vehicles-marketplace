@@ -16,6 +16,11 @@ export const FIXTURE_LOW_CONFIDENCE_IMAGE = Buffer.from('VISION_FIXTURE_LOW_CONF
 export const FIXTURE_ERROR_IMAGE = Buffer.from('VISION_FIXTURE_ERROR');
 
 export class FakeVisionAiClient implements VisionAiClient {
+  async selectCover(images: readonly Buffer[]): Promise<number> {
+    if (!images.length) throw new VisionAiClientError('No cover candidates');
+    return 0;
+  }
+
   async classify(image: Buffer): Promise<VisionAiClassification> {
     if (image.equals(FIXTURE_ERROR_IMAGE)) {
       throw new VisionAiClientError('Simulated vision AI outage (fixture)');

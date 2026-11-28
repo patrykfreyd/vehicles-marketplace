@@ -15,6 +15,7 @@ import { RedisModule } from './common/redis/redis.module';
 import { StorageModule } from './common/storage/storage.module';
 import { AuthGuard } from './modules/auth/auth.guard';
 import { AuthModule } from './modules/auth/auth.module';
+import { AdvertAssistanceModule } from './modules/advert-assistance/advert-assistance.module';
 import { EmailVerificationDeadlineGuard } from './modules/auth/email-verification-deadline.guard';
 import { CatalogueAdminModule } from './modules/catalogue-admin/catalogue-admin.module';
 import { HealthModule } from './modules/health/health.module';
@@ -68,6 +69,7 @@ import { ResearchModule } from './modules/research/research.module';
     HealthModule,
     ListingsModule,
     MediaModule,
+    AdvertAssistanceModule,
     SearchModule,
     DiscoverModule,
     SavedModule,

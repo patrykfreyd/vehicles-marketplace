@@ -28,7 +28,7 @@ import {
 import { money } from '@vehicles-marketplace/utils';
 import { apiClient } from '../../lib/api-client';
 import { useSession } from '../../lib/auth-client';
-import { AdvertForm, DetailsForm, PriceForm, VehicleForm } from './forms';
+import { AdvertForm, Completeness, DetailsForm, PriceForm, VehicleForm } from './forms';
 import { PhotosForm } from './photos';
 import { StartVehicle } from './lookup';
 import { Alert, Copy, Panel, storage, type StepProps } from './shared';
@@ -200,6 +200,7 @@ function Review({ draft, proceed, exit }: StepProps) {
   return (
     <>
       <Copy kind="muted">Preview your advert as buyers will see it.</Copy>
+      <Completeness listingId={draft.listing.id} />
       {detail.error ? (
         <>
           <Alert>{detail.error}</Alert>

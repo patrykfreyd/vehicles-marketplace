@@ -9,5 +9,6 @@ import { MediaService } from './media.service';
   imports: [ListingsModule, BullModule.registerQueue({ name: IMAGE_PROCESSING_QUEUE })],
   controllers: [MediaController],
   providers: [MediaService],
+  exports: [MediaService],
 })
 export class MediaModule {}

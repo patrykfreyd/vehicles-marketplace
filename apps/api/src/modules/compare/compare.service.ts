@@ -52,7 +52,7 @@ export class CompareService {
         seller: { select: { displayName: true, sellerProfile: { select: { type: true } } } },
         media: {
           where: { status: 'DONE' },
-          orderBy: [{ position: 'asc' }, { id: 'asc' }],
+          orderBy: [{ isCoverPhoto: 'desc' }, { position: 'asc' }, { id: 'asc' }],
           take: 1,
           select: { thumbnailPath: true, mediumPath: true },
         },

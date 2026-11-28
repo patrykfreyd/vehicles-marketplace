@@ -1,6 +1,14 @@
 import type { Media, VehicleDetailResponse } from '@vehicles-marketplace/validation';
 
 export type PhotoGroup = 'EXTERIOR' | 'INTERIOR' | 'OTHER';
+export function coverPhotoGroup(media: Media[]): PhotoGroup {
+  const cover = media.find((photo) => photo.status === 'DONE' && photo.isCoverPhoto);
+  if (!cover) return 'EXTERIOR';
+  const { category } = cover;
+  if (category === 'EXTERIOR' || category === 'INTERIOR') return category;
+  return 'OTHER';
+}
+
 export function galleryPhotos(media: Media[], group: PhotoGroup) {
   return media
     .filter(
@@ -10,7 +18,11 @@ export function galleryPhotos(media: Media[], group: PhotoGroup) {
           ? !['EXTERIOR', 'INTERIOR'].includes(m.category ?? '')
           : m.category === group),
     )
-    .sort((a, b) => a.position - b.position);
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.isCoverPhoto)) - Number(Boolean(a.isCoverPhoto)) ||
+        a.position - b.position,
+    );
 }
 export function photoIndex(position: number, count: number) {
   return Math.min(Math.max(0, position), Math.max(0, count - 1));

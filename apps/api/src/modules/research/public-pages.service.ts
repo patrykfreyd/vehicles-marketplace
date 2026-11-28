@@ -26,7 +26,7 @@ export class PublicPagesService {
         locationPostcodeArea: true,
         media: {
           where: { status: 'DONE' },
-          orderBy: { position: 'asc' },
+          orderBy: [{ isCoverPhoto: 'desc' }, { position: 'asc' }, { id: 'asc' }],
           select: { largePath: true, mediumPath: true, originalPath: true },
         },
         vehicle: {

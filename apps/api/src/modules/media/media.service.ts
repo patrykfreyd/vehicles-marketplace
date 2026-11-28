@@ -170,7 +170,16 @@ export class MediaService {
     const existing = await this.requireOwnedMedia(mediaId, currentUser);
     const media = await db.$transaction(async (tx) => {
       await this.touchListing(tx, existing.listingId);
-      return tx.media.delete({ where: { id: mediaId } });
+      const removed = await tx.media.delete({ where: { id: mediaId } });
+      if (removed.isCoverPhoto) {
+        const next = await tx.media.findFirst({
+          where: { listingId: removed.listingId, status: 'DONE' },
+          orderBy: [{ position: 'asc' }, { id: 'asc' }],
+          select: { id: true },
+        });
+        if (next) await tx.media.update({ where: { id: next.id }, data: { isCoverPhoto: true } });
+      }
+      return removed;
     });
 
     await Promise.all(
@@ -209,7 +218,10 @@ export class MediaService {
   /** §7 — every `MediaCategory` is present in `counts`, even at zero, so a consumer never guards a missing key. */
   async coverage(currentUser: CurrentUserType, listingId: string): Promise<MediaCoverage> {
     await this.listingsService.requireOwnedListingForMutation(listingId, currentUser);
+    return this.coverageForListing(listingId);
+  }
 
+  async coverageForListing(listingId: string): Promise<MediaCoverage> {
     const rows = await db.media.groupBy({
       by: ['category'],
       where: { listingId },
@@ -228,6 +240,41 @@ export class MediaService {
       .map(([category]) => category as MediaCategory);
 
     return { counts, missing };
+  }
+
+  async setCover(currentUser: CurrentUserType, mediaId: string): Promise<Media> {
+    const { listingId } = await this.requireOwnedMedia(mediaId, currentUser);
+    return this.applyCover(listingId, mediaId);
+  }
+
+  async applyCover(
+    listingId: string,
+    mediaId: string,
+    suggestion?: { previousCoverId: string | null },
+  ) {
+    const selected = await db.$transaction(async (tx) => {
+      // Other photo edits take the same listing lock before writing media rows.
+      await this.touchListing(tx, listingId);
+      const candidate = await tx.media.findFirst({ where: { id: mediaId, listingId } });
+      if (!candidate) throw new NotFoundException('Photo no longer exists');
+      if (candidate.status !== 'DONE' || (suggestion && candidate.category !== 'EXTERIOR')) {
+        throw new ConflictException('This photo is no longer eligible for cover selection.');
+      }
+      if (suggestion) {
+        const current = await tx.media.findFirst({
+          where: { listingId, isCoverPhoto: true },
+          select: { id: true },
+        });
+        if ((current?.id ?? null) !== suggestion.previousCoverId)
+          throw new ConflictException('The cover changed while the suggestion was being prepared.');
+      }
+      await tx.media.updateMany({
+        where: { listingId, isCoverPhoto: true, id: { not: mediaId } },
+        data: { isCoverPhoto: false },
+      });
+      return tx.media.update({ where: { id: mediaId }, data: { isCoverPhoto: true } });
+    });
+    return this.toMedia(selected);
   }
 
   /** `media`-scoped routes have no `listingId` in their path — resolve it from the `Media` row first, then apply the listing's own ownership rule (§3). 404s before 403s: a missing media id shouldn't be distinguishable from a foreign one. */
@@ -255,6 +302,7 @@ export class MediaService {
       mediumUrl: media.mediumPath ? this.storage.getUrl(media.mediumPath) : null,
       thumbnailUrl: media.thumbnailPath ? this.storage.getUrl(media.thumbnailPath) : null,
       position: media.position,
+      isCoverPhoto: media.isCoverPhoto,
       createdAt: media.createdAt.toISOString(),
       updatedAt: media.updatedAt.toISOString(),
     };

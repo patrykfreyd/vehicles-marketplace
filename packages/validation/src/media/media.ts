@@ -33,6 +33,7 @@ export const MediaSchema = z.object({
   thumbnailUrl: z.string().min(1).nullable(),
 
   position: z.number().int().min(0),
+  isCoverPhoto: z.boolean().default(false),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });

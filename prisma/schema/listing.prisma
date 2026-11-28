@@ -24,6 +24,7 @@ model Listing {
   pricePence  Int           @map("price_pence")
   title       String?
   description String?       @db.Text
+  lastGeneratedAdvert Json?  @map("last_generated_advert")
 
   locationPostcodeArea String? @map("location_postcode_area")
   locationCountry      String? @default("GB") @map("location_country")

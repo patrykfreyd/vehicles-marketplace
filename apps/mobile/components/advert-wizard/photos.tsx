@@ -13,6 +13,8 @@ import {
   movePhoto,
   removePhoto,
   retryPhoto,
+  setCoverPhoto,
+  suggestCoverPhoto,
   uploadPhoto,
   useDraftPhotos,
   useWizardAction,
@@ -104,6 +106,17 @@ export function PhotosForm({
             ))}
         </Panel>
       )}
+      {rows.some(
+        (photo) => photo.status === 'DONE' && photo.category === 'EXTERIOR' && photo.thumbnailUrl,
+      ) && (
+        <Button
+          variant="secondary"
+          disabled={action.busy}
+          onPress={() => void act(() => suggestCoverPhoto(apiClient, id))}
+        >
+          Suggest cover photo
+        </Button>
+      )}
       {rows.map((photo, index) => (
         <Panel key={photo.id}>
           <Image
@@ -114,8 +127,8 @@ export function PhotosForm({
           />
           <Copy kind="muted">
             {photo.status === 'DONE'
-              ? index === 0
-                ? 'First photo · Ready'
+              ? photo.isCoverPhoto
+                ? 'Cover photo'
                 : 'Ready'
               : photo.status === 'FAILED'
                 ? 'Processing failed'
@@ -138,6 +151,15 @@ export function PhotosForm({
             />
           )}
           <View style={rnStyle({ flexDirection: 'row', flexWrap: 'wrap', gap: 8 })}>
+            {photo.status === 'DONE' && !photo.isCoverPhoto && (
+              <Button
+                variant="secondary"
+                disabled={action.busy}
+                onPress={() => void act(() => setCoverPhoto(apiClient, photo.id))}
+              >
+                Set as cover
+              </Button>
+            )}
             <Button
               variant="secondary"
               disabled={action.busy || index === 0}

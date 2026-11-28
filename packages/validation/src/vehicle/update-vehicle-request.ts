@@ -18,7 +18,10 @@ export const UpdateVehicleRequestSchema = CreateVehicleRequestSchema.omit({
     firstRegisteredAt: CreateVehicleRequestSchema.shape.firstRegisteredAt.nullable(),
     ownersCount: CreateVehicleRequestSchema.shape.ownersCount.nullable(),
     serviceHistoryType: CreateVehicleRequestSchema.shape.serviceHistoryType.nullable(),
-    conditionNotes: z.string().trim().max(2_000).nullable().optional(),
+    conditionNotes: CreateVehicleRequestSchema.shape.conditionNotes.nullable(),
+    tyreCondition: CreateVehicleRequestSchema.shape.tyreCondition.nullable(),
+    keysCount: CreateVehicleRequestSchema.shape.keysCount.nullable(),
+    recentMaintenanceNotes: CreateVehicleRequestSchema.shape.recentMaintenanceNotes.nullable(),
     additionalNotes: z.string().trim().max(4_000).nullable().optional(),
   });
 

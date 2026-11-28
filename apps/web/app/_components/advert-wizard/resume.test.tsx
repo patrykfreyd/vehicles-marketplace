@@ -2,7 +2,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { DraftDetailsSchema } from '@vehicles-marketplace/validation';
-import { useDraftForm, type DraftStorage } from '@vehicles-marketplace/advert-wizard';
+import {
+  useDraftForm,
+  type DetailsFields,
+  type DraftStorage,
+} from '@vehicles-marketplace/advert-wizard';
 
 describe('advert draft form recovery', () => {
   it('restores mid-step edits, including an invalid field, without affecting another draft', async () => {
@@ -16,12 +20,15 @@ describe('advert draft form recovery', () => {
         device.delete(key);
       },
     };
-    const serverValues = {
+    const serverValues: DetailsFields = {
       mileage: '',
       owners: '',
       firstRegistered: '',
-      serviceHistory: '' as const,
+      serviceHistory: '',
       conditionNotes: '',
+      tyreCondition: '',
+      keysCount: '',
+      recentMaintenanceNotes: '',
       additionalNotes: '',
     };
     const mount = (id: string) =>
@@ -35,6 +42,9 @@ describe('advert draft form recovery', () => {
       setValue('serviceHistory', 'FULL');
       setValue('firstRegistered', '2022-09-22');
       setValue('conditionNotes', 'Small mark near the boot');
+      setValue('tyreCondition', 'WORN');
+      setValue('keysCount', '2');
+      setValue('recentMaintenanceNotes', 'Oil changed in June');
       setValue('additionalNotes', 'Second key included');
     });
     opening.unmount();
@@ -50,6 +60,9 @@ describe('advert draft form recovery', () => {
       serviceHistory: 'FULL',
       firstRegistered: '2022-09-22',
       conditionNotes: 'Small mark near the boot',
+      tyreCondition: 'WORN',
+      keysCount: '2',
+      recentMaintenanceNotes: 'Oil changed in June',
       additionalNotes: 'Second key included',
     });
     expect(resumed.result.current.form.getFieldState('owners').invalid).toBe(true);

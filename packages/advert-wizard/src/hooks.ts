@@ -24,11 +24,14 @@ import {
   detailsDefaults,
   draftOptions,
   errorMessage,
+  generateAdvert,
+  listingCompleteness,
   listingDetail,
   pricePatch,
   relatedPhotos,
   saveDetails,
   saveListing,
+  type AdvertFields,
   type WizardApi,
 } from './api';
 
@@ -279,15 +282,58 @@ export function useDetailsFields(api: WizardApi, storage: DraftStorage, props: W
   );
 }
 
-export function useAdvertFields(api: WizardApi, storage: DraftStorage, props: WizardStepProps) {
+export function useAdvertFields(
+  api: WizardApi,
+  storage: DraftStorage,
+  props: WizardStepProps,
+  notifyError: (message: string) => void,
+) {
   const { id, title, description } = props.draft.listing;
-  return useEditableStep(
+  const editable = useEditableStep(
     storage,
     props,
     'advert',
     DraftAdvertSchema,
     { title: title ?? '', description: description ?? '' },
     (values) => saveListing(api, id, advertPatch(values)),
+  );
+  const [generated, setGenerated] = useState<AdvertFields>();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const baseline = generated ?? props.draft.lastGeneratedAdvert;
+  const regenerate = Boolean(baseline);
+  const { action, form } = editable;
+
+  function generate() {
+    setConfirmOpen(false);
+    return action.run(async () => {
+      try {
+        const copy = await generateAdvert(api, id, regenerate);
+        setGenerated(copy);
+        form.setValues(copy);
+        await form.trigger();
+      } catch (error) {
+        notifyError(errorMessage(error));
+      }
+    });
+  }
+
+  function requestGeneration() {
+    const current = form.getValues();
+    const populated = Boolean(current.title.trim() || current.description.trim());
+    const modified =
+      populated &&
+      (!baseline ||
+        current.title !== baseline.title ||
+        current.description !== baseline.description);
+    if (modified) setConfirmOpen(true);
+    else void generate();
+  }
+  return { ...editable, regenerate, requestGeneration, generate, confirmOpen, setConfirmOpen };
+}
+
+export function useDraftCompleteness(api: WizardApi, id: string) {
+  return useWizardResource(
+    useCallback((signal) => listingCompleteness(api, id, signal), [api, id]),
   );
 }
 

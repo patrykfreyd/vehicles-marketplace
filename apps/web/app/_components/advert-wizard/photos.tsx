@@ -12,6 +12,8 @@ import {
   movePhoto,
   removePhoto,
   retryPhoto,
+  setCoverPhoto,
+  suggestCoverPhoto,
   uploadPhoto,
   useDraftPhotos,
   useWizardAction,
@@ -96,6 +98,17 @@ export function PhotosForm({
           </ul>
         </aside>
       )}
+      {rows.some(
+        (photo) => photo.status === 'DONE' && photo.category === 'EXTERIOR' && photo.thumbnailUrl,
+      ) && (
+        <Button
+          variant="secondary"
+          disabled={action.busy}
+          onClick={() => void act(() => suggestCoverPhoto(apiClient, id))}
+        >
+          Suggest cover photo
+        </Button>
+      )}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((photo, index) => (
           <li className="space-y-2 rounded-lg border border-border p-3" key={photo.id}>
@@ -109,8 +122,8 @@ export function PhotosForm({
             />
             <p className="text-sm text-textMuted" role="status">
               {photo.status === 'DONE'
-                ? index === 0
-                  ? 'First photo · Ready'
+                ? photo.isCoverPhoto
+                  ? 'Cover photo'
                   : 'Ready'
                 : photo.status === 'FAILED'
                   ? 'Processing failed'
@@ -140,6 +153,16 @@ export function PhotosForm({
               </select>
             </label>
             <div className="flex flex-wrap gap-1">
+              {photo.status === 'DONE' && !photo.isCoverPhoto && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={action.busy}
+                  onClick={() => void act(() => setCoverPhoto(apiClient, photo.id))}
+                >
+                  Set as cover
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 size="sm"

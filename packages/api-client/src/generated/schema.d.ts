@@ -580,6 +580,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/listings/{id}/advert/generate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['AdvertAssistanceController_generate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/advert/regenerate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['AdvertAssistanceController_regenerate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/completeness': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AdvertAssistanceController_completeness'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/media/suggest-cover': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['AdvertAssistanceController_suggestCover'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/media/{id}/set-cover': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['AdvertAssistanceController_setCover'];
+    trace?: never;
+  };
   '/api/v1/discover/feed': {
     parameters: {
       query?: never;
@@ -1394,6 +1474,9 @@ export interface components {
         mileageMiles: number;
         ownersCount: number | null;
         conditionNotes?: string | null;
+        tyreCondition?: ('GOOD' | 'WORN' | 'NEEDS_REPLACEMENT') | null;
+        keysCount?: number | null;
+        recentMaintenanceNotes?: string | null;
         additionalNotes?: string | null;
         colourFamily:
           | (
@@ -1489,6 +1572,9 @@ export interface components {
           mileageMiles: number;
           ownersCount: number | null;
           conditionNotes?: string | null;
+          tyreCondition?: ('GOOD' | 'WORN' | 'NEEDS_REPLACEMENT') | null;
+          keysCount?: number | null;
+          recentMaintenanceNotes?: string | null;
           additionalNotes?: string | null;
           colourFamily:
             | (
@@ -1600,6 +1686,9 @@ export interface components {
           mileageMiles: number;
           ownersCount: number | null;
           conditionNotes?: string | null;
+          tyreCondition?: ('GOOD' | 'WORN' | 'NEEDS_REPLACEMENT') | null;
+          keysCount?: number | null;
+          recentMaintenanceNotes?: string | null;
           additionalNotes?: string | null;
           colourFamily:
             | (
@@ -1691,6 +1780,9 @@ export interface components {
         mileageMiles: number;
         ownersCount: number | null;
         conditionNotes?: string | null;
+        tyreCondition?: ('GOOD' | 'WORN' | 'NEEDS_REPLACEMENT') | null;
+        keysCount?: number | null;
+        recentMaintenanceNotes?: string | null;
         additionalNotes?: string | null;
         colourFamily:
           | (
@@ -1801,6 +1893,8 @@ export interface components {
         mediumUrl: string | null;
         thumbnailUrl: string | null;
         position: number;
+        /** @default false */
+        isCoverPhoto: boolean;
         createdAt: string;
         updatedAt: string;
       }[];
@@ -1954,6 +2048,9 @@ export interface components {
           mileageMiles: number;
           ownersCount: number | null;
           conditionNotes?: string | null;
+          tyreCondition?: ('GOOD' | 'WORN' | 'NEEDS_REPLACEMENT') | null;
+          keysCount?: number | null;
+          recentMaintenanceNotes?: string | null;
           additionalNotes?: string | null;
           colourFamily:
             | (
@@ -2039,6 +2136,10 @@ export interface components {
       step: 'vehicle' | 'details' | 'photos' | 'advert' | 'price' | 'review' | 'publish';
       vehicleName: string | null;
       mileageSet: boolean;
+      lastGeneratedAdvert?: {
+        title: string;
+        description: string;
+      } | null;
     };
     DraftOptionDto_Output: {
       id: string;
@@ -2057,6 +2158,11 @@ export interface components {
       mileageMiles: number;
       firstRegisteredAt?: string;
       ownersCount?: number;
+      conditionNotes?: string;
+      /** @enum {string} */
+      tyreCondition?: 'GOOD' | 'WORN' | 'NEEDS_REPLACEMENT';
+      keysCount?: number;
+      recentMaintenanceNotes?: string;
       /** @enum {string} */
       colourFamily?:
         | 'BLACK'
@@ -2098,6 +2204,9 @@ export interface components {
       mileageMiles: number;
       ownersCount: number | null;
       conditionNotes?: string | null;
+      tyreCondition?: ('GOOD' | 'WORN' | 'NEEDS_REPLACEMENT') | null;
+      keysCount?: number | null;
+      recentMaintenanceNotes?: string | null;
       additionalNotes?: string | null;
       colourFamily:
         | (
@@ -2163,6 +2272,10 @@ export interface components {
       mileageMiles?: number;
       firstRegisteredAt?: string | null;
       ownersCount?: number | null;
+      conditionNotes?: string | null;
+      tyreCondition?: ('GOOD' | 'WORN' | 'NEEDS_REPLACEMENT') | null;
+      keysCount?: number | null;
+      recentMaintenanceNotes?: string | null;
       /** @enum {string} */
       colourFamily?:
         | 'BLACK'
@@ -2189,7 +2302,6 @@ export interface components {
       accidentDeclared?: boolean;
       /** @enum {string} */
       writeOffCategory?: 'CAT_A' | 'CAT_B' | 'CAT_S' | 'CAT_N';
-      conditionNotes?: string | null;
       additionalNotes?: string | null;
     };
     AddVehicleEquipmentRequestDto: {
@@ -2377,6 +2489,8 @@ export interface components {
       mediumUrl: string | null;
       thumbnailUrl: string | null;
       position: number;
+      /** @default false */
+      isCoverPhoto: boolean;
       createdAt: string;
       updatedAt: string;
     };
@@ -2396,6 +2510,8 @@ export interface components {
         mediumUrl: string | null;
         thumbnailUrl: string | null;
         position: number;
+        /** @default false */
+        isCoverPhoto: boolean;
         createdAt: string;
         updatedAt: string;
       }[];
@@ -2412,6 +2528,22 @@ export interface components {
     UpdateMediaCategoryRequestDto: {
       /** @enum {string} */
       category: 'EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER';
+    };
+    AdvertCopyDto_Output: {
+      title: string;
+      description: string;
+    };
+    AdvertCompletenessDto_Output: {
+      score: number;
+      items: {
+        field: string;
+        /** @enum {string} */
+        status: 'OK' | 'WARNING';
+        message?: string;
+      }[];
+    };
+    CoverSuggestionDto_Output: {
+      coverMediaId: string;
     };
     FeedDto_Output: {
       items: {
@@ -2484,6 +2616,8 @@ export interface components {
             mediumUrl: string | null;
             thumbnailUrl: string | null;
             position: number;
+            /** @default false */
+            isCoverPhoto: boolean;
             createdAt: string;
             updatedAt: string;
           }[];
@@ -4513,6 +4647,125 @@ export interface operations {
     };
   };
   MediaController_retry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MediaDto_Output'];
+        };
+      };
+    };
+  };
+  AdvertAssistanceController_generate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdvertCopyDto_Output'];
+        };
+      };
+      /** @description 20 advert generations per user and listing in 24 hours */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AdvertAssistanceController_regenerate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdvertCopyDto_Output'];
+        };
+      };
+      /** @description 20 advert generations per user and listing in 24 hours */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AdvertAssistanceController_completeness: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdvertCompletenessDto_Output'];
+        };
+      };
+    };
+  };
+  AdvertAssistanceController_suggestCover: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CoverSuggestionDto_Output'];
+        };
+      };
+    };
+  };
+  AdvertAssistanceController_setCover: {
     parameters: {
       query?: never;
       header?: never;

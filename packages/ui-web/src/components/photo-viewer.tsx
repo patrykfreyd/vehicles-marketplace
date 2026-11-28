@@ -1,7 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { Media } from '@vehicles-marketplace/validation';
-import { galleryPhotos, photoIndex, photoUrl, type PhotoGroup } from '@vehicles-marketplace/utils';
+import {
+  coverPhotoGroup,
+  galleryPhotos,
+  photoIndex,
+  photoUrl,
+  type PhotoGroup,
+} from '@vehicles-marketplace/utils';
 import { Button } from './button';
 
 export function PhotoViewer({
@@ -11,7 +17,8 @@ export function PhotoViewer({
   media: Media[];
   label?: string;
 }) {
-  const [group, setGroup] = useState<PhotoGroup>('EXTERIOR');
+  const [chosenGroup, setGroup] = useState<PhotoGroup>();
+  const group = chosenGroup ?? coverPhotoGroup(media);
   const [positions, setPositions] = useState({ EXTERIOR: 0, INTERIOR: 0, OTHER: 0 });
   const start = useRef<number | null>(null);
   const photos = galleryPhotos(media, group);

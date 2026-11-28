@@ -18,4 +18,5 @@ export class VisionAiClientError extends Error {}
 
 export interface VisionAiClient {
   classify(image: Buffer): Promise<VisionAiClassification>;
+  selectCover(images: readonly Buffer[]): Promise<number>;
 }

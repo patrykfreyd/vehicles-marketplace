@@ -215,14 +215,15 @@ export class DiscoverService {
       !(await db.listing.findFirst({ where: { ...visible, id: listingId }, select: { id: true } }))
     )
       throw new NotFoundException('Listing not found');
-    const where = { userId_listingId: { userId, listingId } };
-    const data = { id: createId(kind === 'like' ? 'lik' : 'wat'), userId, listingId };
+    const where = { userId, listingId };
+    const data = { id: createId(kind === 'like' ? 'lik' : 'wat'), ...where };
+    // PostgreSQL resolves duplicate saves atomically using the unique constraint.
     if (kind === 'like') {
-      if (enabled) await db.like.upsert({ where, create: data, update: {} });
-      else await db.like.deleteMany({ where: { userId, listingId } });
+      if (enabled) await db.like.createMany({ data, skipDuplicates: true });
+      else await db.like.deleteMany({ where });
     } else {
-      if (enabled) await db.watchlist.upsert({ where, create: data, update: {} });
-      else await db.watchlist.deleteMany({ where: { userId, listingId } });
+      if (enabled) await db.watchlist.createMany({ data, skipDuplicates: true });
+      else await db.watchlist.deleteMany({ where });
     }
     return (await this.savedStates(userId, [listingId])).states[listingId]!;
   }
