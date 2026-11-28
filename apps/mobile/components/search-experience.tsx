@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { searchFilterSummary } from '@vehicles-marketplace/utils';
+import { CompareLink, CompareToggle } from './compare-selection';
 import { Link } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { Button, Input, rnStyle, showToast } from '@vehicles-marketplace/ui-mobile';
@@ -296,6 +297,7 @@ function SearchForm({
             <Link href="/login">Log in</Link>
           </View>
         ))}
+      <CompareLink />
       {cards.map((car) => (
         <View
           key={car.listingId}
@@ -314,6 +316,7 @@ function SearchForm({
             {car.bodyStyle} · {car.fuel}
             {car.powerBhp !== null ? ` · ${car.powerBhp} bhp` : ''}
           </Text>
+          <CompareToggle listingId={car.listingId} />
           {mode === 'finder' &&
             answer?.recommendations
               ?.filter((r) => r.listing.listingId === car.listingId)

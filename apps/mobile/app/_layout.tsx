@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSession } from '../lib/auth-client';
+import { CompareProvider } from '../components/compare-selection';
 
 /**
  * plans/07-authentication-authorization.md §7: "Session restoration on app
@@ -37,9 +38,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
-        <SessionGate>
-          <Stack />
-        </SessionGate>
+        <CompareProvider>
+          <SessionGate>
+            <Stack />
+          </SessionGate>
+        </CompareProvider>
         <ToastHost />
       </ThemeProvider>
     </GestureHandlerRootView>

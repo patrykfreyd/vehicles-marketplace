@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { ThemeProvider, Toaster } from '@vehicles-marketplace/ui-web';
+import { CompareProvider } from './_components/compare-selection';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <body>
         <ThemeProvider>
-          {children}
+          <CompareProvider>{children}</CompareProvider>
           <Toaster />
         </ThemeProvider>
       </body>

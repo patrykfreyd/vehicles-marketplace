@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { VEHICLE_DETAIL_TABS, type VehicleDetailResponse } from '@vehicles-marketplace/validation';
 import { detailSections, money } from '@vehicles-marketplace/utils';
 import { PhotoViewer } from './photo-viewer';
@@ -11,10 +11,12 @@ export function VehicleDetail({
   detail: d,
   verified,
   onAsk,
+  compareAction,
 }: {
   detail: VehicleDetailResponse;
   verified: boolean;
   onAsk: (question: string) => Promise<string>;
+  compareAction?: ReactNode;
 }) {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
@@ -56,16 +58,14 @@ export function VehicleDetail({
             {d.sellerSummary.displayName} ·{' '}
             {d.sellerSummary.type === 'DEALER' ? 'Trade seller' : 'Private seller'}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button disabled variant="secondary" title="Available in a future update">
               Like
             </Button>
             <Button disabled variant="secondary" title="Available in a future update">
               Watch
             </Button>
-            <Button disabled variant="secondary" title="Available in a future update">
-              Compare
-            </Button>
+            {compareAction}
           </div>
         </aside>
       </div>

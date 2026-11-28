@@ -58,6 +58,12 @@ export const DerivativeSchema = z.object({
 
   zeroToSixtyTwoSeconds: z.number().positive().optional(),
   topSpeedMph: z.number().int().positive().optional(),
+  combinedMpg: z.number().positive().optional(),
+  insuranceGroup: z.number().int().min(1).max(50).optional(),
+  bootCapacityLitres: z.number().int().nonnegative().optional(),
+  lengthMm: z.number().int().positive().optional(),
+  widthMm: z.number().int().positive().optional(),
+  heightMm: z.number().int().positive().optional(),
 
   status: CatalogueStatusSchema.default('AI_DRAFT'),
   confidence: z.number().min(0).max(1).optional(),

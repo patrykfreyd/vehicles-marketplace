@@ -1,6 +1,6 @@
 # Plan 18 — Vehicle Comparison
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 15 (spec/price data reused per compared listing), Plan
 08 (catalogue spec fields), Plan 11 (vehicle/listing fields), Plan 14 (the
 grounding pattern this plan's AI verdict reuses directly), Plan 04
@@ -56,6 +56,14 @@ AI summary, MOT history detail, or price-history array; fetching N
 listings' worth of that heavier payload just to show a comparison table
 would be wasteful.
 
+The public GET returns live and reserved listings in the requested order.
+If a listing becomes unavailable, the comparison still shows the remaining
+cars and lets the buyer remove the unavailable selections. Optional origin
+coordinates enable straight-line distances without adding the buyer's location
+to the share URL. Fuel economy, insurance group, boot capacity and dimensions
+are optional catalogue fields. Annual tax stays unrecorded until a source
+supplies it. The existing tax status is shown when available.
+
 ```text
 POST /api/v1/compare/verdict
   body: { listingIds: string[] }
@@ -69,6 +77,16 @@ is the one field that goes through an AI call, following Plan 14's
 grounded-explanation pattern exactly — given only these vehicles' real
 data, reasoning about which is "best overall" using a fixed, sensible
 generic weighting (price, condition, spec completeness, running cost).
+
+The verdict requires a verified account and uses the same AI provider as Car
+Finder. The model selects one listing and supporting fact IDs. The server
+renders the explanation from the winner's recorded facts. Badges are also
+calculated locally so buyers can see them before requesting the AI verdict.
+An award requires at least two eligible values and all ties share the badge.
+Best value minimises advertised price per specification point. Each listing
+starts with 1,000 points and gets 100 per recorded equipment item (up to 20),
+5 per bhp, 200 per seat, and 2 per litre of boot capacity. Missing specs add
+no points.
 
 ## 5. Equipment comparison
 
@@ -95,37 +113,32 @@ layout only, matching the pattern already established in Plan 15 §7.
 - Personalized priority-weighted comparison → direct users to **Plan 14**
   (AI Car Finder) instead, per §3
 - Saving a comparison for later (beyond the shareable URL) → would be a
-  small addition to **Plan 17** if wanted; not built here (see open
-  question 3)
+  small addition to **Plan 17** if wanted (see §9)
 - Recording `COMPARE_ADD`/`COMPARE_VIEW` analytics events → **Plan 27**
   (this plan fires the client-side signal; Plan 27 owns ingestion)
 
 ## 8. Acceptance criteria
 
-- [ ] `GET /compare?listingIds=...` returns correct comparison fields for
+- [x] `GET /compare?listingIds=...` returns correct comparison fields for
       2–5 fixture listings, excluding the heavier fields Plan 15's detail
       endpoint includes.
-- [ ] Deterministic superlative badges are provably correct against the
+- [x] Deterministic superlative badges are provably correct against the
       underlying fixture numbers (e.g. the listing with the lowest
       fixture 0–62 time is always flagged "Best performance").
-- [ ] The AI "best overall" verdict, tested against a fixture set where
+- [x] The AI "best overall" verdict, tested against a fixture set where
       one vehicle is objectively strongest across every metric, correctly
       picks it, and its reasoning text never references a spec value that
       isn't actually true of the compared vehicles (same hallucination
-      test pattern as Plan 14/15).
-- [ ] Loading `/compare?ids=a,b,c` directly (simulating a shared link)
+      test pattern as Plan 14/15, with a stubbed AI provider).
+- [x] Loading `/compare?ids=a,b,c` directly (simulating a shared link)
       reproduces the exact same comparison a user would reach by adding
       those vehicles manually.
-- [ ] The mobile comparison view enforces the 3-vehicle cap and renders
+- [x] The mobile comparison view enforces the 3-vehicle cap and renders
       as field-section cards, not a shrunk copy of the web table.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 9. Open questions for you
+## 9. Confirmed decisions
 
-1. Confirm the 5 (web) / 3 (mobile) compare limits.
-2. Confirm directing personalized "best overall for me" comparisons to
-   the existing AI Car Finder (Plan 14) rather than building a second,
-   comparison-specific priorities UI.
-3. Do you want a "save this comparison" feature (a small persisted
-   record, likely folded into Plan 17) in addition to the shareable URL,
-   or is the URL sufficient for V1?
+1. Web supports 5 listings and mobile supports 3.
+2. AI Car Finder handles recommendations based on a buyer's priorities.
+3. The web share URL is sufficient for V1.

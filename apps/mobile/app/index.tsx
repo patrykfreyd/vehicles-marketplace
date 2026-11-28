@@ -5,6 +5,7 @@ import { createHealthCheck } from '@vehicles-marketplace/validation';
 import { Button } from '@vehicles-marketplace/ui-mobile';
 import { buildHealthMessage } from '../lib/health-message';
 import { signOut, useSession } from '../lib/auth-client';
+import { CompareLink } from '../components/compare-selection';
 
 const containerStyle = {
   flex: 1,
@@ -36,6 +37,7 @@ export default function HomeScreen() {
       <Link href="/search">Search cars</Link>
       <Link href="/ai-search">AI Search</Link>
       <Link href="/car-finder">AI Car Finder</Link>
+      <CompareLink always />
       {session ? <Link href="/saved">My Garage</Link> : null}
       <Link href="/dev-components" style={{ marginTop: 12, color: '#2151FF' } as TextStyle}>
         Component demo

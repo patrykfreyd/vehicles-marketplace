@@ -10,5 +10,6 @@ import { AiSearchThrottleGuard } from './ai-search-throttle.guard';
   imports: [SearchModule],
   controllers: [AiSearchController],
   providers: [AiSearchService, AiSearchProvider, AiSearchCatalogue, AiSearchThrottleGuard],
+  exports: [AiSearchProvider],
 })
 export class AiSearchModule {}

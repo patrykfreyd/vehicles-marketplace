@@ -22,7 +22,7 @@ export class AiSearchProvider {
   }
 
   async call<T>(
-    feature: AiFeature,
+    feature: AiFeature | 'VEHICLE_COMPARE',
     phase: 'EXTRACT' | 'EXPLAIN',
     schema: z.ZodType<T>,
     instructions: string,

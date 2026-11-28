@@ -708,6 +708,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/compare': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['CompareController_compare'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/compare/verdict': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CompareController_verdict'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/ai-search/message': {
     parameters: {
       query?: never;
@@ -929,6 +961,12 @@ export interface components {
       drivetrainManufacturerName?: string;
       zeroToSixtyTwoSeconds?: number;
       topSpeedMph?: number;
+      combinedMpg?: number;
+      insuranceGroup?: number;
+      bootCapacityLitres?: number;
+      lengthMm?: number;
+      widthMm?: number;
+      heightMm?: number;
       /**
        * @default AI_DRAFT
        * @enum {string}
@@ -1030,6 +1068,12 @@ export interface components {
       drivetrainManufacturerName?: string;
       zeroToSixtyTwoSeconds?: number;
       topSpeedMph?: number;
+      combinedMpg?: number;
+      insuranceGroup?: number;
+      bootCapacityLitres?: number;
+      lengthMm?: number;
+      widthMm?: number;
+      heightMm?: number;
     };
     MergeDerivativesRequestDto: {
       duplicateId: string;
@@ -2592,6 +2636,86 @@ export interface components {
       totalPages: number;
       searchId: string;
     };
+    CompareDto_Output: {
+      vehicles: {
+        listingId: string;
+        title: string;
+        thumbnailUrl: string | null;
+        pricePence: number;
+        mileageMiles: number;
+        firstRegisteredAt: string | null;
+        ownersCount: number | null;
+        specification: {
+          bodyStyle: string | null;
+          fuel: string | null;
+          transmissions: string[];
+          drivetrain: string | null;
+          doors: number | null;
+          seats: number | null;
+          engineCapacityCc: number | null;
+          powerBhp: number | null;
+          torqueNm: number | null;
+          zeroToSixtyTwoSeconds: number | null;
+          topSpeedMph: number | null;
+          combinedMpg: number | null;
+          insuranceGroup: number | null;
+          bootCapacityLitres: number | null;
+          lengthMm: number | null;
+          widthMm: number | null;
+          heightMm: number | null;
+        };
+        equipment: {
+          id: string;
+          name: string;
+          category: string;
+          source: string;
+        }[];
+        history: {
+          serviceHistoryType: string | null;
+          mainDealerHistory: boolean | null;
+          serviceRecordsAvailable: boolean | null;
+          accidentDeclared: boolean;
+          writeOffCategory: string | null;
+          imported: boolean;
+          modificationCount: number;
+          motStatus: string | null;
+          motExpiryDate: string | null;
+        };
+        taxStatus: string | null;
+        annualTaxPence: number | null;
+        priceAssessment: {
+          /** @enum {string} */
+          assessment: 'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE';
+          marketRangeLowPence: number;
+          marketRangeHighPence: number;
+          comparableCount: number;
+          /** @constant */
+          provisional: true;
+        } | null;
+        seller: {
+          displayName: string;
+          /** @enum {string} */
+          type: 'PRIVATE' | 'DEALER';
+        };
+        locationPostcodeArea: string | null;
+        distanceMiles: number | null;
+      }[];
+    };
+    VerdictRequestDto: {
+      listingIds: string[];
+    };
+    VerdictDto_Output: {
+      deterministic: {
+        bestPerformance: string[];
+        mostEconomical: string[];
+        lowestMileage: string[];
+        bestValue: string[];
+      };
+      bestOverall: {
+        listingId: string;
+        reasoning: string;
+      };
+    };
     AiMessageRequestDto: {
       /** Format: uuid */
       sessionId?: string;
@@ -4060,6 +4184,52 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['SavedSearchRunResponseDto_Output'];
+        };
+      };
+    };
+  };
+  CompareController_compare: {
+    parameters: {
+      query: {
+        listingIds: string;
+        originLatitude?: number | string;
+        originLongitude?: number | string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompareDto_Output'];
+        };
+      };
+    };
+  };
+  CompareController_verdict: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VerdictRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VerdictDto_Output'];
         };
       };
     };

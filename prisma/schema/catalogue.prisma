@@ -174,6 +174,13 @@ model Derivative {
   zeroToSixtyTwoSeconds Float? @map("zero_to_sixty_two_seconds")
   topSpeedMph           Int?   @map("top_speed_mph")
 
+  combinedMpg        Float? @map("combined_mpg") // UK (imperial) gallons
+  insuranceGroup     Int?   @map("insurance_group")
+  bootCapacityLitres Int?   @map("boot_capacity_litres")
+  lengthMm           Int?   @map("length_mm")
+  widthMm            Int?   @map("width_mm")
+  heightMm           Int?   @map("height_mm")
+
   status            CatalogueStatus @default(AI_DRAFT)
   confidence        Float?
   reviewed          Boolean         @default(false)
