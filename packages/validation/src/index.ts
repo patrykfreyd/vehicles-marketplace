@@ -87,3 +87,4 @@ export * from './discover';
 export * from './saved';
 export * from './compare';
 export * from './public-pages';
+export * from './advert-wizard';

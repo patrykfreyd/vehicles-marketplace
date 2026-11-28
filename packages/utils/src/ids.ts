@@ -12,6 +12,9 @@
 import { ulid } from 'ulid';
 
 /** Builds a new `${prefix}_${ULID}` ID, e.g. `createId('usr')` → `usr_01HZX82K7Q4M...`. */
-export function createId<Prefix extends string>(prefix: Prefix): `${Prefix}_${string}` {
-  return `${prefix}_${ulid()}`;
+export function createId<Prefix extends string>(
+  prefix: Prefix,
+  random?: () => number,
+): `${Prefix}_${string}` {
+  return `${prefix}_${ulid(undefined, random)}`;
 }

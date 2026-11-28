@@ -15,6 +15,7 @@ import { StorageModule } from './common/storage/storage.module';
 import { DiagnosticsModule } from './modules/diagnostics/diagnostics.module';
 import { ImageProcessingModule } from './modules/image-processing/image-processing.module';
 import { VehicleDetailModule } from './modules/vehicle-detail/vehicle-detail.module';
+import { AdvertDraftModule } from './modules/advert-drafts/advert-drafts.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { VehicleDetailModule } from './modules/vehicle-detail/vehicle-detail.mod
     DiagnosticsModule,
     ImageProcessingModule,
     VehicleDetailModule,
+    AdvertDraftModule,
   ],
 })
 export class WorkerModule {}

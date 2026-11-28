@@ -8,7 +8,7 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '@vehicles-marketplace/config';
-import { LocalStorageService } from '@vehicles-marketplace/storage';
+import { LocalStorageService, resolveLocalUploadRoot } from '@vehicles-marketplace/storage';
 import { STORAGE_SERVICE } from './storage.tokens';
 
 @Global()
@@ -19,7 +19,7 @@ import { STORAGE_SERVICE } from './storage.tokens';
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) =>
         new LocalStorageService({
-          uploadRoot: config.get('UPLOAD_ROOT', { infer: true }),
+          uploadRoot: resolveLocalUploadRoot(config.get('UPLOAD_ROOT', { infer: true })),
           publicUploadUrl: config.get('PUBLIC_UPLOAD_URL', { infer: true }),
         }),
     },

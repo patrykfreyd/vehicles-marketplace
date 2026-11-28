@@ -71,6 +71,8 @@ export function detailSections(d: VehicleDetailResponse): Record<string, Array<[
   return {
     Overview: rows({
       Description: d.listing.description,
+      ...(v.conditionNotes ? { Condition: v.conditionNotes } : {}),
+      ...(v.additionalNotes ? { 'Additional notes': v.additionalNotes } : {}),
       'AI vehicle summary':
         d.aiSummary?.summary ?? 'Summary is being prepared or is currently unavailable.',
       Mileage: `${v.mileageMiles.toLocaleString('en-GB')} miles`,

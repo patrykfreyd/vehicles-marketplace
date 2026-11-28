@@ -37,14 +37,19 @@ export class ImageProcessingProcessor extends WorkerHost {
 
   async process(job: Job<ImageProcessingJobData>): Promise<void> {
     const { mediaId } = job.data;
-    const media = await this.db.media.findUniqueOrThrow({ where: { id: mediaId } });
+    const media = await this.db.media.findUnique({ where: { id: mediaId } });
+    if (!media) return;
+    const started = await this.db.media.updateMany({
+      where: { id: mediaId },
+      data: { status: 'PROCESSING' },
+    });
+    if (!started.count) return;
 
-    await this.db.media.update({ where: { id: mediaId }, data: { status: 'PROCESSING' } });
-
+    const variantPaths: Partial<Record<(typeof IMAGE_VARIANTS)[number]['key'], string>> = {};
+    const cleanup = () =>
+      Promise.all(Object.values(variantPaths).map((path) => this.storage.delete(path)));
     try {
       const original = await this.storage.download(media.originalPath);
-
-      const variantPaths: Partial<Record<(typeof IMAGE_VARIANTS)[number]['key'], string>> = {};
       let mediumBuffer: Buffer | undefined;
 
       for (const variant of IMAGE_VARIANTS) {
@@ -62,25 +67,41 @@ export class ImageProcessingProcessor extends WorkerHost {
 
       const classification = await this.visionAi.classify(mediumBuffer as Buffer);
 
-      await this.db.media.update({
-        where: { id: mediaId },
-        data: {
-          status: 'DONE',
-          largePath: variantPaths.large,
-          mediumPath: variantPaths.medium,
-          thumbnailPath: variantPaths.thumbnail,
-          category: resolveClassifiedCategory(classification),
-          categoryConfidence: classification.confidence,
-          categorySource: 'AI_DETECTED',
-          errorMessage: null,
-        },
+      const updated = await this.db.$transaction(async (tx) => {
+        const result = await tx.media.updateMany({
+          where: { id: mediaId },
+          data: {
+            status: 'DONE',
+            largePath: variantPaths.large,
+            mediumPath: variantPaths.medium,
+            thumbnailPath: variantPaths.thumbnail,
+            errorMessage: null,
+          },
+        });
+        if (result.count)
+          await tx.media.updateMany({
+            where: {
+              id: mediaId,
+              OR: [{ categorySource: null }, { categorySource: 'AI_DETECTED' }],
+            },
+            data: {
+              category: resolveClassifiedCategory(classification),
+              categoryConfidence: classification.confidence,
+              categorySource: 'AI_DETECTED',
+            },
+          });
+        return result.count > 0;
       });
+      if (!updated) await cleanup();
     } catch (error) {
+      await cleanup();
+      if (!(await this.db.media.findUnique({ where: { id: mediaId }, select: { id: true } })))
+        return;
       const message = error instanceof Error ? error.message : String(error);
       const totalAttempts = job.opts.attempts ?? 1;
       const isFinalAttempt = job.attemptsMade + 1 >= totalAttempts;
       if (isFinalAttempt) {
-        await this.db.media.update({
+        await this.db.media.updateMany({
           where: { id: mediaId },
           data: { status: 'FAILED', errorMessage: message },
         });

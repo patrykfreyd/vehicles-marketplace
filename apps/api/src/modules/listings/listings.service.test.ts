@@ -17,6 +17,7 @@ import {
   FIXTURE_POSTCODE_NOT_FOUND,
 } from './geocoding/postcode-geocoder.fake';
 import { ListingsService } from './listings.service';
+import { AdvertDraftsService } from './advert-drafts.service';
 
 const canRunAgainstRealDb = process.env.API_TEST_HAS_REAL_DB === 'true';
 
@@ -34,6 +35,7 @@ function user(id: string, overrides: Partial<CurrentUser> = {}): CurrentUser {
 describe.skipIf(!canRunAgainstRealDb)('ListingsService', () => {
   const vehiclesService = new VehiclesService();
   const service = new ListingsService(vehiclesService, new FakePostcodeGeocoder());
+  const drafts = new AdvertDraftsService(service);
 
   const sellerId = 'test-lst-seller';
   const otherUserId = 'test-lst-other';
@@ -98,6 +100,7 @@ describe.skipIf(!canRunAgainstRealDb)('ListingsService', () => {
     await db.listingPriceHistory.deleteMany({ where: { listing: { sellerId } } });
     await db.listing.deleteMany({ where: { sellerId } });
     await db.vehicle.deleteMany({ where: { ownerId: sellerId } });
+    await db.vehicleLookup.deleteMany({ where: { requestedByUserId: sellerId } });
     await db.derivative.deleteMany({ where: { generationId } });
     await db.generation.deleteMany({ where: { modelId } });
     await db.model.deleteMany({ where: { id: modelId } });
@@ -114,6 +117,105 @@ describe.skipIf(!canRunAgainstRealDb)('ListingsService', () => {
       },
     });
   }
+
+  it('starts a confirmed registration draft immediately and starts independent manual drafts', async () => {
+    const seller = user(sellerId);
+    const lookup = await db.vehicleLookup.create({
+      data: {
+        id: createId('vlk'),
+        registration: 'YA22XYZ',
+        requestedByUserId: sellerId,
+        selectedDerivativeId: derivativeId,
+      },
+    });
+    const id = createId('lst');
+    const confirmed = await drafts.start(seller, id, lookup.id);
+    const manual = await drafts.start(seller, createId('lst'));
+    expect(confirmed).toMatchObject({
+      step: 'details',
+      listing: { status: 'DRAFT', vehicle: { registration: 'YA22XYZ', derivativeId } },
+    });
+    expect(await drafts.start(seller, id, lookup.id)).toEqual(confirmed);
+    expect(manual.step).toBe('vehicle');
+    expect(manual.listing.vehicleId).not.toBe(confirmed.listing.vehicleId);
+    const listed = await service.list(seller, {
+      sellerId: 'me',
+      status: 'DRAFT',
+      page: 1,
+      pageSize: 20,
+    });
+    expect(listed.items.map((item) => item.id)).toEqual(
+      expect.arrayContaining([id, manual.listing.id]),
+    );
+    await expect(drafts.get(user(otherUserId), id)).rejects.toThrow(ForbiddenException);
+  });
+
+  it('saves and resumes a manual wizard through review and publish while enforcing prerequisites', async () => {
+    const seller = user(sellerId);
+    const id = createId('lst');
+    const { listing } = await drafts.start(seller, id);
+    await expect(service.updateStatus(seller, id, 'LIVE')).rejects.toThrow(/derivative/i);
+    await expect(drafts.complete(seller, id, 'review')).rejects.toThrow(/previous steps/i);
+    expect((await drafts.saveVehicle(seller, id, 'YA22XYZ', derivativeId)).step).toBe('details');
+    await expect(drafts.complete(seller, id, 'details')).rejects.toThrow(/mileage/i);
+    await vehiclesService.update(seller, listing.vehicleId, {
+      mileageMiles: 0,
+      ownersCount: 1,
+      serviceHistoryType: 'FULL',
+      conditionNotes: 'Small mark on the rear bumper',
+      additionalNotes: 'Second key supplied',
+    });
+    const resumed = await drafts.get(seller, id);
+    expect(resumed).toMatchObject({
+      step: 'details',
+      mileageSet: true,
+      listing: {
+        vehicle: {
+          mileageMiles: 0,
+          ownersCount: 1,
+          serviceHistoryType: 'FULL',
+          conditionNotes: 'Small mark on the rear bumper',
+          additionalNotes: 'Second key supplied',
+        },
+      },
+    });
+    expect((await drafts.complete(seller, id, 'details')).step).toBe('photos');
+    await addPhoto(id);
+    await expect(service.updateStatus(seller, id, 'LIVE')).rejects.toThrow(/photo/i);
+    await expect(drafts.complete(seller, id, 'photos')).rejects.toThrow(/photo/i);
+    await db.media.updateMany({ where: { listingId: id }, data: { status: 'DONE' } });
+    expect((await drafts.complete(seller, id, 'photos')).step).toBe('advert');
+    await service.update(seller, id, {
+      title: 'BMW M4',
+      description: 'Full service history, two keys.',
+    });
+    expect((await drafts.complete(seller, id, 'advert')).step).toBe('price');
+    await service.update(seller, id, { pricePence: 2_649_500 });
+    expect((await drafts.complete(seller, id, 'price')).step).toBe('review');
+    await expect(service.updateStatus(seller, id, 'LIVE')).rejects.toThrow(/review/i);
+    expect((await drafts.complete(seller, id, 'review')).step).toBe('publish');
+    expect((await service.updateStatus(seller, id, 'LIVE')).status).toBe('LIVE');
+    await expect(drafts.discard(seller, id)).rejects.toThrow(ConflictException);
+  });
+
+  it('discards only owned drafts and records photo cleanup with the deletion', async () => {
+    const seller = user(sellerId);
+    const id = createId('lst');
+    const { listing } = await drafts.start(seller, id);
+    await addPhoto(id);
+    try {
+      await expect(drafts.discard(user(otherUserId), id)).rejects.toThrow(ForbiddenException);
+      await drafts.discard(seller, id);
+      expect(await db.listing.findUnique({ where: { id } })).toBeNull();
+      expect(await db.vehicle.findUnique({ where: { id: listing.vehicleId } })).toBeNull();
+      expect(await db.media.count({ where: { listingId: id } })).toBe(0);
+      expect(await db.discardedDraftMedia.findUnique({ where: { listingId: id } })).toMatchObject({
+        paths: [`listings/${id}/original/fixture.jpg`],
+      });
+    } finally {
+      await db.discardedDraftMedia.deleteMany({ where: { listingId: id } });
+    }
+  });
 
   it('creates a Listing against a vehicle the caller owns, with an initial price-history entry', async () => {
     const listing = await service.create(user(sellerId), {

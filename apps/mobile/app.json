@@ -10,6 +10,14 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Vehicles Marketplace to add photos to your advert.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-location",
         { "locationWhenInUsePermission": "Allow Vehicles Marketplace to find cars near you." }
       ]

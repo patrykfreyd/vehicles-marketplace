@@ -1,10 +1,11 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
-import { json, urlencoded } from 'express';
+import { json, static as serveStatic, urlencoded } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import type { Env } from '@vehicles-marketplace/config';
+import { resolveLocalUploadRoot } from '@vehicles-marketplace/storage';
 import { AppModule } from './app.module';
 import { buildCorsOrigins } from './common/security/cors';
 import { mountAuthHandler } from './modules/auth/auth.controller';
@@ -12,7 +13,7 @@ import { AUTH } from './modules/auth/auth.tokens';
 import type { Auth } from './modules/auth/auth-instance';
 import { setupSwaggerUi } from './swagger';
 
-async function bootstrap(): Promise<void> {
+export async function createApiApp() {
   // Buffer logs until the pino-backed Logger below takes over, so nothing
   // during module init is lost to Nest's default console logger.
   //
@@ -36,6 +37,19 @@ async function bootstrap(): Promise<void> {
     credentials: true,
   });
 
+  const uploadPath = new URL(config.get('PUBLIC_UPLOAD_URL', { infer: true })).pathname;
+  if (uploadPath !== '/') {
+    app.use(
+      uploadPath,
+      helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }),
+      serveStatic(resolveLocalUploadRoot(config.get('UPLOAD_ROOT', { infer: true })), {
+        index: false,
+        redirect: false,
+        dotfiles: 'deny',
+      }),
+    );
+  }
+
   // Mounted as raw Express middleware, *before* Nest's own router and body
   // parser — see auth.controller.ts's top comment for why this can't be a
   // Nest `@Controller()`.
@@ -51,10 +65,15 @@ async function bootstrap(): Promise<void> {
     SWAGGER_USER: config.get('SWAGGER_USER', { infer: true }),
     SWAGGER_PASSWORD: config.get('SWAGGER_PASSWORD', { infer: true }),
   });
-
-  const port = config.get('PORT', { infer: true });
-  await app.listen(port);
-  logger.log(`api listening on http://localhost:${port}`);
+  return app;
 }
 
-void bootstrap();
+async function bootstrap(): Promise<void> {
+  const app = await createApiApp();
+  const config = app.get(ConfigService<Env, true>);
+  const port = config.get('PORT', { infer: true });
+  await app.listen(port);
+  app.get(Logger).log(`api listening on http://localhost:${port}`);
+}
+
+if (require.main === module) void bootstrap();

@@ -38,10 +38,12 @@ export const VehicleSchema = z.object({
   derivativeId: z.string().min(1).nullable(),
   vehicleLookupId: z.string().min(1).nullable(),
 
-  registration: z.string().min(1),
+  registration: z.string(),
   firstRegisteredAt: z.string().min(1).nullable(),
   mileageMiles: z.number().int().nonnegative(),
   ownersCount: z.number().int().nonnegative().nullable(),
+  conditionNotes: z.string().min(1).nullable().optional(),
+  additionalNotes: z.string().min(1).nullable().optional(),
 
   colourFamily: ColourFamilySchema.nullable(),
   manufacturerColourId: z.string().min(1).nullable(),

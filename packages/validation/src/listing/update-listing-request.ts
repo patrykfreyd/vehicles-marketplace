@@ -9,8 +9,8 @@ import { MoneyPenceSchema } from '../common/money';
  */
 export const UpdateListingRequestSchema = z.object({
   pricePence: MoneyPenceSchema.optional(),
-  title: z.string().min(1).optional(),
-  description: z.string().min(1).optional(),
+  title: z.string().min(1).nullable().optional(),
+  description: z.string().min(1).nullable().optional(),
   locationPostcodeArea: z.string().min(1).optional(),
   locationCountry: z.string().min(1).optional(),
 });

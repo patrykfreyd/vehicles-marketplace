@@ -9,6 +9,17 @@ import { CreateVehicleRequestSchema } from './create-vehicle-request';
  */
 export const UpdateVehicleRequestSchema = CreateVehicleRequestSchema.omit({
   vehicleLookupId: true,
-}).partial();
+})
+  .partial()
+  .extend({
+    ukSupplied: z.boolean().optional(),
+    imported: z.boolean().optional(),
+    accidentDeclared: z.boolean().optional(),
+    firstRegisteredAt: CreateVehicleRequestSchema.shape.firstRegisteredAt.nullable(),
+    ownersCount: CreateVehicleRequestSchema.shape.ownersCount.nullable(),
+    serviceHistoryType: CreateVehicleRequestSchema.shape.serviceHistoryType.nullable(),
+    conditionNotes: z.string().trim().max(2_000).nullable().optional(),
+    additionalNotes: z.string().trim().max(4_000).nullable().optional(),
+  });
 
 export type UpdateVehicleRequest = z.infer<typeof UpdateVehicleRequestSchema>;
