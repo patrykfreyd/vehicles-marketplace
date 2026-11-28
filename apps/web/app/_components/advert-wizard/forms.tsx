@@ -2,18 +2,22 @@
 
 import { useState } from 'react';
 import { FormProvider, type FieldValues } from 'react-hook-form';
-import { Button, FormField, Input } from '@vehicles-marketplace/ui-web';
+import { Button, ConfirmDialog, FormField, Input, showToast } from '@vehicles-marketplace/ui-web';
 import {
   ModificationCategorySchema,
   ServiceHistoryTypeSchema,
+  TYRE_CONDITION_LABELS,
+  TyreConditionSchema,
   type DraftState,
 } from '@vehicles-marketplace/validation';
 import {
+  advertChecklistLabels,
   saveDraftVehicle,
   useAdvertFields,
   useDetailsFields,
   useDraftAccessories,
   useDraftDetail,
+  useDraftCompleteness,
   useManualVehicle,
   usePriceFields,
   useWizardAction,
@@ -202,7 +206,27 @@ export function DetailsForm(props: StepProps) {
                 </select>
               )}
             />
-            <TextField<DetailsFields> name="conditionNotes" label="Condition" multiline />
+            <TextField<DetailsFields> name="keysCount" label="Number of keys" numeric="numeric" />
+            <FormField<DetailsFields>
+              name="tyreCondition"
+              label="Tyre condition"
+              render={({ invalid: _invalid, ...field }) => (
+                <select {...field} className={controlClass}>
+                  <option value="">Not supplied</option>
+                  {TyreConditionSchema.options.map((value) => (
+                    <option key={value} value={value}>
+                      {TYRE_CONDITION_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
+            <TextField<DetailsFields> name="conditionNotes" label="Cosmetic condition" multiline />
+            <TextField<DetailsFields>
+              name="recentMaintenanceNotes"
+              label="Recent maintenance"
+              multiline
+            />
             <TextField<DetailsFields>
               name="additionalNotes"
               label="Additional notes for buyers"
@@ -353,22 +377,35 @@ function Accessories({ listing }: { listing: DraftState['listing'] }) {
 }
 
 export function AdvertForm(props: StepProps) {
-  const { form, ready, action, submit, saveDraft } = useAdvertFields(apiClient, storage, props);
-  const { errors, isValid } = form.formState;
+  const {
+    form,
+    ready,
+    action,
+    submit,
+    saveDraft,
+    regenerate,
+    requestGeneration,
+    generate,
+    confirmOpen,
+    setConfirmOpen,
+  } = useAdvertFields(apiClient, storage, props, (message) => showToast('error', message));
+  const { isValid } = form.formState;
   return (
     <FormProvider {...form}>
       <form className="space-y-4" onSubmit={submit}>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!ready || action.busy}
+          onClick={requestGeneration}
+        >
+          {regenerate ? 'Regenerate advert' : 'Generate advert'}
+        </Button>
         <fieldset disabled={!ready || action.busy} className="space-y-4">
           <TextField<AdvertFields> name="title" label="Advert title" />
           <TextField<AdvertFields> name="description" label="Advert description" multiline />
         </fieldset>
-        {ready && (
-          <p role="status" className="text-sm text-textMuted">
-            Advert completeness{' '}
-            {2 - Number(Boolean(errors.title)) - Number(Boolean(errors.description))} of 2 required
-            fields
-          </p>
-        )}
+        <Completeness listingId={props.draft.listing.id} saved />
         <Alert>{action.error}</Alert>
         <Actions
           busy={action.busy}
@@ -378,7 +415,49 @@ export function AdvertForm(props: StepProps) {
           }}
         />
       </form>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Replace your advert text?"
+        description="This will replace your current title and description."
+        confirmLabel={regenerate ? 'Regenerate' : 'Generate'}
+        onConfirm={() => void generate()}
+      />
     </FormProvider>
+  );
+}
+
+export function Completeness({ listingId, saved = false }: { listingId: string; saved?: boolean }) {
+  const { data, error, reload } = useDraftCompleteness(apiClient, listingId);
+  return (
+    <aside className="space-y-2 rounded-lg bg-surface p-4 text-sm" aria-label="Advert completeness">
+      {data ? (
+        <>
+          <h2 className="font-semibold">
+            {saved ? 'Saved advert completeness' : 'Advert completeness'} · {data.score}/100
+          </h2>
+          {!saved && (
+            <ul className="list-disc space-y-1 pl-5">
+              {data.items.map(({ field, status, message }) => (
+                <li key={field}>
+                  {status === 'OK' ? `${advertChecklistLabels[field] ?? field} complete` : message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : !error ? (
+        <p role="status">Checking advert completeness…</p>
+      ) : null}
+      {error && (
+        <>
+          <Alert>{error}</Alert>
+          <Button type="button" variant="secondary" onClick={reload}>
+            Retry completeness check
+          </Button>
+        </>
+      )}
+    </aside>
   );
 }
 

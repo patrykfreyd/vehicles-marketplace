@@ -111,7 +111,7 @@ export class SearchService {
             SELECT media.thumbnail_path FROM media
             WHERE media.listing_id = listings.id
               AND media.status = 'DONE'
-            ORDER BY media.position ASC
+            ORDER BY media.is_cover_photo DESC, media.position ASC, media.id ASC
             LIMIT 1
           ) AS thumbnail_path,
 

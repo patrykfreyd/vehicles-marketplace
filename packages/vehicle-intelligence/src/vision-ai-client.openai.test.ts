@@ -53,3 +53,21 @@ describe('OpenAiVisionClient.classify', () => {
     await expect(client.classify(Buffer.from('x'))).rejects.toBeInstanceOf(VisionAiClientError);
   });
 });
+
+describe('OpenAiVisionClient.selectCover', () => {
+  const client = new OpenAiVisionClient({ apiKey: 'test-key', model: 'gpt-4o-mini' });
+
+  it('uses the provider’s index to choose among the supplied photos', async () => {
+    mockResponse('{"index":1}');
+    await expect(client.selectCover([Buffer.from('first'), Buffer.from('second')])).resolves.toBe(
+      1,
+    );
+  });
+
+  it('rejects a result outside the submitted photo set', async () => {
+    mockResponse('{"index":2}');
+    await expect(client.selectCover([Buffer.from('first')])).rejects.toBeInstanceOf(
+      VisionAiClientError,
+    );
+  });
+});

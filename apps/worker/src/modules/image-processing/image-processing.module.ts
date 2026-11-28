@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Env } from '@vehicles-marketplace/config';
 import { IMAGE_PROCESSING_QUEUE } from './image-processing.constants';
 import { ImageProcessingProcessor } from './image-processing.processor';
-import { buildVisionAiClient } from './vision-ai/vision-ai-client.factory';
+import { buildVisionAiClient } from '@vehicles-marketplace/vehicle-intelligence';
 import { VISION_AI_CLIENT } from './vision-ai/vision-ai-client.tokens';
 
 @Module({

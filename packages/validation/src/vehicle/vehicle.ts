@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ColourFamilySchema } from '../enums/colour-family';
 import { EquipmentSourceSchema } from '../enums/equipment-source';
+import { TyreConditionSchema } from '../enums/tyre-condition';
 import { ModificationCategorySchema } from '../enums/modification-category';
 import { ServiceHistoryTypeSchema } from '../enums/service-history-type';
 import { WriteOffCategorySchema } from '../enums/write-off-category';
@@ -43,6 +44,9 @@ export const VehicleSchema = z.object({
   mileageMiles: z.number().int().nonnegative(),
   ownersCount: z.number().int().nonnegative().nullable(),
   conditionNotes: z.string().min(1).nullable().optional(),
+  tyreCondition: TyreConditionSchema.nullable().optional(),
+  keysCount: z.int32().nonnegative().nullable().optional(),
+  recentMaintenanceNotes: z.string().min(1).nullable().optional(),
   additionalNotes: z.string().min(1).nullable().optional(),
 
   colourFamily: ColourFamilySchema.nullable(),

@@ -10,8 +10,8 @@ vi.mock('@vehicles-marketplace/db', async (original) => ({
   ...(await original<typeof import('@vehicles-marketplace/db')>()),
   db: {
     listing: { findMany: vi.fn(), findFirst: vi.fn() },
-    like: { findMany: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
-    watchlist: { findMany: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
+    like: { findMany: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
+    watchlist: { findMany: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
     $queryRaw: vi.fn(),
   },
 }));
@@ -88,12 +88,14 @@ describe('DiscoverService', () => {
     vi.mocked(db.listing.findFirst).mockResolvedValue({ id: 'l' } as never);
     await service.save('u', 'l', 'like', true);
     await service.save('u', 'l', 'like', true);
-    expect(db.like.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { userId_listingId: { userId: 'u', listingId: 'l' } },
-        update: {},
-      }),
-    );
+    await service.save('u', 'l', 'watch', true);
+    const insert = {
+      data: { id: expect.any(String), userId: 'u', listingId: 'l' },
+      skipDuplicates: true,
+    };
+    expect(db.like.createMany).toHaveBeenCalledTimes(2);
+    expect(db.like.createMany).toHaveBeenCalledWith(insert);
+    expect(db.watchlist.createMany).toHaveBeenCalledWith(insert);
     vi.mocked(db.listing.findFirst).mockResolvedValue(null);
     await expect(service.save('u', 'l', 'watch', true)).rejects.toThrow('Listing not found');
     await service.save('u', 'l', 'watch', false);

@@ -133,12 +133,24 @@ describe.skipIf(!enabled)('Discover with real Postgres and Redis', () => {
   });
   it('persists idempotent actions in the tables Plan 17 will read', async () => {
     const id = `${prefix}-0`;
-    await Promise.all([
+    const likes = await Promise.all([
       service.save(prefix, id, 'like', true),
       service.save(prefix, id, 'like', true),
     ]);
-    await service.save(prefix, id, 'watch', true);
+    expect(likes).toEqual([
+      { liked: true, watched: false },
+      { liked: true, watched: false },
+    ]);
+    const watches = await Promise.all([
+      service.save(prefix, id, 'watch', true),
+      service.save(prefix, id, 'watch', true),
+    ]);
+    expect(watches).toEqual([
+      { liked: true, watched: true },
+      { liked: true, watched: true },
+    ]);
     expect(await db.like.count({ where: { userId: prefix, listingId: id } })).toBe(1);
+    expect(await db.watchlist.count({ where: { userId: prefix, listingId: id } })).toBe(1);
     expect((await service.savedStates(prefix, [id])).states[id]).toEqual({
       liked: true,
       watched: true,

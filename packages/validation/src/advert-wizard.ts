@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ServiceHistoryTypeSchema } from './enums/service-history-type';
 import { ModificationCategorySchema } from './enums/modification-category';
+import { TyreConditionSchema } from './enums/tyre-condition';
 import { ListingSchema } from './listing/listing';
 import { RegistrationInputSchema } from './vehicle-lookup/registration';
 
@@ -46,6 +47,9 @@ export const DraftDetailsSchema = z.object({
   owners: z.union([z.literal(''), wholeNumber('owners', 2_147_483_647)]),
   serviceHistory: z.union([z.literal(''), ServiceHistoryTypeSchema]),
   conditionNotes: z.string().trim().max(2_000),
+  tyreCondition: z.union([z.literal(''), TyreConditionSchema]),
+  keysCount: z.union([z.literal(''), wholeNumber('keys', 2_147_483_647)]),
+  recentMaintenanceNotes: z.string().trim().max(2_000),
   additionalNotes: z.string().trim().max(4_000),
 });
 export const DraftAdvertSchema = z.object({
@@ -81,6 +85,7 @@ export const DraftStateSchema = z.object({
   step: AdvertStepSchema,
   vehicleName: z.string().min(1).nullable(),
   mileageSet: z.boolean(),
+  lastGeneratedAdvert: DraftAdvertSchema.nullable().optional(),
 });
 export type DraftState = z.infer<typeof DraftStateSchema>;
 

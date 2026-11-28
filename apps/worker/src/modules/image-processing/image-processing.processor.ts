@@ -22,7 +22,7 @@ import {
   resolveClassifiedCategory,
   type ImageProcessingJobData,
 } from './image-processing.constants';
-import type { VisionAiClient } from './vision-ai/vision-ai-client';
+import type { VisionAiClient } from '@vehicles-marketplace/vehicle-intelligence';
 import { VISION_AI_CLIENT } from './vision-ai/vision-ai-client.tokens';
 
 @Processor(IMAGE_PROCESSING_QUEUE)

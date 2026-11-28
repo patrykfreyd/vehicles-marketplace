@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ColourFamilySchema } from '../enums/colour-family';
 import { ServiceHistoryTypeSchema } from '../enums/service-history-type';
 import { WriteOffCategorySchema } from '../enums/write-off-category';
+import { TyreConditionSchema } from '../enums/tyre-condition';
 
 /**
  * plans/11-vehicle-listing-data-model.md §5/§8/§10 — `POST /vehicles`:
@@ -21,6 +22,10 @@ export const CreateVehicleRequestSchema = z.object({
   mileageMiles: z.number().int().nonnegative('mileageMiles cannot be negative'),
   firstRegisteredAt: z.string().min(1).optional(),
   ownersCount: z.number().int().nonnegative().optional(),
+  conditionNotes: z.string().trim().max(2_000).optional(),
+  tyreCondition: TyreConditionSchema.optional(),
+  keysCount: z.int32().nonnegative().optional(),
+  recentMaintenanceNotes: z.string().trim().max(2_000).optional(),
 
   colourFamily: ColourFamilySchema.optional(),
   manufacturerColourId: z.string().min(1).optional(),

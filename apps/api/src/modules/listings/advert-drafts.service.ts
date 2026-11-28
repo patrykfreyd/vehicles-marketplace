@@ -4,6 +4,7 @@ import { createId } from '@vehicles-marketplace/utils';
 import {
   ADVERT_STEPS,
   AdvertStepSchema,
+  DraftAdvertSchema,
   reachableAdvertStep,
   type AdvertStep,
   type CurrentUser,
@@ -113,6 +114,7 @@ export class AdvertDraftsService {
       listing,
       step,
       mileageSet: row.wizardStep === null || row.wizardMileageSet,
+      lastGeneratedAdvert: DraftAdvertSchema.safeParse(row.lastGeneratedAdvert).data ?? null,
       vehicleName: derivative
         ? `${derivative.generation.model.make.name} ${derivative.name}`
         : null,

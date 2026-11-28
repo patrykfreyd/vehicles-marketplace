@@ -14,6 +14,13 @@ const media = Array.from({ length: 7 }, (_, i) => ({
   originalUrl: `/original-${i}.jpg`,
 })) as Media[];
 describe('PhotoViewer', () => {
+  it('starts on a selected cover in its own category', () => {
+    render(
+      <PhotoViewer media={media.map((photo) => ({ ...photo, isCoverPhoto: photo.id === '6' }))} />,
+    );
+    expect(screen.getByAltText('interior photo 1').getAttribute('src')).toBe('/large-6.webp');
+  });
+
   it('remembers independent gallery positions and renders processed variants', () => {
     render(<PhotoViewer media={media} />);
     fireEvent.click(screen.getByLabelText('Next photo'));

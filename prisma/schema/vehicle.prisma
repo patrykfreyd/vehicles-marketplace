@@ -12,6 +12,12 @@ enum ServiceHistoryType {
   UNKNOWN
 }
 
+enum TyreCondition {
+  GOOD
+  WORN
+  NEEDS_REPLACEMENT
+}
+
 enum WriteOffCategory {
   CAT_A
   CAT_B
@@ -52,6 +58,9 @@ model Vehicle {
   mileageMiles      Int       @map("mileage_miles")
   ownersCount       Int?      @map("owners_count")
   conditionNotes    String?   @map("condition_notes") @db.Text
+  tyreCondition     TyreCondition? @map("tyre_condition")
+  keysCount         Int?      @map("keys_count")
+  recentMaintenanceNotes String? @map("recent_maintenance_notes") @db.Text
   additionalNotes   String?   @map("additional_notes") @db.Text
 
   colourFamily         ColourFamily?       @map("colour_family")

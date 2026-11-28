@@ -1,7 +1,9 @@
 import type { createApiClient } from '@vehicles-marketplace/api-client';
 import {
   ADVERT_STEPS,
+  AdvertCompletenessSchema,
   ApiErrorSchema,
+  CoverSuggestionSchema,
   DraftAdvertSchema,
   DraftDetailsSchema,
   DraftOptionSchema,
@@ -86,6 +88,9 @@ export function detailsDefaults({ listing: { vehicle }, mileageSet }: DraftState
     serviceHistory: vehicle.serviceHistoryType ?? '',
     firstRegistered: vehicle.firstRegisteredAt?.slice(0, 10) ?? '',
     conditionNotes: vehicle.conditionNotes ?? '',
+    tyreCondition: vehicle.tyreCondition ?? '',
+    keysCount: vehicle.keysCount == null ? '' : String(vehicle.keysCount),
+    recentMaintenanceNotes: vehicle.recentMaintenanceNotes ?? '',
     additionalNotes: vehicle.additionalNotes ?? '',
   };
 }
@@ -102,6 +107,53 @@ export async function saveDetails(api: WizardApi, id: string, fields: DetailsFie
 export async function saveListing(api: WizardApi, id: string, patch: UpdateListingRequest) {
   checked(await api.PATCH('/api/v1/listings/{id}', { params: { path: { id } }, body: patch }));
 }
+
+export async function generateAdvert(api: WizardApi, id: string, regenerate: boolean) {
+  const route = regenerate
+    ? '/api/v1/listings/{id}/advert/regenerate'
+    : '/api/v1/listings/{id}/advert/generate';
+  const result = await api.POST(route, { params: { path: { id } } });
+  if (result.response.status === 503) {
+    throw new Error(
+      'Advert generation is temporarily unavailable. Try again or write your advert manually.',
+    );
+  }
+  return DraftAdvertSchema.parse(checked(result));
+}
+
+export async function listingCompleteness(api: WizardApi, id: string, signal: AbortSignal) {
+  return AdvertCompletenessSchema.parse(
+    checked(
+      await api.GET('/api/v1/listings/{id}/completeness', { params: { path: { id } }, signal }),
+    ),
+  );
+}
+
+export async function suggestCoverPhoto(api: WizardApi, id: string) {
+  const result = await api.POST('/api/v1/listings/{id}/media/suggest-cover', {
+    params: { path: { id } },
+  });
+  if (result.response.status === 503) {
+    throw new Error(
+      'AI cover selection is temporarily unavailable. You can choose a cover photo manually.',
+    );
+  }
+  CoverSuggestionSchema.parse(checked(result));
+}
+
+export async function setCoverPhoto(api: WizardApi, id: string) {
+  checked(await api.PATCH('/api/v1/media/{id}/set-cover', { params: { path: { id } } }));
+}
+
+export const advertChecklistLabels: Record<string, string> = {
+  mileage: 'Mileage',
+  serviceHistory: 'Service history',
+  specification: 'Specification',
+  recentMaintenance: 'Recent maintenance',
+  keysCount: 'Keys',
+  tyreCondition: 'Tyre condition',
+  conditionNotes: 'Cosmetic condition',
+};
 
 export async function saveStepPosition(api: WizardApi, id: string, step: AdvertStep) {
   if (step === 'vehicle' || step === 'photos' || step === 'review' || step === 'publish') {
@@ -198,6 +250,9 @@ export function detailsPatch(input: DetailsFields): UpdateVehicleRequest {
   const serviceHistory = schema.serviceHistory.safeParse(input.serviceHistory);
   const firstRegistered = schema.firstRegistered.safeParse(input.firstRegistered);
   const condition = schema.conditionNotes.safeParse(input.conditionNotes);
+  const tyres = schema.tyreCondition.safeParse(input.tyreCondition);
+  const keys = schema.keysCount.safeParse(input.keysCount);
+  const maintenance = schema.recentMaintenanceNotes.safeParse(input.recentMaintenanceNotes);
   const notes = schema.additionalNotes.safeParse(input.additionalNotes);
   return {
     mileageMiles: mileage.success ? Number(mileage.data) : undefined,
@@ -205,6 +260,9 @@ export function detailsPatch(input: DetailsFields): UpdateVehicleRequest {
     serviceHistoryType: serviceHistory.success ? serviceHistory.data || null : undefined,
     firstRegisteredAt: firstRegistered.success ? firstRegistered.data || null : undefined,
     conditionNotes: condition.success ? condition.data || null : undefined,
+    tyreCondition: tyres.success ? tyres.data || null : undefined,
+    keysCount: keys.success ? (keys.data ? Number(keys.data) : null) : undefined,
+    recentMaintenanceNotes: maintenance.success ? maintenance.data || null : undefined,
     additionalNotes: notes.success ? notes.data || null : undefined,
   };
 }

@@ -9,7 +9,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import type { Media } from '@vehicles-marketplace/validation';
-import { galleryPhotos, photoIndex, type PhotoGroup } from '@vehicles-marketplace/utils';
+import {
+  coverPhotoGroup,
+  galleryPhotos,
+  photoIndex,
+  type PhotoGroup,
+} from '@vehicles-marketplace/utils';
 import { Button } from './button';
 import { rnStyle } from '../lib/rn-style';
 import { useTheme } from '../theme/theme-provider';
@@ -27,7 +32,8 @@ export function PhotoViewer({
   onZoomChange?: (zooming: boolean) => void;
 }) {
   const { tokens } = useTheme();
-  const [group, setGroup] = useState<PhotoGroup>('EXTERIOR');
+  const [chosenGroup, setGroup] = useState<PhotoGroup>();
+  const group = chosenGroup ?? coverPhotoGroup(media);
   const [positions, setPositions] = useState({ EXTERIOR: 0, INTERIOR: 0, OTHER: 0 });
   const scale = useSharedValue(1);
   const hadPinch = useSharedValue(false);

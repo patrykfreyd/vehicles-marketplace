@@ -4,9 +4,6 @@
 // classification into the stack doc §13 taxonomy. `categorySource` reuses
 // `EquipmentSource` (Plan 11) rather than inventing a parallel enum, since
 // it's the same "AI_DETECTED vs SELLER_DECLARED" distinction.
-//
-// `isCoverPhoto` is deliberately not added here — see §5's note; Plan 21
-// owns it and will extend this model when it's built.
 
 enum MediaCategory {
   EXTERIOR
@@ -43,6 +40,8 @@ model Media {
   thumbnailPath String? @map("thumbnail_path")
 
   position  Int      @default(0)
+  // The migration enforces one selected cover per listing with a partial unique index.
+  isCoverPhoto Boolean @default(false) @map("is_cover_photo")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

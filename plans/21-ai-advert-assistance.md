@@ -1,6 +1,6 @@
 # Plan 21 — AI Advert Assistance
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 11 (`Vehicle`/`Listing` — the only source of facts the AI
 may state), Plan 12 (`Media`, photo classification, the `isCoverPhoto`
 field this plan finally adds per Plan 12 §5's explicit handoff), Plan 14
@@ -56,8 +56,9 @@ touch this plan's generated title/description.
 POST /api/v1/listings/:id/advert/generate
   → builds a structured context object from Vehicle + Listing + Derivative +
     VehicleEquipment + VehicleModification (Plan 11/08 data — nothing else)
-  → single Claude call (same provider/setup as Plan 14), instructed to use
-    ONLY the supplied facts, no invented equipment/condition/history
+    → single call using Plan 14’s confirmed OpenAI provider setup
+    → AI chooses a title variant and orders recorded facts by ID
+    → the server renders only the supplied text for those IDs
   → { title, description }
 
 POST /api/v1/listings/:id/advert/regenerate
@@ -65,8 +66,8 @@ POST /api/v1/listings/:id/advert/regenerate
     first if the current text differs from the last generated version
 ```
 
-Rate-limited per user (proposed: 20 generate/regenerate calls per listing
-per day) — generous for genuine iteration, bounded against cost abuse.
+Rate-limited to 20 combined generate/regenerate calls per user and listing
+in a rolling 24-hour window.
 
 Grounding is enforced the same testable way as Plan 14/15/18: a test
 injects a fixture vehicle with a known, limited equipment list and asserts
@@ -105,7 +106,7 @@ adjacent to Plan 23/24's territory if pursued).
 
 ```text
 POST /api/v1/listings/:id/media/suggest-cover
-  → Claude vision call over the listing's classified EXTERIOR photos
+  → OpenAI vision call over the listing's processed, classified EXTERIOR photos
     (reusing Plan 12's VisionAiClient interface), scored on composition/
     lighting/vehicle visibility
   → sets the winning Media.isCoverPhoto = true (auto-applied per §3)
@@ -140,26 +141,23 @@ dependent on Plan 27/29's data — not attempted here.
 
 ## 8. Acceptance criteria
 
-- [ ] Generating an advert for a fixture vehicle with a known, limited
+- [x] Generating an advert for a fixture vehicle with a known, limited
       equipment list produces text mentioning only that equipment — never
       an invented feature, condition claim, or history detail.
-- [ ] Regenerating after a manual edit shows the confirm dialog;
+- [x] Regenerating after a manual edit shows the confirm dialog;
       regenerating with no manual edits does not.
-- [ ] The completeness endpoint reproduces the mockup's 92/100 result
+- [x] The completeness endpoint reproduces the mockup's 92/100 result
       exactly against an equivalent fixture (missing only tyre condition
       and cosmetic condition).
-- [ ] `suggest-cover` sets exactly one `Media.isCoverPhoto = true`;
+- [x] `suggest-cover` sets exactly one `Media.isCoverPhoto = true`;
       manually setting a different photo's cover status correctly unsets
       the previous one — never two covers at once.
-- [ ] The 20/day rate limit is enforced with a clear, toast-ready error.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] The 20/day rate limit is enforced with a clear, toast-ready error.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 9. Open questions for you
+## 9. Confirmed decisions
 
-1. Confirm adding `conditionNotes`/`tyreCondition`/`keysCount`/
-   `recentMaintenanceNotes` to Plan 11's `Vehicle` model — a real schema
-   extension needed to match the mockup's completeness checklist.
-2. Confirm the 20 generate/regenerate calls per listing per day limit.
-3. Confirm auto-applying the AI's suggested cover photo (with easy
-   override) rather than requiring the seller to explicitly accept it
-   first.
+1. Use the existing `conditionNotes` field and add `tyreCondition`,
+   `keysCount`, and `recentMaintenanceNotes` to `Vehicle`.
+2. Limit generation and regeneration to 20 combined calls per user and listing per day.
+3. Apply the AI cover suggestion immediately and allow a one-tap override.
