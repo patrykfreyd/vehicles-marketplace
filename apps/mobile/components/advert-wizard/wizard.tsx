@@ -4,6 +4,11 @@ import { ScrollView, View } from 'react-native';
 import {
   Button,
   ConfirmDialog,
+  Input,
+  Modal,
+  ModalDescription,
+  ModalFooter,
+  ModalTitle,
   VehicleDetail,
   rnStyle,
   useTheme,
@@ -16,6 +21,7 @@ import {
 import {
   discardDraft,
   draftTitle,
+  markListingSold,
   nextStep,
   saveStepPosition,
   sellerListings,
@@ -282,6 +288,59 @@ export function MyAdvertsScreen() {
   );
 }
 
+function MarkSold({ id, onSold }: { id: string; onSold: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [price, setPrice] = useState('');
+  const action = useWizardAction();
+  function close() {
+    setOpen(false);
+    setPrice('');
+    action.clearError();
+  }
+  return (
+    <>
+      <Button variant="secondary" onPress={() => setOpen(true)}>
+        Mark as sold
+      </Button>
+      <Modal
+        open={open}
+        onOpenChange={(next) => {
+          if (!next && !action.busy) close();
+        }}
+      >
+        <ModalTitle>Mark this advert as sold?</ModalTitle>
+        <ModalDescription>This closes the advert and removes it from search.</ModalDescription>
+        <Copy>What did it sell for? (£, optional)</Copy>
+        <Input
+          accessibilityLabel="Sale price in pounds, optional"
+          keyboardType="decimal-pad"
+          editable={!action.busy}
+          value={price}
+          onChangeText={setPrice}
+        />
+        <Alert>{action.error}</Alert>
+        <ModalFooter>
+          <Button variant="secondary" disabled={action.busy} onPress={close}>
+            Cancel
+          </Button>
+          <Button
+            loading={action.busy}
+            onPress={() =>
+              void action.run(async () => {
+                await markListingSold(apiClient, id, price);
+                close();
+                onSold();
+              })
+            }
+          >
+            Mark as sold
+          </Button>
+        </ModalFooter>
+      </Modal>
+    </>
+  );
+}
+
 function Adverts({ verified }: { verified: boolean }) {
   const [status, setStatus] = useState<ListingStatus>('DRAFT');
   const [page, setPage] = useState(1);
@@ -349,9 +408,20 @@ function Adverts({ verified }: { verified: boolean }) {
                 </>
               )
             ) : (
-              <WizardLink href={{ pathname: '/listings/[id]', params: { id: listing.id } }}>
-                View advert
-              </WizardLink>
+              <>
+                <WizardLink href={{ pathname: '/listings/[id]', params: { id: listing.id } }}>
+                  View advert
+                </WizardLink>
+                {verified && (listing.status === 'LIVE' || listing.status === 'RESERVED') && (
+                  <MarkSold
+                    id={listing.id}
+                    onSold={() => {
+                      if (page > 1 && data.items.length === 1) setPage(page - 1);
+                      else reload();
+                    }}
+                  />
+                )}
+              </>
             )}
           </Panel>
         ))

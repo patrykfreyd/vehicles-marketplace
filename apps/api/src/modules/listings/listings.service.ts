@@ -194,6 +194,7 @@ export class ListingsService {
     currentUser: CurrentUserType,
     listingId: string,
     targetStatus: string,
+    soldPricePence?: number,
   ): Promise<Listing> {
     const listing = await this.requireOwnedListingForMutation(listingId, currentUser);
 
@@ -213,6 +214,7 @@ export class ListingsService {
           publishedAt: targetStatus === 'LIVE' && !listing.publishedAt ? now : undefined,
           reservedAt: targetStatus === 'RESERVED' ? now : undefined,
           soldAt: targetStatus === 'SOLD' ? now : undefined,
+          soldPricePence: targetStatus === 'SOLD' ? (soldPricePence ?? null) : undefined,
           archivedAt: targetStatus === 'ARCHIVED' ? now : undefined,
         },
       });

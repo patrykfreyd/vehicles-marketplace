@@ -13,6 +13,8 @@ import {
   ListingSchema,
   MediaCoverageSchema,
   MediaSchema,
+  PriceAssessmentSchema,
+  PriceSimulationResponseSchema,
   VehicleDetailResponseSchema,
   priceInPence,
   type AdvertStep,
@@ -20,6 +22,7 @@ import {
   type DraftState,
   type MediaCategory,
   type ListListingsQuery,
+  type PriceSimulationResponse,
   type UpdateListingRequest,
   type UpdateVehicleRequest,
 } from '@vehicles-marketplace/validation';
@@ -223,6 +226,49 @@ export async function movePhoto(
 export async function listingDetail(api: WizardApi, id: string, signal: AbortSignal) {
   return VehicleDetailResponseSchema.parse(
     checked(await api.GET('/api/v1/listings/{id}/detail', { params: { path: { id } }, signal })),
+  );
+}
+
+export async function draftPriceGuidance(
+  api: WizardApi,
+  listingId: string,
+  vehicleId: string,
+  candidatePricePence: number | undefined,
+  signal: AbortSignal,
+): Promise<PriceSimulationResponse> {
+  if (candidatePricePence === undefined) {
+    const assessment = PriceAssessmentSchema.parse(
+      checked(
+        await api.GET('/api/v1/listings/{id}/price-assessment', {
+          params: { path: { id: listingId } },
+          signal,
+        }),
+      ),
+    );
+    return { assessment, recommendedPricePence: null };
+  }
+  return PriceSimulationResponseSchema.parse(
+    checked(
+      await api.POST('/api/v1/vehicles/{id}/price-simulate', {
+        params: { path: { id: vehicleId } },
+        body: { candidatePricePence },
+        signal,
+      }),
+    ),
+  );
+}
+
+export async function markListingSold(api: WizardApi, id: string, price: string) {
+  const enteredPrice = price.trim();
+  const soldPricePence = enteredPrice ? pricePatch({ price: enteredPrice }).pricePence : undefined;
+  if (enteredPrice && soldPricePence === undefined) {
+    throw new Error('Enter a valid sale price in pounds or leave it blank.');
+  }
+  checked(
+    await api.POST('/api/v1/listings/{id}/status', {
+      params: { path: { id } },
+      body: { status: 'SOLD', soldPricePence },
+    }),
   );
 }
 

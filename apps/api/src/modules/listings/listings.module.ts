@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { SearchModule } from '../search/search.module';
+import { PricingModule } from '../pricing/pricing.module';
 import { DetailJobsModule } from './detail-jobs.module';
 import { VehicleDetailService } from './vehicle-detail.service';
 import { VehicleDetailController } from './vehicle-detail.controller';
@@ -15,7 +16,7 @@ import { AdvertDraftsController } from './advert-drafts.controller';
 import { AdvertDraftsService } from './advert-drafts.service';
 
 @Module({
-  imports: [VehiclesModule, SearchModule, DetailJobsModule],
+  imports: [VehiclesModule, SearchModule, DetailJobsModule, PricingModule],
   controllers: [ListingsController, VehicleDetailController, AdvertDraftsController],
   providers: [
     ListingsService,

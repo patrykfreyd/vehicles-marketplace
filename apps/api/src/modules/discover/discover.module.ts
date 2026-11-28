@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { SearchModule } from '../search/search.module';
+import { PricingModule } from '../pricing/pricing.module';
 import { DiscoverController } from './discover.controller';
 import { DiscoverService } from './discover.service';
 
 @Module({
-  imports: [SearchModule],
+  imports: [SearchModule, PricingModule],
   controllers: [DiscoverController],
   providers: [DiscoverService],
 })

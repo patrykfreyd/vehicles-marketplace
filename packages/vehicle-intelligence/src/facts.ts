@@ -75,57 +75,6 @@ export async function listingFacts(listingId: string) {
   };
 }
 
-export async function listingPriceAssessment(
-  listingId: string,
-  pricePence: number,
-  derivativeId: string | null,
-  registrationYear: number | null,
-  mileageMiles: number,
-) {
-  if (!derivativeId || !registrationYear) return null;
-  const comparables = await db.listing.findMany({
-    where: {
-      id: { not: listingId },
-      status: { in: ['LIVE', 'RESERVED'] },
-      vehicle: {
-        derivativeId,
-        mileageMiles: { gte: Math.max(0, mileageMiles - 15000), lte: mileageMiles + 15000 },
-        firstRegisteredAt: {
-          gte: new Date(Date.UTC(registrationYear - 1, 0, 1)),
-          lt: new Date(Date.UTC(registrationYear + 2, 0, 1)),
-        },
-      },
-    },
-    select: { pricePence: true },
-  });
-  return priceAssessment(
-    pricePence,
-    comparables.map((c) => c.pricePence),
-  );
-}
-
-export function priceAssessment(price: number, comparables: number[]) {
-  if (comparables.length < 3) return null;
-  const sorted = [...comparables].sort((a, b) => a - b);
-  const rank =
-    (sorted.filter((p) => p < price).length + sorted.filter((p) => p === price).length / 2) /
-    sorted.length;
-  return {
-    assessment:
-      rank < 0.25
-        ? ('GREAT_PRICE' as const)
-        : rank < 0.5
-          ? ('GOOD_PRICE' as const)
-          : rank < 0.75
-            ? ('FAIR_PRICE' as const)
-            : ('HIGH_PRICE' as const),
-    marketRangeLowPence: sorted[Math.floor((sorted.length - 1) * 0.25)]!,
-    marketRangeHighPence: sorted[Math.ceil((sorted.length - 1) * 0.75)]!,
-    comparableCount: sorted.length,
-    provisional: true as const,
-  };
-}
-
 export function mileageConsistency(
   tests: Array<{ testDate: string; odometerValue: number | null; odometerUnit: string | null }>,
   currentMiles: number,

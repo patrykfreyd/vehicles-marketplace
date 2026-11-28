@@ -70,6 +70,6 @@ export class ListingsController {
     @Param('id') id: string,
     @Body() body: UpdateListingStatusRequestDto,
   ) {
-    return this.service.updateStatus(user, id, body.status);
+    return this.service.updateStatus(user, id, body.status, body.soldPricePence);
   }
 }

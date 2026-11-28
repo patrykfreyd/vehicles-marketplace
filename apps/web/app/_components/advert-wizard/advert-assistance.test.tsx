@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DraftState } from '@vehicles-marketplace/validation';
-import { AdvertForm } from './forms';
+import { AdvertForm, PriceForm } from './forms';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../../_lib/api-client', () => ({ apiClient: { GET: get, POST: post } }));
@@ -50,5 +50,48 @@ describe('seller advert generation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Regenerate' }));
     await waitFor(() => expect(title().value).toBe(regenerated.title));
     expect(post).toHaveBeenCalledTimes(3);
+  }, 20_000);
+});
+
+describe('seller price guidance', () => {
+  it('shows a range before entering a price and updates the band without saving the advert', async () => {
+    const basis = {
+      marketRangeLowPence: 800_000,
+      marketRangeHighPence: 1_200_000,
+      comparableCount: 8,
+      comparabilityTier: 'EXACT_DERIVATIVE',
+    };
+    get.mockResolvedValue(ok({ ...basis, assessment: 'GREAT_PRICE' }));
+    post
+      .mockResolvedValueOnce(
+        ok({
+          assessment: { ...basis, assessment: 'GREAT_PRICE' },
+          recommendedPricePence: 1_000_025,
+        }),
+      )
+      .mockResolvedValueOnce(
+        ok({
+          assessment: { ...basis, assessment: 'HIGH_PRICE' },
+          recommendedPricePence: 1_000_025,
+        }),
+      );
+    const draft = {
+      listing: { id: 'lst_price', vehicleId: 'veh_price', pricePence: 0 },
+    } as DraftState;
+    const proceed = vi.fn();
+    render(<PriceForm draft={draft} proceed={proceed} exit={vi.fn()} />);
+    await screen.findByText(/8 comparable listings \(same derivative\)/);
+    expect(screen.queryByText('Great Price')).toBeNull();
+    const price = screen.getByRole('textbox', { name: 'Asking price (£)' });
+    fireEvent.change(price, { target: { value: '7000' } });
+    await screen.findByText('Great Price');
+    expect(screen.getByText('Recommended asking price £10,000.25')).toBeTruthy();
+    fireEvent.change(price, { target: { value: '14000' } });
+    await screen.findByText('High Price');
+    expect(post.mock.calls.map(([path, options]) => [path, options.body])).toEqual([
+      ['/api/v1/vehicles/{id}/price-simulate', { candidatePricePence: 700_000 }],
+      ['/api/v1/vehicles/{id}/price-simulate', { candidatePricePence: 1_400_000 }],
+    ]);
+    expect(proceed).not.toHaveBeenCalled();
   }, 20_000);
 });

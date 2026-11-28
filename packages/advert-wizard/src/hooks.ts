@@ -23,6 +23,7 @@ import {
   checked,
   detailsDefaults,
   draftOptions,
+  draftPriceGuidance,
   errorMessage,
   generateAdvert,
   listingCompleteness,
@@ -49,7 +50,11 @@ export interface WizardStepProps {
 
 const draftKey = (id: string, part: string) => `advert-draft:${id}:${part}`;
 
-export function useWizardResource<T>(load: (signal: AbortSignal) => Promise<T>, enabled = true) {
+export function useWizardResource<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  enabled = true,
+  delayMs = 0,
+) {
   const [result, setResult] = useState<{ load: typeof load; data?: T; error?: string }>();
   const [counter, setCounter] = useState(0);
   const reload = useCallback(() => {
@@ -59,21 +64,28 @@ export function useWizardResource<T>(load: (signal: AbortSignal) => Promise<T>, 
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    void load(controller.signal).then(
-      (data) => {
-        if (!controller.signal.aborted) setResult({ load, data });
-      },
-      (reason: unknown) => {
-        if (!controller.signal.aborted)
-          setResult((previous) => ({
-            load,
-            data: previous?.load === load ? previous.data : undefined,
-            error: errorMessage(reason),
-          }));
-      },
-    );
-    return () => controller.abort();
-  }, [load, enabled, counter]);
+    const start = () => {
+      void load(controller.signal).then(
+        (data) => {
+          if (!controller.signal.aborted) setResult({ load, data });
+        },
+        (reason: unknown) => {
+          if (!controller.signal.aborted)
+            setResult((previous) => ({
+              load,
+              data: previous?.load === load ? previous.data : undefined,
+              error: errorMessage(reason),
+            }));
+        },
+      );
+    };
+    const timer = delayMs ? setTimeout(start, delayMs) : undefined;
+    if (!delayMs) start();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [load, enabled, delayMs, counter]);
   return {
     data: enabled && result?.load === load ? result.data : undefined,
     error: enabled && result?.load === load ? (result.error ?? '') : '',
@@ -99,7 +111,7 @@ export function useWizardAction() {
       setBusy(false);
     }
   }
-  return { run, busy, error };
+  return { run, busy, error, clearError: () => setError('') };
 }
 
 export function useAdvertWizard(
@@ -338,8 +350,8 @@ export function useDraftCompleteness(api: WizardApi, id: string) {
 }
 
 export function usePriceFields(api: WizardApi, storage: DraftStorage, props: WizardStepProps) {
-  const { id, pricePence } = props.draft.listing;
-  return useEditableStep(
+  const { id, vehicleId, pricePence } = props.draft.listing;
+  const editable = useEditableStep(
     storage,
     props,
     'price',
@@ -347,6 +359,18 @@ export function usePriceFields(api: WizardApi, storage: DraftStorage, props: Wiz
     { price: pricePence ? (pricePence / 100).toFixed(2) : '' },
     (values) => saveListing(api, id, pricePatch(values)),
   );
+  const price = useWatch({ control: editable.form.control, name: 'price' });
+  const candidatePricePence = pricePatch({ price }).pricePence;
+  const load = useCallback(
+    (signal: AbortSignal) => draftPriceGuidance(api, id, vehicleId, candidatePricePence, signal),
+    [api, id, vehicleId, candidatePricePence],
+  );
+  const market = useWizardResource(
+    load,
+    editable.ready,
+    candidatePricePence === undefined ? 0 : 250,
+  );
+  return { ...editable, market, hasCandidatePrice: candidatePricePence !== undefined };
 }
 
 export function useCatalogueOptions(

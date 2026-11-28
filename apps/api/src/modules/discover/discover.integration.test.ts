@@ -4,6 +4,7 @@ import Redis from 'ioredis';
 import { LocalStorageService } from '@vehicles-marketplace/storage';
 import { DiscoverResponseSchema } from '@vehicles-marketplace/validation';
 import { SearchService } from '../search/search.service';
+import { PricingService } from '../pricing/pricing.service';
 import { DiscoverService } from './discover.service';
 
 const enabled = process.env.API_TEST_HAS_REAL_DB === 'true' && Boolean(process.env.REDIS_URL);
@@ -18,7 +19,8 @@ describe.skipIf(!enabled)('Discover with real Postgres and Redis', () => {
       uploadRoot: '.data/discover-test',
       publicUploadUrl: 'https://photos.example',
     });
-    service = new DiscoverService(new SearchService(storage), redis, storage);
+    const search = new SearchService(storage);
+    service = new DiscoverService(search, redis, storage, new PricingService(search));
     await db.user.create({ data: { id: prefix, email: `${prefix}@example.com` } });
     await db.make.create({ data: { id: prefix, name: 'Discover Make' } });
     await db.model.create({ data: { id: prefix, makeId: prefix, name: 'Discover Model' } });

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ListingSchema } from './listing/listing';
 import { VehicleSchema } from './vehicle/vehicle';
 import { MediaSchema } from './media/media';
+import { MoneyPenceSchema } from './common/money';
 
 const text = z.string().min(1);
 const number = z.number().nullable();
@@ -26,12 +27,29 @@ export const DetailDerivativeSchema = z.object({
   topSpeedMph: number,
 });
 export const PriceAssessmentSchema = z.object({
-  assessment: z.enum(['GREAT_PRICE', 'GOOD_PRICE', 'FAIR_PRICE', 'HIGH_PRICE']),
-  marketRangeLowPence: z.number().int(),
-  marketRangeHighPence: z.number().int(),
-  comparableCount: z.number().int(),
-  provisional: z.literal(true),
+  assessment: z.enum([
+    'GREAT_PRICE',
+    'GOOD_PRICE',
+    'FAIR_PRICE',
+    'HIGH_PRICE',
+    'INSUFFICIENT_DATA',
+  ]),
+  marketRangeLowPence: MoneyPenceSchema.optional(),
+  marketRangeHighPence: MoneyPenceSchema.optional(),
+  comparableCount: z.number().int().nonnegative(),
+  comparabilityTier: z.enum(['EXACT_DERIVATIVE', 'SAME_GENERATION', 'SAME_MODEL']).optional(),
+  provisional: z.literal(true).optional(),
 });
+export type PriceAssessment = z.infer<typeof PriceAssessmentSchema>;
+
+export const PriceSimulationRequestSchema = z.object({
+  candidatePricePence: MoneyPenceSchema.min(1).max(2_147_483_647),
+});
+export const PriceSimulationResponseSchema = z.object({
+  assessment: PriceAssessmentSchema,
+  recommendedPricePence: MoneyPenceSchema.nullable(),
+});
+export type PriceSimulationResponse = z.infer<typeof PriceSimulationResponseSchema>;
 export const MotTestSchema = z.object({
   testId: text,
   testDate: text,

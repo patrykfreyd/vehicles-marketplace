@@ -1,7 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { db, Prisma } from '@vehicles-marketplace/db';
 import { createId } from '@vehicles-marketplace/utils';
-import { priceAssessment } from '@vehicles-marketplace/vehicle-intelligence';
 import {
   SearchRequestSchema,
   type DiscoverRequest,
@@ -14,6 +13,7 @@ import type Redis from 'ioredis';
 import { REDIS } from '../../common/redis/redis.module';
 import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 import { SearchService } from '../search/search.service';
+import { PricingService } from '../pricing/pricing.service';
 import { diversify } from './ranking';
 
 const PAGE_SIZE = 20;
@@ -34,6 +34,7 @@ export class DiscoverService {
     private readonly search: SearchService,
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
+    private readonly pricing: PricingService,
   ) {}
 
   async feed(input: DiscoverRequest): Promise<DiscoverResponse> {
@@ -132,37 +133,12 @@ export class DiscoverService {
     return Object.fromEntries(
       await Promise.all(
         rows.map(async (row) => {
-          const v = row.vehicle;
-          const year = v.firstRegisteredAt?.getUTCFullYear();
-          const comparables =
-            year && v.derivativeId
-              ? await db.listing.findMany({
-                  where: {
-                    ...visible,
-                    id: { not: row.id },
-                    vehicle: {
-                      derivativeId: v.derivativeId,
-                      mileageMiles: {
-                        gte: Math.max(0, v.mileageMiles - 15000),
-                        lte: v.mileageMiles + 15000,
-                      },
-                      firstRegisteredAt: {
-                        gte: new Date(Date.UTC(year - 1, 0, 1)),
-                        lt: new Date(Date.UTC(year + 2, 0, 1)),
-                      },
-                    },
-                  },
-                  select: { pricePence: true },
-                })
-              : [];
+          const { assessment } = await this.pricing.assess(row.vehicle, row.pricePence);
           return [
             row.id,
             {
               sellerType: row.seller.sellerProfile?.type ?? 'PRIVATE',
-              priceAssessment: priceAssessment(
-                row.pricePence,
-                comparables.map((c) => c.pricePence),
-              ),
+              priceAssessment: assessment,
               media: row.media.map((m) => ({
                 ...m,
                 originalUrl: this.storage.getUrl(m.originalPath),

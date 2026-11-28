@@ -7,9 +7,9 @@ import type {
   CompareVehicle,
   CompareVerdict,
 } from '@vehicles-marketplace/validation';
-import { listingPriceAssessment } from '@vehicles-marketplace/vehicle-intelligence';
 import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 import { AiSearchProvider } from '../ai-search/ai-search.provider';
+import { PricingService } from '../pricing/pricing.service';
 import { compareBestOverall } from './compare-verdict';
 
 function distanceMiles(
@@ -37,6 +37,7 @@ export class CompareService {
   constructor(
     @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
     private readonly ai: AiSearchProvider,
+    private readonly pricing: PricingService,
   ) {}
 
   async vehicles(ids: string[], origin?: CompareOrigin): Promise<CompareVehicle[]> {
@@ -58,6 +59,7 @@ export class CompareService {
         },
         vehicle: {
           select: {
+            id: true,
             derivativeId: true,
             firstRegisteredAt: true,
             mileageMiles: true,
@@ -113,6 +115,7 @@ export class CompareService {
         const v = row.vehicle;
         const d = v.derivative;
         const image = row.media[0]?.thumbnailPath ?? row.media[0]?.mediumPath;
+        const { assessment } = await this.pricing.assess(v, row.pricePence);
         return {
           listingId: row.id,
           title: row.title?.trim() || (d ? `${d.generation.model.make.name} ${d.name}` : 'Vehicle'),
@@ -154,13 +157,7 @@ export class CompareService {
           },
           taxStatus: v.dvlaTaxStatus,
           annualTaxPence: null,
-          priceAssessment: await listingPriceAssessment(
-            row.id,
-            row.pricePence,
-            v.derivativeId,
-            v.firstRegisteredAt?.getUTCFullYear() ?? null,
-            v.mileageMiles,
-          ),
+          priceAssessment: assessment,
           seller: {
             displayName: row.seller.displayName?.trim() || 'Seller',
             type: row.seller.sellerProfile?.type ?? 'PRIVATE',

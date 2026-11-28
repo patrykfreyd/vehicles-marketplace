@@ -5,8 +5,12 @@
  * controller is gated the same way as `VehicleLookupController`.
  */
 import { Body, Controller, Delete, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { ZodResponse } from 'nestjs-zod';
-import type { CurrentUser as CurrentUserType } from '@vehicles-marketplace/validation';
+import { createZodDto, ZodResponse } from 'nestjs-zod';
+import {
+  PriceSimulationRequestSchema,
+  PriceSimulationResponseSchema,
+  type CurrentUser as CurrentUserType,
+} from '@vehicles-marketplace/validation';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { EmailVerifiedGuard } from '../auth/email-verified.guard';
 import { CreateVehicleRequestDto } from './dto/create-vehicle.dto';
@@ -21,11 +25,18 @@ import {
   VehicleModificationItemDto,
 } from './dto/vehicle-modification.dto';
 import { VehiclesService } from './vehicles.service';
+import { PricingService } from '../pricing/pricing.service';
+
+class PriceSimulationRequestDto extends createZodDto(PriceSimulationRequestSchema) {}
+class PriceSimulationResponseDto extends createZodDto(PriceSimulationResponseSchema) {}
 
 @Controller('vehicles')
 @UseGuards(EmailVerifiedGuard)
 export class VehiclesController {
-  constructor(private readonly service: VehiclesService) {}
+  constructor(
+    private readonly service: VehiclesService,
+    private readonly pricing: PricingService,
+  ) {}
 
   @Post()
   @ZodResponse({ status: 201, type: VehicleDto })
@@ -41,6 +52,18 @@ export class VehiclesController {
     @Body() body: UpdateVehicleRequestDto,
   ) {
     return this.service.update(user, id, body);
+  }
+
+  @Post(':id/price-simulate')
+  @HttpCode(200)
+  @ZodResponse({ status: 200, type: PriceSimulationResponseDto })
+  async simulatePrice(
+    @CurrentUser() user: CurrentUserType,
+    @Param('id') id: string,
+    @Body() body: PriceSimulationRequestDto,
+  ) {
+    const vehicle = await this.service.requireOwnedVehicle(id, user);
+    return this.pricing.assess(vehicle, body.candidatePricePence);
   }
 
   @Post(':id/equipment')

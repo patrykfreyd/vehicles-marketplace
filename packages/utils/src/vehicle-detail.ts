@@ -1,4 +1,39 @@
-import type { Media, VehicleDetailResponse } from '@vehicles-marketplace/validation';
+import type {
+  Media,
+  PriceAssessment,
+  VehicleDetailResponse,
+} from '@vehicles-marketplace/validation';
+
+export const priceAssessmentLabels: Record<PriceAssessment['assessment'], string> = {
+  GREAT_PRICE: 'Great Price',
+  GOOD_PRICE: 'Good Price',
+  FAIR_PRICE: 'Fair Price',
+  HIGH_PRICE: 'High Price',
+  INSUFFICIENT_DATA: 'Insufficient comparable listings',
+};
+
+const comparabilityLabels: Record<NonNullable<PriceAssessment['comparabilityTier']>, string> = {
+  EXACT_DERIVATIVE: 'same derivative',
+  SAME_GENERATION: 'same generation',
+  SAME_MODEL: 'same model',
+};
+
+export function priceAssessmentBasis({ comparableCount, comparabilityTier }: PriceAssessment) {
+  const listings = comparableCount === 1 ? 'comparable listing' : 'comparable listings';
+  const tier = comparabilityTier ? ` (${comparabilityLabels[comparabilityTier]})` : '';
+  return `${comparableCount} ${listings}${tier}`;
+}
+
+export function priceAssessmentRange(assessment: PriceAssessment | null | undefined) {
+  if (
+    !assessment ||
+    assessment.assessment === 'INSUFFICIENT_DATA' ||
+    assessment.marketRangeLowPence === undefined ||
+    assessment.marketRangeHighPence === undefined
+  )
+    return undefined;
+  return `${money(assessment.marketRangeLowPence, 'exact')}–${money(assessment.marketRangeHighPence, 'exact')}`;
+}
 
 export type PhotoGroup = 'EXTERIOR' | 'INTERIOR' | 'OTHER';
 export function coverPhotoGroup(media: Media[]): PhotoGroup {

@@ -5,6 +5,7 @@ import type { StorageService } from '@vehicles-marketplace/storage';
 import { DiscoverRequestSchema } from '@vehicles-marketplace/validation';
 import { DiscoverService } from './discover.service';
 import type { SearchService } from '../search/search.service';
+import type { PricingService } from '../pricing/pricing.service';
 
 vi.mock('@vehicles-marketplace/db', async (original) => ({
   ...(await original<typeof import('@vehicles-marketplace/db')>()),
@@ -27,6 +28,7 @@ const service = new DiscoverService(
   { search } as unknown as SearchService,
   redis as unknown as Redis,
   { getUrl: (path: string) => path } as StorageService,
+  { assess: vi.fn() } as unknown as PricingService,
 );
 const empty = { items: [], page: 1, pageSize: 20, total: 0, totalPages: 1, searchId: 's' };
 beforeEach(() => {

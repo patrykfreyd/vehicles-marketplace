@@ -1,4 +1,5 @@
 export * from './facts';
+export * from './pricing';
 export * from './ai';
 export * from './dvsa';
 export * from './vision-ai-client';
