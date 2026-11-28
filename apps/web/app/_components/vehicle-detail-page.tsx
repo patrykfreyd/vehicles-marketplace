@@ -13,6 +13,7 @@ import { money } from '@vehicles-marketplace/utils';
 import { apiClient } from '../_lib/api-client';
 import { useSession } from '../_lib/auth-client';
 import { CollectionPicker } from './collection-picker';
+import { CompareLink, CompareToggle } from './compare-selection';
 
 export function VehicleDetailPage({ id }: { id: string }) {
   const { data: session, isPending } = useSession();
@@ -100,6 +101,14 @@ function Detail({ id, verified }: { id: string; verified: boolean }) {
           <VehicleDetail
             detail={detail}
             verified={verified}
+            compareAction={
+              ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
+                <>
+                  <CompareToggle listingId={id} />
+                  <CompareLink />
+                </>
+              )
+            }
             onAsk={async (question) => {
               const result = await apiClient.POST('/api/v1/listings/{id}/ask-ai', {
                 params: { path: { id } },

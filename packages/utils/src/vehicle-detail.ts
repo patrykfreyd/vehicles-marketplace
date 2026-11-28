@@ -23,12 +23,15 @@ export function photoUrl(photo: Media, size: 'large' | 'medium') {
     photo.originalUrl
   );
 }
-export const money = (pence: number) =>
-  new Intl.NumberFormat('en-GB', {
+export function money(pence: number, precision: 'whole' | 'exact' = 'whole') {
+  const fractionDigits = precision === 'exact' && pence % 100 !== 0 ? 2 : 0;
+  return new Intl.NumberFormat('en-GB', {
     style: 'currency',
     currency: 'GBP',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(pence / 100);
+}
 const display = (value: unknown) =>
   value === null || value === undefined
     ? 'Not recorded'

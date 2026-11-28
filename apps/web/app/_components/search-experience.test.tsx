@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ButtonHTMLAttributes, InputHTMLAttributes } from 'react';
 import { SearchExperience } from './search-experience';
+import { CompareProvider } from './compare-selection';
 
 const { post, toast, session } = vi.hoisted(() => ({
   post: vi.fn(),
@@ -45,7 +46,7 @@ describe('AI search experience', () => {
       data: { sessionId, filters: { maxPricePence: 3000000, bodyStyle: ['ESTATE'] }, results },
       response: { status: 200, ok: true },
     });
-    render(<SearchExperience initialMode="search" />);
+    render(<SearchExperience initialMode="search" />, { wrapper: CompareProvider });
     fireEvent.change(screen.getByLabelText('Your message'), {
       target: { value: 'estate under £30k' },
     });
@@ -77,7 +78,7 @@ describe('AI search experience', () => {
   });
   it('blocks AI for an unverified account but keeps conventional search usable', () => {
     session.verified = false;
-    render(<SearchExperience initialMode="finder" />);
+    render(<SearchExperience initialMode="finder" />, { wrapper: CompareProvider });
     expect(screen.queryByText('Send')).toBeNull();
     fireEvent.click(screen.getByText('Use regular filters'));
     expect(screen.getByLabelText('Maximum price (£)')).toBeTruthy();
@@ -87,7 +88,7 @@ describe('AI search experience', () => {
       data: { sessionId, filters: {}, nextQuestion: 'What is your rough budget?' },
       response: { status: 200, ok: true },
     });
-    render(<SearchExperience initialMode="finder" />);
+    render(<SearchExperience initialMode="finder" />, { wrapper: CompareProvider });
     fireEvent.change(screen.getByLabelText('Your message'), {
       target: { value: 'Help me choose' },
     });

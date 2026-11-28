@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { VEHICLE_DETAIL_TABS, type VehicleDetailResponse } from '@vehicles-marketplace/validation';
 import { detailSections, money } from '@vehicles-marketplace/utils';
@@ -12,10 +12,12 @@ export function VehicleDetail({
   detail: d,
   verified,
   onAsk,
+  compareAction,
 }: {
   detail: VehicleDetailResponse;
   verified: boolean;
   onAsk: (question: string) => Promise<string>;
+  compareAction?: ReactNode;
 }) {
   const { tokens } = useTheme();
   const [tab, setTab] = useState<string>('Overview');
@@ -42,16 +44,16 @@ export function VehicleDetail({
           ? `${assessment.assessment.replaceAll('_', ' ')} · Provisional market range ${money(assessment.marketRangeLowPence)}–${money(assessment.marketRangeHighPence)}. Based on ${assessment.comparableCount} advertised comparables within one registration year and 15,000 miles; not a valuation.`
           : 'Not enough comparable listings for a provisional price assessment.'}
       </Text>
-      <View style={rnStyle({ flexDirection: 'row', gap: 8 })}>
+      <View
+        style={rnStyle({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 })}
+      >
         <Button disabled variant="secondary">
           Like
         </Button>
         <Button disabled variant="secondary">
           Watch
         </Button>
-        <Button disabled variant="secondary">
-          Compare
-        </Button>
+        {compareAction}
       </View>
       <ScrollView
         horizontal

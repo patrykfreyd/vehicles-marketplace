@@ -16,3 +16,5 @@ export function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 export * from './vehicle-detail';
+export * from './compare';
+export * from './compare-signals';

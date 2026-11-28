@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { searchFilterSummary } from '@vehicles-marketplace/utils';
+import { CompareLink, CompareToggle } from './compare-selection';
 import { Button, Input, showToast } from '@vehicles-marketplace/ui-web';
 import {
   AiMessageResponseSchema,
@@ -171,6 +172,7 @@ function SearchForm({
           Use regular filters
         </Button>
       </nav>
+      <CompareLink />
       {mode !== 'regular' && (
         <p>
           {mode === 'finder'
@@ -370,6 +372,9 @@ function SearchForm({
               {car.bodyStyle} · {car.fuel}
               {car.powerBhp !== null ? ` · ${car.powerBhp} bhp` : ''}
             </p>
+            <div className="my-2">
+              <CompareToggle listingId={car.listingId} />
+            </div>
             {mode === 'finder' &&
               answer?.recommendations
                 ?.filter((r) => r.listing.listingId === car.listingId)

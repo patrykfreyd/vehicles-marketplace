@@ -13,8 +13,8 @@ import {
 } from '@vehicles-marketplace/validation';
 import {
   listingFacts,
+  listingPriceAssessment,
   mileageConsistency,
-  priceAssessment,
   VehicleAi,
 } from '@vehicles-marketplace/vehicle-intelligence';
 import { REDIS } from '../../common/redis/redis.module';
@@ -62,46 +62,33 @@ export class VehicleDetailService {
     // Cache and return the same privacy-safe representation for every viewer, including owners.
     listing.vehicle.registration = maskRegistration(listing.vehicle.registration);
     const v = listing.vehicle;
-    const [derivative, media, equipment, mot, vehicle, seller, summary, facts] = await Promise.all([
-      v.derivativeId
-        ? db.derivative.findUnique({
-            where: { id: v.derivativeId },
-            include: { generation: { include: { model: { include: { make: true } } } } },
-          })
-        : null,
-      db.media.findMany({ where: { listingId: id, status: 'DONE' }, orderBy: { position: 'asc' } }),
-      db.vehicleEquipment.findMany({ where: { vehicleId: v.id }, include: { equipment: true } }),
-      db.vehicleMotHistory.findMany({ where: { vehicleId: v.id }, orderBy: { testDate: 'desc' } }),
-      db.vehicle.findUniqueOrThrow({ where: { id: v.id }, select: { motFetchedAt: true } }),
-      db.user.findUniqueOrThrow({
-        where: { id: listing.sellerId },
-        select: { displayName: true, createdAt: true, sellerProfile: { select: { type: true } } },
-      }),
-      db.listingAiSummary.findUnique({ where: { listingId: id } }),
-      listingFacts(id),
-    ]);
     const year = v.firstRegisteredAt ? new Date(v.firstRegisteredAt).getUTCFullYear() : null;
-    const comparables =
-      v.derivativeId && year
-        ? await db.listing.findMany({
-            where: {
-              id: { not: id },
-              status: { in: ['LIVE', 'RESERVED'] },
-              vehicle: {
-                derivativeId: v.derivativeId,
-                mileageMiles: {
-                  gte: Math.max(0, v.mileageMiles - 15000),
-                  lte: v.mileageMiles + 15000,
-                },
-                firstRegisteredAt: {
-                  gte: new Date(Date.UTC(year - 1, 0, 1)),
-                  lt: new Date(Date.UTC(year + 2, 0, 1)),
-                },
-              },
-            },
-            select: { pricePence: true },
-          })
-        : [];
+    const [derivative, media, equipment, mot, vehicle, seller, summary, facts, assessment] =
+      await Promise.all([
+        v.derivativeId
+          ? db.derivative.findUnique({
+              where: { id: v.derivativeId },
+              include: { generation: { include: { model: { include: { make: true } } } } },
+            })
+          : null,
+        db.media.findMany({
+          where: { listingId: id, status: 'DONE' },
+          orderBy: { position: 'asc' },
+        }),
+        db.vehicleEquipment.findMany({ where: { vehicleId: v.id }, include: { equipment: true } }),
+        db.vehicleMotHistory.findMany({
+          where: { vehicleId: v.id },
+          orderBy: { testDate: 'desc' },
+        }),
+        db.vehicle.findUniqueOrThrow({ where: { id: v.id }, select: { motFetchedAt: true } }),
+        db.user.findUniqueOrThrow({
+          where: { id: listing.sellerId },
+          select: { displayName: true, createdAt: true, sellerProfile: { select: { type: true } } },
+        }),
+        db.listingAiSummary.findUnique({ where: { listingId: id } }),
+        listingFacts(id),
+        listingPriceAssessment(id, listing.pricePence, v.derivativeId, year, v.mileageMiles),
+      ]);
     const motHistory = mot.map((t) => ({
       ...t,
       testDate: t.testDate.toISOString(),
@@ -126,10 +113,7 @@ export class VehicleDetailService {
       equipment: equipment.map((e) => ({ ...e.equipment, source: e.source })),
       modifications: v.modifications,
       priceHistory: listing.priceHistory,
-      priceAssessment: priceAssessment(
-        listing.pricePence,
-        comparables.map((c) => c.pricePence),
-      ),
+      priceAssessment: assessment,
       motHistory,
       motFetchedAt: vehicle.motFetchedAt?.toISOString() ?? null,
       mileageConsistency: mileageConsistency(motHistory, v.mileageMiles),
