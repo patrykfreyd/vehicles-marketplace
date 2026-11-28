@@ -180,6 +180,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/catalogue-admin/derivatives/{id}/reliability': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ReliabilityController_list'];
+    put?: never;
+    post: operations['ReliabilityController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/catalogue-admin/reliability/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['ReliabilityController_review'];
+    trace?: never;
+  };
   '/api/v1/health': {
     parameters: {
       query?: never;
@@ -772,6 +804,134 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/research/catalogue': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ResearchController_catalogue'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/research/market-prices/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ResearchController_prices'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/research/articles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ResearchController_articles'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/research/articles/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ResearchController_article'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/research/listings/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ResearchController_listing'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/research/sitemap': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ResearchController_sitemap'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/articles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ArticleAdminController_list'];
+    put?: never;
+    post: operations['ArticleAdminController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/articles/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ArticleAdminController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['ArticleAdminController_update'];
+    trace?: never;
+  };
   '/api/v1/vehicle-lookup/dvla': {
     parameters: {
       query?: never;
@@ -1086,6 +1246,59 @@ export interface components {
       /** Format: uri */
       url?: string;
       licenseNote?: string;
+    };
+    NoteListDto_Output: {
+      root?: {
+        id: string;
+        title: string;
+        body: string;
+        source: {
+          name: string;
+          url: string | null;
+        } | null;
+        /** @enum {string} */
+        scope: 'DERIVATIVE' | 'ENGINE';
+        /** @enum {string} */
+        status:
+          | 'IMPORTED'
+          | 'AI_DRAFT'
+          | 'REVIEW_REQUIRED'
+          | 'SOURCE_CONFIRMED'
+          | 'APPROVED'
+          | 'DEPRECATED';
+      }[];
+    };
+    NoteInputDto: {
+      /** @enum {string} */
+      scope: 'DERIVATIVE' | 'ENGINE';
+      title: string;
+      body: string;
+    };
+    NoteDto_Output: {
+      id: string;
+      title: string;
+      body: string;
+      source: {
+        name: string;
+        url: string | null;
+      } | null;
+      /** @enum {string} */
+      scope: 'DERIVATIVE' | 'ENGINE';
+      /** @enum {string} */
+      status:
+        | 'IMPORTED'
+        | 'AI_DRAFT'
+        | 'REVIEW_REQUIRED'
+        | 'SOURCE_CONFIRMED'
+        | 'APPROVED'
+        | 'DEPRECATED';
+    };
+    NoteReviewDto: {
+      /** @enum {string} */
+      action: 'review' | 'confirm' | 'approve' | 'reject';
+      sourceName?: string;
+      /** Format: uri */
+      sourceUrl?: string;
     };
     HealthCheckResponseDto: {
       /** @enum {string} */
@@ -2871,6 +3084,204 @@ export interface components {
       candidateCount?: number;
       totalMatches?: number;
     };
+    ResearchPageDto_Output: {
+      /** @enum {string} */
+      type: 'RESEARCH' | 'MAKE' | 'MODEL' | 'GENERATION' | 'DERIVATIVE' | 'ENGINE';
+      catalogueId?: string;
+      title: string;
+      description: string;
+      path: string;
+      breadcrumb: {
+        label: string;
+        path: string;
+      }[];
+      children: {
+        label: string;
+        path: string;
+      }[];
+      search?: {
+        query?: string;
+        makeIds?: string[];
+        modelIds?: string[];
+        generationIds?: string[];
+        derivativeIds?: string[];
+        minPricePence?: number;
+        maxPricePence?: number;
+        minYear?: number;
+        maxYear?: number;
+        minMileage?: number;
+        maxMileage?: number;
+        fuel?: ('PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN')[];
+        transmission?: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        drivetrain?: ('FWD' | 'RWD' | 'AWD')[];
+        bodyStyle?: (
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP'
+        )[];
+        colourFamily?: (
+          | 'BLACK'
+          | 'WHITE'
+          | 'BLUE'
+          | 'RED'
+          | 'GREEN'
+          | 'GREY'
+          | 'SILVER'
+          | 'YELLOW'
+          | 'ORANGE'
+          | 'PURPLE'
+          | 'BROWN'
+          | 'BEIGE'
+        )[];
+        minPowerBhp?: number;
+        minTorqueNm?: number;
+        maxZeroToSixtyTwo?: number;
+        engineFamily?: string[];
+        equipmentIds?: string[];
+        originLatitude?: number;
+        originLongitude?: number;
+        maxDistanceMiles?: number;
+        boundingBox?: {
+          north: number;
+          south: number;
+          east: number;
+          west: number;
+        };
+        /**
+         * @default RELEVANCE
+         * @enum {string}
+         */
+        sort:
+          | 'NEWEST'
+          | 'RELEVANCE'
+          | 'PRICE_ASC'
+          | 'PRICE_DESC'
+          | 'MILEAGE_ASC'
+          | 'YEAR_DESC'
+          | 'DISTANCE_ASC';
+        /** @default 1 */
+        page: number;
+        /** @default 20 */
+        pageSize: number;
+      };
+      derivative?: {
+        id: string;
+        generationId: string;
+        name: string;
+        /** @default false */
+        specialEdition: boolean;
+        /** @enum {string} */
+        bodyStyle:
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP';
+        doors?: number;
+        seats?: number;
+        /** @enum {string} */
+        fuel: 'PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN';
+        engineCapacityCc?: number;
+        cylinders?: number;
+        /** @enum {string} */
+        configuration?:
+          | 'INLINE_3'
+          | 'INLINE_4'
+          | 'INLINE_5'
+          | 'INLINE_6'
+          | 'V6'
+          | 'V8'
+          | 'V10'
+          | 'V12'
+          | 'FLAT_4'
+          | 'FLAT_6'
+          | 'ELECTRIC_MOTOR';
+        /** @enum {string} */
+        aspiration?: 'NATURALLY_ASPIRATED' | 'TURBO' | 'TWIN_TURBO' | 'SUPERCHARGED' | 'ELECTRIC';
+        engineFamily?: string;
+        powerBhp?: number;
+        torqueNm?: number;
+        /** @default [] */
+        transmissions: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        /** @enum {string} */
+        drivetrain: 'FWD' | 'RWD' | 'AWD';
+        drivetrainManufacturerName?: string;
+        zeroToSixtyTwoSeconds?: number;
+        topSpeedMph?: number;
+        combinedMpg?: number;
+        insuranceGroup?: number;
+        bootCapacityLitres?: number;
+        lengthMm?: number;
+        widthMm?: number;
+        heightMm?: number;
+      };
+      equipment?: {
+        name: string;
+        /** @enum {string} */
+        fitment: 'STANDARD' | 'OPTIONAL';
+      }[];
+      reliability?: {
+        id: string;
+        title: string;
+        body: string;
+        source: {
+          name: string;
+          url: string | null;
+        };
+      }[];
+      engine?: {
+        label: string;
+        path: string;
+      };
+    };
+    MarketPricesDto_Output: {
+      count: number;
+      minPence: number[];
+      medianPence: number[];
+      maxPence: number[];
+    };
+    ArticleListDto_Output: {
+      root?: {
+        slug: string;
+        title: string;
+        publishedAt: string | null;
+      }[];
+    };
+    ArticleDto_Output: {
+      slug: string;
+      title: string;
+      publishedAt: string | null;
+      id: string;
+      bodyMarkdown: string;
+      relatedMakeId: string[];
+      relatedModelId: string[];
+    };
+    PublicListingDto_Output: {
+      id: string;
+      title: string;
+      description: string[];
+      /** @enum {string} */
+      status: 'LIVE' | 'RESERVED';
+      pricePence: number;
+      location: string[];
+      images: string[];
+      mileageMiles: number;
+      firstRegisteredAt: string | null;
+      make?: string;
+      model?: string;
+      fuel?: string;
+      bodyStyle?: string;
+      researchPath?: string;
+    };
+    SitemapDto_Output: {
+      root?: {
+        path: string;
+        /** Format: date-time */
+        updatedAt: string;
+      }[];
+    };
+    ArticleInputDto: {
+      slug: string;
+      title: string;
+      bodyMarkdown: string;
+      relatedMakeId?: string;
+      relatedModelId?: string;
+      publish: boolean;
+    };
     DvlaLookupRequestDto: {
       registration: string;
     };
@@ -3203,6 +3614,77 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  ReliabilityController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NoteListDto_Output'];
+        };
+      };
+    };
+  };
+  ReliabilityController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NoteInputDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NoteDto_Output'];
+        };
+      };
+    };
+  };
+  ReliabilityController_review: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NoteReviewDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NoteDto_Output'];
+        };
       };
     };
   };
@@ -4276,6 +4758,216 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AiMessageResponseDto_Output'];
+        };
+      };
+    };
+  };
+  ResearchController_catalogue: {
+    parameters: {
+      query?: {
+        path?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ResearchPageDto_Output'];
+        };
+      };
+    };
+  };
+  ResearchController_prices: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MarketPricesDto_Output'];
+        };
+      };
+    };
+  };
+  ResearchController_articles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArticleListDto_Output'];
+        };
+      };
+    };
+  };
+  ResearchController_article: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArticleDto_Output'];
+        };
+      };
+    };
+  };
+  ResearchController_listing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicListingDto_Output'];
+        };
+      };
+    };
+  };
+  ResearchController_sitemap: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SitemapDto_Output'];
+        };
+      };
+    };
+  };
+  ArticleAdminController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArticleListDto_Output'];
+        };
+      };
+    };
+  };
+  ArticleAdminController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ArticleInputDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArticleDto_Output'];
+        };
+      };
+    };
+  };
+  ArticleAdminController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArticleDto_Output'];
+        };
+      };
+    };
+  };
+  ArticleAdminController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ArticleInputDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArticleDto_Output'];
         };
       };
     };

@@ -36,6 +36,7 @@ export * from './api/duplicate-group';
 export * from './api/manufacturer-detail';
 export * from './api/manufacturer-summary';
 export * from './api/published-derivative';
+export * from './api/research';
 
 export * from './completeness';
 export * from './duplicates';

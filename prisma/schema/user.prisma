@@ -37,6 +37,7 @@ model User {
   listings       Listing[]
   messages       Message[]
   vehicleLookups VehicleLookup[]
+  articles       Article[]
 
   @@map("users")
 }

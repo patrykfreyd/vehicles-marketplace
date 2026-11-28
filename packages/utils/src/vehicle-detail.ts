@@ -42,11 +42,32 @@ const display = (value: unknown) =>
           ? 'Yes'
           : 'No'
         : String(value).replaceAll('_', ' ');
+export function specRows(values: Record<string, unknown>): Array<[string, string]> {
+  return Object.entries(values).map(([label, value]) => [label, display(value)]);
+}
+
+export function performanceRows(
+  s:
+    | VehicleDetailResponse['derivative']
+    | {
+        powerBhp?: number;
+        torqueNm?: number;
+        zeroToSixtyTwoSeconds?: number;
+        topSpeedMph?: number;
+      },
+) {
+  return specRows({
+    'Power (bhp)': s?.powerBhp,
+    'Torque (Nm)': s?.torqueNm,
+    '0–62 mph (seconds)': s?.zeroToSixtyTwoSeconds,
+    'Top speed (mph)': s?.topSpeedMph,
+  });
+}
+
 export function detailSections(d: VehicleDetailResponse): Record<string, Array<[string, string]>> {
   const v = d.vehicle,
     s = d.derivative;
-  const rows = (values: Record<string, unknown>): Array<[string, string]> =>
-    Object.entries(values).map(([k, value]) => [k, display(value)]);
+  const rows = specRows;
   return {
     Overview: rows({
       Description: d.listing.description,
@@ -94,12 +115,7 @@ export function detailSections(d: VehicleDetailResponse): Record<string, Array<[
           ]
         : []),
     ],
-    Performance: rows({
-      'Power (bhp)': s?.powerBhp,
-      'Torque (Nm)': s?.torqueNm,
-      '0–62 mph (seconds)': s?.zeroToSixtyTwoSeconds,
-      'Top speed (mph)': s?.topSpeedMph,
-    }),
+    Performance: performanceRows(s),
     'Running Costs': rows({
       'DVLA tax status': d.runningCosts.taxStatus,
       Availability: d.runningCosts.note,

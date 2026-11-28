@@ -21,6 +21,7 @@ services:
         # `env_file:` alone. Read from whatever --env-file the `docker
         # compose` invocation was given (Plan 07).
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+        APP_URL: ${APP_URL:-http://localhost:3000}
     restart: unless-stopped
     depends_on:
       - api
@@ -30,12 +31,15 @@ services:
       # silently inherit apps/api's PORT=3001 and listen on the wrong port
       # (verified: happened during local testing of this plan).
       PORT: '3000'
+      INTERNAL_API_URL: http://api:3001
 
   api:
     build:
       context: .
       dockerfile: docker/api.Dockerfile
     restart: unless-stopped
+    environment:
+      INTERNAL_WEB_URL: http://web:3000
     depends_on:
       - postgres
       - redis

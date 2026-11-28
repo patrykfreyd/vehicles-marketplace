@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { VehicleDetail, Button } from '@vehicles-marketplace/ui-web';
 import {
@@ -15,25 +15,42 @@ import { useSession } from '../_lib/auth-client';
 import { CollectionPicker } from './collection-picker';
 import { CompareLink, CompareToggle } from './compare-selection';
 
-export function VehicleDetailPage({ id }: { id: string }) {
+export function VehicleDetailPage({
+  id,
+  publicPreview,
+}: {
+  id: string;
+  publicPreview?: ReactNode;
+}) {
   const { data: session, isPending } = useSession();
-  if (isPending) return <p role="status">Loading account…</p>;
+  if (isPending) return publicPreview ?? <p role="status">Loading account…</p>;
   if (!session)
     return (
-      <main className="p-8">
-        <p>Sign in to view this vehicle.</p>
-        <Link href="/login">Log in</Link>
-      </main>
+      publicPreview ?? (
+        <main className="p-8">
+          <p>Sign in to view this vehicle.</p>
+          <Link href="/login">Log in</Link>
+        </main>
+      )
     );
   return (
     <Detail
       key={`${id}:${session.user.id}`}
       id={id}
       verified={Boolean(session.user.emailVerified)}
+      publicPreview={publicPreview}
     />
   );
 }
-function Detail({ id, verified }: { id: string; verified: boolean }) {
+function Detail({
+  id,
+  verified,
+  publicPreview,
+}: {
+  id: string;
+  verified: boolean;
+  publicPreview?: ReactNode;
+}) {
   const [detail, setDetail] = useState<VehicleDetailResponse>();
   const [similar, setSimilar] = useState<SearchResult[]>([]);
   const [similarError, setSimilarError] = useState('');
@@ -76,6 +93,7 @@ function Detail({ id, verified }: { id: string; verified: boolean }) {
     })();
     return () => controller.abort();
   }, [id, attempt]);
+  if (!detail && !error && publicPreview) return publicPreview;
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8">
       <Link href="/search" className="underline">

@@ -4,8 +4,10 @@
  * depend only on this service (Plan 05 §5's module template rule) — no
  * other module reaches into `db` for catalogue rows.
  */
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { invalidateResearchCache } from '@vehicles-marketplace/config';
 import {
+  canApproveCatalogueRecord,
   computeCompletenessScore,
   findDuplicateCandidates,
   type DerivativeDetail,
@@ -25,6 +27,14 @@ function average(values: number[]): number {
 
 @Injectable()
 export class CatalogueAdminService {
+  private readonly logger = new Logger(CatalogueAdminService.name);
+
+  private async refreshResearch() {
+    if (!(await invalidateResearchCache())) {
+      this.logger.error('Catalogue saved, but the research cache refresh could not be delivered.');
+    }
+  }
+
   async listManufacturers(
     sort: 'priority' | 'completeness' | 'name',
   ): Promise<ManufacturerSummary[]> {
@@ -150,13 +160,14 @@ export class CatalogueAdminService {
       data: { ...patch, completenessScore },
       include: { generation: { include: { model: { include: { make: true } } } } },
     });
+    if (updated.status === 'APPROVED') await this.refreshResearch();
     return this.toDetail(updated);
   }
 
   /** §6: SOURCE_CONFIRMED -> APPROVED, admin action only. */
   async approveDerivative(derivativeId: string): Promise<DerivativeDetail> {
     const existing = await this.requireDerivative(derivativeId);
-    if (existing.status !== 'SOURCE_CONFIRMED' && existing.status !== 'APPROVED') {
+    if (!canApproveCatalogueRecord(existing.status)) {
       throw new ConflictException(
         `Cannot approve a derivative in status ${existing.status} — attach a source to move it to SOURCE_CONFIRMED first.`,
       );
@@ -166,6 +177,7 @@ export class CatalogueAdminService {
       data: { status: 'APPROVED', reviewed: true },
       include: { generation: { include: { model: { include: { make: true } } } } },
     });
+    await this.refreshResearch();
     return this.toDetail(updated);
   }
 
@@ -177,6 +189,7 @@ export class CatalogueAdminService {
       data: { status: 'DEPRECATED', reviewed: true },
       include: { generation: { include: { model: { include: { make: true } } } } },
     });
+    await this.refreshResearch();
     return this.toDetail(updated);
   }
 
@@ -234,6 +247,7 @@ export class CatalogueAdminService {
       });
     });
 
+    await this.refreshResearch();
     return this.requireDetail(keepId);
   }
 

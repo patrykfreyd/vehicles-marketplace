@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
     '@vehicles-marketplace/types',
     '@vehicles-marketplace/design-tokens',
     '@vehicles-marketplace/ui-web',
+    '@vehicles-marketplace/catalogue-types',
+    '@vehicles-marketplace/config',
   ],
 };
 

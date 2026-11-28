@@ -14,3 +14,29 @@ export const CatalogueSlugSchema = z
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'must be a lowercase-hyphenated slug, e.g. "bmw-m4-g82"');
 
 export type CatalogueSlug = z.infer<typeof CatalogueSlugSchema>;
+
+export function slugifyPart(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function catalogueChildSegment(id: string, parentId: string): string {
+  const prefix = `${parentId}-`;
+  return id.startsWith(prefix) ? id.slice(prefix.length) : id;
+}
+
+export function researchDerivativePath(
+  makeId: string,
+  modelId: string,
+  generationId: string,
+  derivativeId: string,
+): string {
+  const model = catalogueChildSegment(modelId, makeId);
+  const generation = catalogueChildSegment(generationId, modelId);
+  const derivative = catalogueChildSegment(derivativeId, generationId);
+  const variant = derivative === model ? model : `${model}-${derivative}`;
+  return `/research/${makeId}/${model}/${generation}/${variant}`;
+}

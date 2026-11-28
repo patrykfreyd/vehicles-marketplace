@@ -1,6 +1,7 @@
 /** `catalogue import <manufacturer>` — plans/09-catalogue-import-tooling-admin.md §5. */
 import { listModelFiles, readCatalogueFile, resolveCataloguePath } from '../lib/catalogue-files';
 import { importCatalogueFile, type ImportFileResult } from '../lib/importer';
+import { invalidateResearchCache } from '@vehicles-marketplace/config';
 
 export function printImportResult(result: ImportFileResult): void {
   if (!result.ok) {
@@ -59,6 +60,13 @@ export async function runImport(
     });
     printImportResult(result);
     results.push(result);
+  }
+  if (
+    results.some((result) => result.ok) &&
+    process.env.AUTH_SECRET &&
+    !(await invalidateResearchCache())
+  ) {
+    console.warn('Catalogue imported. Research cache refresh could not be delivered.');
   }
   return results;
 }

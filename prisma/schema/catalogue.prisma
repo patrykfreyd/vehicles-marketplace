@@ -111,8 +111,10 @@ model Make {
   id   String @id // slug, e.g. "bmw"
   name String
 
-  models  Model[]
-  colours ManufacturerColour[]
+  models          Model[]
+  colours         ManufacturerColour[]
+  articles        Article[]
+  engineNotes     CatalogueReliabilityNote[]
 
   @@map("makes")
 }
@@ -124,6 +126,7 @@ model Model {
   name   String
 
   generations Generation[]
+  articles    Article[]
 
   @@index([makeId])
   @@map("models")
@@ -186,7 +189,9 @@ model Derivative {
   reviewed          Boolean         @default(false)
   completenessScore Int             @default(0) @map("completeness_score")
 
-  sources  DerivativeSource[]
+  sources          DerivativeSource[]
+  catalogueEquipment DerivativeEquipment[]
+  reliabilityNotes CatalogueReliabilityNote[]
   // plans/11-vehicle-listing-data-model.md §5 — the one link from a seller's
   // Vehicle back to the catalogue; only an `APPROVED` derivative is
   // referenceable (enforced in VehiclesService, not here).
@@ -230,6 +235,7 @@ model Equipment {
   category String
 
   manufacturerAliases ManufacturerEquipmentAlias[]
+  derivatives         DerivativeEquipment[]
   // plans/11-vehicle-listing-data-model.md §5 — vehicle-level only, no
   // catalogue-to-derivative equipment link (confirmed in Plan 08 §5).
   vehicleLinks        VehicleEquipment[]
@@ -274,6 +280,7 @@ model CatalogueSource {
   createdAt   DateTime @default(now()) @map("created_at")
 
   derivatives DerivativeSource[]
+  reliabilityNotes CatalogueReliabilityNote[]
 
   @@map("catalogue_sources")
 }

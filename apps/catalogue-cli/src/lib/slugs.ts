@@ -7,14 +7,9 @@
  * `CatalogueSlugSchema` (lowercase, hyphen-joined ASCII words).
  */
 
-/** Lowercases, replaces anything that isn't a-z/0-9 with a hyphen, trims stray hyphens. */
-export function slugifyPart(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
+import { slugifyPart } from '@vehicles-marketplace/catalogue-types';
+
+export { slugifyPart };
 
 export function buildMakeId(makeName: string): string {
   return slugifyPart(makeName);
