@@ -93,30 +93,49 @@ export class VehiclesService {
   ): Promise<Vehicle> {
     await this.requireOwnedVehicle(vehicleId, currentUser);
 
-    const updated = await db.vehicle.update({
-      where: { id: vehicleId },
-      data: {
-        firstRegisteredAt:
-          patch.firstRegisteredAt !== undefined ? new Date(patch.firstRegisteredAt) : undefined,
-        mileageMiles: patch.mileageMiles,
-        ownersCount: patch.ownersCount,
-        colourFamily: patch.colourFamily,
-        manufacturerColourId: patch.manufacturerColourId,
-        interiorDescription: patch.interiorDescription,
-        upholstery: patch.upholstery,
-        ukSupplied: patch.ukSupplied,
-        imported: patch.imported,
-        importCountry: patch.importCountry,
-        serviceHistoryType: patch.serviceHistoryType,
-        mainDealerHistory: patch.mainDealerHistory,
-        serviceRecordsAvailable: patch.serviceRecordsAvailable,
-        accidentDeclared: patch.accidentDeclared,
-        writeOffCategory: patch.writeOffCategory,
-      },
+    const updated = await db.$transaction(async (tx) => {
+      await tx.listing.updateMany({
+        where: { vehicleId, status: 'DRAFT' },
+        data: {
+          draftActivityAt: new Date(),
+          wizardMileageSet: patch.mileageMiles === undefined ? undefined : true,
+        },
+      });
+      return tx.vehicle.update({
+        where: { id: vehicleId },
+        data: {
+          firstRegisteredAt: patch.firstRegisteredAt
+            ? new Date(patch.firstRegisteredAt)
+            : patch.firstRegisteredAt,
+          mileageMiles: patch.mileageMiles,
+          ownersCount: patch.ownersCount,
+          conditionNotes: patch.conditionNotes === '' ? null : patch.conditionNotes,
+          additionalNotes: patch.additionalNotes === '' ? null : patch.additionalNotes,
+          colourFamily: patch.colourFamily,
+          manufacturerColourId: patch.manufacturerColourId,
+          interiorDescription: patch.interiorDescription,
+          upholstery: patch.upholstery,
+          ukSupplied: patch.ukSupplied,
+          imported: patch.imported,
+          importCountry: patch.importCountry,
+          serviceHistoryType: patch.serviceHistoryType,
+          mainDealerHistory: patch.mainDealerHistory,
+          serviceRecordsAvailable: patch.serviceRecordsAvailable,
+          accidentDeclared: patch.accidentDeclared,
+          writeOffCategory: patch.writeOffCategory,
+        },
+      });
     });
 
     await this.refreshDetail(vehicleId);
     return this.toVehicleWithLinks(updated);
+  }
+
+  private async touchDraft(vehicleId: string) {
+    await db.listing.updateMany({
+      where: { vehicleId, status: 'DRAFT' },
+      data: { draftActivityAt: new Date() },
+    });
   }
 
   async addEquipment(
@@ -144,6 +163,7 @@ export class VehiclesService {
       },
     });
 
+    await this.touchDraft(vehicleId);
     await this.refreshDetail(vehicleId);
     return {
       id: row.id,
@@ -165,6 +185,7 @@ export class VehiclesService {
       throw new NotFoundException('Vehicle equipment not found');
     }
     await db.vehicleEquipment.delete({ where: { id: equipmentRowId } });
+    await this.touchDraft(vehicleId);
     await this.refreshDetail(vehicleId);
   }
 
@@ -186,6 +207,7 @@ export class VehiclesService {
       },
     });
 
+    await this.touchDraft(vehicleId);
     await this.refreshDetail(vehicleId);
     return {
       id: row.id,
@@ -209,6 +231,7 @@ export class VehiclesService {
       throw new NotFoundException('Vehicle modification not found');
     }
     await db.vehicleModification.delete({ where: { id: modificationId } });
+    await this.touchDraft(vehicleId);
     await this.refreshDetail(vehicleId);
   }
 
@@ -260,6 +283,8 @@ export class VehiclesService {
       firstRegisteredAt: vehicle.firstRegisteredAt ? vehicle.firstRegisteredAt.toISOString() : null,
       mileageMiles: vehicle.mileageMiles,
       ownersCount: vehicle.ownersCount,
+      conditionNotes: vehicle.conditionNotes,
+      additionalNotes: vehicle.additionalNotes,
       colourFamily: vehicle.colourFamily,
       manufacturerColourId: vehicle.manufacturerColourId,
       interiorDescription: vehicle.interiorDescription,

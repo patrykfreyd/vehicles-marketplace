@@ -13,18 +13,23 @@ export function VehicleDetail({
   verified,
   onAsk,
   compareAction,
+  preview = false,
 }: {
   detail: VehicleDetailResponse;
   verified: boolean;
-  onAsk: (question: string) => Promise<string>;
+  onAsk?: (question: string) => Promise<string>;
   compareAction?: ReactNode;
+  preview?: boolean;
 }) {
   const { tokens } = useTheme();
   const [tab, setTab] = useState<string>('Overview');
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
-  const sections = detailSections(d);
+  const sections = detailSections(
+    preview ? { ...d, listing: { ...d.listing, status: 'LIVE' } } : d,
+  );
+  const canAsk = verified && !!onAsk && !preview;
   const text = rnStyle({ color: tokens.text });
   const heading = rnStyle({ color: tokens.text, fontSize: 22, fontWeight: '600' });
   const assessment = d.priceAssessment;
@@ -36,8 +41,8 @@ export function VehicleDetail({
       </Text>
       <Text style={heading}>{money(d.listing.pricePence)}</Text>
       <Text style={text}>
-        {d.listing.status} · {d.vehicle.mileageMiles.toLocaleString('en-GB')} miles ·{' '}
-        {d.listing.locationPostcodeArea ?? 'Location not supplied'}
+        {preview ? 'LIVE' : d.listing.status} · {d.vehicle.mileageMiles.toLocaleString('en-GB')}{' '}
+        miles · {d.listing.locationPostcodeArea ?? 'Location not supplied'}
       </Text>
       <Text style={text}>
         {assessment
@@ -95,23 +100,25 @@ export function VehicleDetail({
         Ask AI about this car
       </Text>
       <Text style={text}>
-        {verified
-          ? 'Answers use recorded facts. General engine advice is labelled separately.'
-          : 'Sign in with a verified email to ask a question.'}
+        {preview
+          ? 'Buyers can ask questions once the advert is live.'
+          : verified
+            ? 'Answers use recorded facts. General engine advice is labelled separately.'
+            : 'Sign in with a verified email to ask a question.'}
       </Text>
       <Input
         accessibilityLabel="Question about this car"
         value={question}
         onChangeText={setQuestion}
         maxLength={1000}
-        editable={verified && !busy}
+        editable={canAsk && !busy}
         placeholder="Does it have full service history?"
       />
       <Button
         loading={busy}
-        disabled={!verified || !question.trim()}
+        disabled={!canAsk || !question.trim()}
         onPress={async () => {
-          if (busy || !verified) return;
+          if (busy || !canAsk || !onAsk) return;
           setBusy(true);
           setAnswer('');
           try {

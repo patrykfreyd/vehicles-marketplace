@@ -13,6 +13,8 @@ export default function SellPage() {
       path="/sell"
       title="Sell my car"
       links={[
+        { href: '/sell/new/vehicle', label: 'Sell a car' },
+        { href: '/my-adverts', label: 'My Adverts' },
         { href: '/how-it-works', label: 'How it works' },
         { href: '/pricing', label: 'View pricing' },
       ]}

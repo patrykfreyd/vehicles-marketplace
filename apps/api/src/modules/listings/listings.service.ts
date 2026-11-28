@@ -11,7 +11,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import { db, type Listing as ListingRow } from '@vehicles-marketplace/db';
+import { db, type Listing as ListingRow, type Prisma } from '@vehicles-marketplace/db';
 import { createId } from '@vehicles-marketplace/utils';
 import type {
   CreateListingRequest,
@@ -153,23 +153,26 @@ export class ListingsService {
   ): Promise<Listing> {
     const listing = await this.requireOwnedListingForMutation(listingId, currentUser);
 
-    const priceChanged = patch.pricePence !== undefined && patch.pricePence !== listing.pricePence;
-    if (priceChanged && (listing.status === 'SOLD' || listing.status === 'ARCHIVED')) {
-      throw new ConflictException('Cannot change the price of a sold or archived listing.');
-    }
-
     const updated = await db.$transaction(async (tx) => {
-      const result = await tx.listing.update({
-        where: { id: listingId },
+      const changed = await tx.listing.updateMany({
+        where: { id: listingId, status: listing.status, updatedAt: listing.updatedAt },
         data: {
           pricePence: patch.pricePence,
           title: patch.title,
           description: patch.description,
           locationPostcodeArea: patch.locationPostcodeArea,
           locationCountry: patch.locationCountry,
+          draftActivityAt: listing.status === 'DRAFT' ? new Date() : undefined,
         },
       });
+      if (!changed.count)
+        throw new ConflictException('The listing changed. Refresh it before saving.');
+      const result = await tx.listing.findUniqueOrThrow({ where: { id: listingId } });
+      const priceChanged = result.pricePence !== listing.pricePence;
       if (priceChanged) {
+        if (listing.status === 'SOLD' || listing.status === 'ARCHIVED') {
+          throw new ConflictException('Cannot change the price of a sold or archived listing.');
+        }
         await tx.listingPriceHistory.create({
           data: { id: createId('lph'), listingId, pricePence: result.pricePence },
         });
@@ -201,24 +204,34 @@ export class ListingsService {
       );
     }
 
-    if (targetStatus === 'LIVE') {
-      await this.requirePublishable(listing);
-    }
-
     const now = new Date();
-    const updated = await db.listing.update({
-      where: { id: listingId },
-      data: {
-        status: targetStatus as ListingRow['status'],
-        publishedAt: targetStatus === 'LIVE' && !listing.publishedAt ? now : undefined,
-        reservedAt: targetStatus === 'RESERVED' ? now : undefined,
-        soldAt: targetStatus === 'SOLD' ? now : undefined,
-        archivedAt: targetStatus === 'ARCHIVED' ? now : undefined,
-      },
+    await db.$transaction(async (tx) => {
+      const updated = await tx.listing.updateMany({
+        where: { id: listingId, status: listing.status },
+        data: {
+          status: targetStatus as ListingRow['status'],
+          publishedAt: targetStatus === 'LIVE' && !listing.publishedAt ? now : undefined,
+          reservedAt: targetStatus === 'RESERVED' ? now : undefined,
+          soldAt: targetStatus === 'SOLD' ? now : undefined,
+          archivedAt: targetStatus === 'ARCHIVED' ? now : undefined,
+        },
+      });
+      if (!updated.count)
+        throw new ConflictException(
+          'The listing status changed. Refresh the listing and try again.',
+        );
+      if (targetStatus === 'LIVE') {
+        const current = await tx.listing.findUniqueOrThrow({ where: { id: listingId } });
+        await this.requirePublishable(
+          tx,
+          current,
+          listing.status === 'DRAFT' && current.wizardStep !== null,
+        );
+      }
     });
 
-    if (targetStatus === 'LIVE') await this.detailJobs?.refresh(updated.id);
-    return this.getById(currentUser, updated.id);
+    if (targetStatus === 'LIVE') await this.detailJobs?.refresh(listingId);
+    return this.getById(currentUser, listingId);
   }
 
   async list(
@@ -253,19 +266,40 @@ export class ListingsService {
   }
 
   /** §7's `DRAFT -> LIVE` precondition list. */
-  private async requirePublishable(listing: ListingRow): Promise<void> {
-    const vehicle = await db.vehicle.findUniqueOrThrow({ where: { id: listing.vehicleId } });
-    if (!vehicle.derivativeId) {
+  private async requirePublishable(
+    tx: Prisma.TransactionClient,
+    listing: ListingRow,
+    fromWizard: boolean,
+  ): Promise<void> {
+    const vehicle = await tx.vehicle.findUniqueOrThrow({
+      where: { id: listing.vehicleId },
+      include: { derivative: { select: { status: true } } },
+    });
+    if (!vehicle.derivativeId || (fromWizard && vehicle.derivative?.status !== 'APPROVED')) {
       throw new ConflictException(
         "Confirm the vehicle's derivative before publishing this listing.",
+      );
+    }
+    const photoCount = await tx.media.count({
+      where: { listingId: listing.id, status: fromWizard ? 'DONE' : undefined },
+    });
+    if (photoCount === 0) {
+      throw new ConflictException(
+        fromWizard
+          ? 'Add at least one successfully processed photo before publishing this listing.'
+          : 'Add at least one photo before publishing this listing.',
       );
     }
     if (listing.pricePence <= 0) {
       throw new ConflictException('Set a price before publishing this listing.');
     }
-    const photoCount = await db.media.count({ where: { listingId: listing.id } });
-    if (photoCount === 0) {
-      throw new ConflictException('Add at least one photo before publishing this listing.');
+    if (fromWizard) {
+      if (!listing.wizardMileageSet)
+        throw new ConflictException('Enter the vehicle mileage before publishing.');
+      if (!listing.title?.trim() || !listing.description?.trim())
+        throw new ConflictException('Enter an advert title and description before publishing.');
+      if (listing.wizardStep !== 'publish')
+        throw new ConflictException('Complete the review before publishing.');
     }
   }
 

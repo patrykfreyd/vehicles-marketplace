@@ -254,7 +254,7 @@ export interface paths {
     get: operations['ListingsController_getById'];
     put?: never;
     post?: never;
-    delete?: never;
+    delete: operations['AdvertDraftsController_discard'];
     options?: never;
     head?: never;
     patch: operations['ListingsController_update'];
@@ -322,6 +322,70 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/drafts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['AdvertDraftsController_start'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/wizard/options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AdvertDraftsController_options'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/wizard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AdvertDraftsController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['AdvertDraftsController_complete'];
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/wizard/vehicle': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['AdvertDraftsController_saveVehicle'];
     trace?: never;
   };
   '/api/v1/vehicles': {
@@ -1329,6 +1393,8 @@ export interface components {
         firstRegisteredAt: string | null;
         mileageMiles: number;
         ownersCount: number | null;
+        conditionNotes?: string | null;
+        additionalNotes?: string | null;
         colourFamily:
           | (
               | 'BLACK'
@@ -1422,6 +1488,8 @@ export interface components {
           firstRegisteredAt: string | null;
           mileageMiles: number;
           ownersCount: number | null;
+          conditionNotes?: string | null;
+          additionalNotes?: string | null;
           colourFamily:
             | (
                 | 'BLACK'
@@ -1509,8 +1577,8 @@ export interface components {
     };
     UpdateListingRequestDto: {
       pricePence?: number;
-      title?: string;
-      description?: string;
+      title?: string | null;
+      description?: string | null;
       locationPostcodeArea?: string;
       locationCountry?: string;
     };
@@ -1531,6 +1599,8 @@ export interface components {
           firstRegisteredAt: string | null;
           mileageMiles: number;
           ownersCount: number | null;
+          conditionNotes?: string | null;
+          additionalNotes?: string | null;
           colourFamily:
             | (
                 | 'BLACK'
@@ -1620,6 +1690,8 @@ export interface components {
         firstRegisteredAt: string | null;
         mileageMiles: number;
         ownersCount: number | null;
+        conditionNotes?: string | null;
+        additionalNotes?: string | null;
         colourFamily:
           | (
               | 'BLACK'
@@ -1864,6 +1936,122 @@ export interface components {
     AskResponseDto_Output: {
       answer: string;
     };
+    StartDraftDto: {
+      attemptId: string;
+      lookupId?: string;
+    };
+    DraftStateDto_Output: {
+      listing: {
+        id: string;
+        vehicleId: string;
+        vehicle: {
+          id: string;
+          ownerId: string;
+          derivativeId: string | null;
+          vehicleLookupId: string | null;
+          registration: string;
+          firstRegisteredAt: string | null;
+          mileageMiles: number;
+          ownersCount: number | null;
+          conditionNotes?: string | null;
+          additionalNotes?: string | null;
+          colourFamily:
+            | (
+                | 'BLACK'
+                | 'WHITE'
+                | 'BLUE'
+                | 'RED'
+                | 'GREEN'
+                | 'GREY'
+                | 'SILVER'
+                | 'YELLOW'
+                | 'ORANGE'
+                | 'PURPLE'
+                | 'BROWN'
+                | 'BEIGE'
+              )
+            | null;
+          manufacturerColourId: string | null;
+          interiorDescription: string | null;
+          upholstery: string | null;
+          ukSupplied: boolean;
+          imported: boolean;
+          importCountry: string | null;
+          serviceHistoryType: ('FULL' | 'PARTIAL' | 'NONE' | 'UNKNOWN') | null;
+          mainDealerHistory: boolean | null;
+          serviceRecordsAvailable: boolean | null;
+          accidentDeclared: boolean;
+          writeOffCategory: ('CAT_A' | 'CAT_B' | 'CAT_S' | 'CAT_N') | null;
+          dvlaTaxStatus: string | null;
+          dvlaMotStatus: string | null;
+          dvlaMotExpiryDate: string | null;
+          createdAt: string;
+          updatedAt: string;
+          equipment: {
+            id: string;
+            vehicleId: string;
+            equipmentId: string;
+            /** @enum {string} */
+            source: 'SELLER_DECLARED' | 'AI_DETECTED';
+          }[];
+          modifications: {
+            id: string;
+            vehicleId: string;
+            /** @enum {string} */
+            category:
+              | 'ECU_TUNE'
+              | 'EXHAUST'
+              | 'INTAKE'
+              | 'FORCED_INDUCTION'
+              | 'SUSPENSION'
+              | 'BRAKES'
+              | 'WHEELS'
+              | 'BODYWORK'
+              | 'INTERIOR'
+              | 'AUDIO'
+              | 'OTHER';
+            brand: string | null;
+            product: string | null;
+            description: string | null;
+          }[];
+        };
+        sellerId: string;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        pricePence: number;
+        title: string | null;
+        description: string | null;
+        locationPostcodeArea: string | null;
+        locationCountry: string | null;
+        publishedAt: string | null;
+        reservedAt: string | null;
+        soldAt: string | null;
+        archivedAt: string | null;
+        createdAt: string;
+        updatedAt: string;
+        priceHistory: {
+          id: string;
+          pricePence: number;
+          changedAt: string;
+        }[];
+      };
+      /** @enum {string} */
+      step: 'vehicle' | 'details' | 'photos' | 'advert' | 'price' | 'review' | 'publish';
+      vehicleName: string | null;
+      mileageSet: boolean;
+    };
+    DraftOptionDto_Output: {
+      id: string;
+      name: string;
+    };
+    DraftVehicleDto: {
+      registration: string;
+      derivativeId: string;
+    };
+    CompleteDraftStepDto: {
+      /** @enum {string} */
+      step: 'vehicle' | 'details' | 'photos' | 'advert' | 'price' | 'review' | 'publish';
+    };
     CreateVehicleRequestDto: {
       vehicleLookupId: string;
       mileageMiles: number;
@@ -1909,6 +2097,8 @@ export interface components {
       firstRegisteredAt: string | null;
       mileageMiles: number;
       ownersCount: number | null;
+      conditionNotes?: string | null;
+      additionalNotes?: string | null;
       colourFamily:
         | (
             | 'BLACK'
@@ -1971,8 +2161,8 @@ export interface components {
     };
     UpdateVehicleRequestDto: {
       mileageMiles?: number;
-      firstRegisteredAt?: string;
-      ownersCount?: number;
+      firstRegisteredAt?: string | null;
+      ownersCount?: number | null;
       /** @enum {string} */
       colourFamily?:
         | 'BLACK'
@@ -1990,19 +2180,17 @@ export interface components {
       manufacturerColourId?: string;
       interiorDescription?: string;
       upholstery?: string;
-      /** @default true */
-      ukSupplied: boolean;
-      /** @default false */
-      imported: boolean;
+      ukSupplied?: boolean;
+      imported?: boolean;
       importCountry?: string;
-      /** @enum {string} */
-      serviceHistoryType?: 'FULL' | 'PARTIAL' | 'NONE' | 'UNKNOWN';
+      serviceHistoryType?: ('FULL' | 'PARTIAL' | 'NONE' | 'UNKNOWN') | null;
       mainDealerHistory?: boolean;
       serviceRecordsAvailable?: boolean;
-      /** @default false */
-      accidentDeclared: boolean;
+      accidentDeclared?: boolean;
       /** @enum {string} */
       writeOffCategory?: 'CAT_A' | 'CAT_B' | 'CAT_S' | 'CAT_N';
+      conditionNotes?: string | null;
+      additionalNotes?: string | null;
     };
     AddVehicleEquipmentRequestDto: {
       equipmentId: string;
@@ -3772,6 +3960,25 @@ export interface operations {
       };
     };
   };
+  AdvertDraftsController_discard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   ListingsController_update: {
     parameters: {
       query?: never;
@@ -3885,6 +4092,122 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AskResponseDto_Output'];
+        };
+      };
+    };
+  };
+  AdvertDraftsController_start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StartDraftDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DraftStateDto_Output'];
+        };
+      };
+    };
+  };
+  AdvertDraftsController_options: {
+    parameters: {
+      query: {
+        kind: 'make' | 'model' | 'generation' | 'derivative' | 'equipment';
+        parentId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DraftOptionDto_Output'][];
+        };
+      };
+    };
+  };
+  AdvertDraftsController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DraftStateDto_Output'];
+        };
+      };
+    };
+  };
+  AdvertDraftsController_complete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CompleteDraftStepDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DraftStateDto_Output'];
+        };
+      };
+    };
+  };
+  AdvertDraftsController_saveVehicle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DraftVehicleDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DraftStateDto_Output'];
         };
       };
     };

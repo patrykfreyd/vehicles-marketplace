@@ -1,0 +1,416 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Button, ConfirmDialog, VehicleDetail, buttonVariants } from '@vehicles-marketplace/ui-web';
+import {
+  ADVERT_STEPS,
+  type AdvertStep,
+  type ListingStatus,
+} from '@vehicles-marketplace/validation';
+import {
+  discardDraft,
+  draftTitle,
+  nextStep,
+  saveStepPosition,
+  sellerListings,
+  startDraft,
+  stepLabel,
+  useAdvertWizard,
+  useDraftDetail,
+  useWizardAction,
+  useWizardResource,
+} from '@vehicles-marketplace/advert-wizard';
+import { createId, money } from '@vehicles-marketplace/utils';
+import { apiClient } from '../../_lib/api-client';
+import { useSession } from '../../_lib/auth-client';
+import { VehicleLookupFlow } from '../vehicle-lookup/vehicle-lookup-flow';
+import { AdvertForm, DetailsForm, PriceForm, VehicleForm } from './forms';
+import { PhotosForm } from './photos';
+import { Alert, storage, type StepProps } from './shared';
+
+const stepUrl = (id: string, step: AdvertStep) => `/sell/${encodeURIComponent(id)}/${step}`;
+
+function SellerAccess({ children, verified = true }: { children: ReactNode; verified?: boolean }) {
+  const session = useSession();
+  if (session.isPending) return <p role="status">Loading account…</p>;
+  if (!session.data)
+    return (
+      <div className="space-y-3">
+        <p>Sign in to manage your adverts.</p>
+        <Link href="/login" className={buttonVariants({})}>
+          Log in
+        </Link>
+      </div>
+    );
+  if (verified && !session.data.user.emailVerified)
+    return <p>Verify your email to create or edit an advert.</p>;
+  return <div key={session.data.user.id}>{children}</div>;
+}
+
+export function AdvertWizardPage({ id, segment }: { id: string; segment?: string }) {
+  return (
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-8">
+      <nav aria-label="Selling" className="flex flex-wrap gap-4 text-sm">
+        <Link className="underline" href="/sell">
+          Sell my car
+        </Link>
+        <Link className="underline" href="/my-adverts">
+          My Adverts
+        </Link>
+      </nav>
+      <SellerAccess>
+        {id === 'new' ? (
+          <StartVehicle />
+        ) : (
+          <Wizard key={`${id}:${segment}`} id={id} segment={segment} />
+        )}
+      </SellerAccess>
+    </main>
+  );
+}
+
+function StartVehicle() {
+  const router = useRouter();
+  const attempt = useRef<string | null>(null);
+  const retry = useRef<(() => void) | undefined>(undefined);
+  const action = useWizardAction();
+  function start(lookupId?: string) {
+    retry.current = () => start(lookupId);
+    void action.run(async () => {
+      attempt.current ??= createId('lst');
+      const result = await startDraft(apiClient, attempt.current, lookupId);
+      router.replace(stepUrl(result.listing.id, result.step));
+    });
+  }
+  return (
+    <section className="space-y-4">
+      <h1 className="text-3xl font-semibold">Vehicle</h1>
+      <p className="text-textMuted">
+        Find your car by registration or choose it from the catalogue.
+      </p>
+      {action.busy ? (
+        <p role="status">Creating your draft…</p>
+      ) : (
+        <VehicleLookupFlow
+          apiClient={apiClient}
+          onConfirmed={(result) => start(result.id)}
+          onManualFallback={({ lookupId }) => start(lookupId)}
+        />
+      )}
+      {action.error && (
+        <>
+          <Alert>{action.error}</Alert>
+          <Button variant="secondary" onClick={() => retry.current?.()}>
+            Retry creating draft
+          </Button>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Wizard({ id, segment }: { id: string; segment?: string }) {
+  const router = useRouter();
+  const wizard = useAdvertWizard(apiClient, id, segment, storage);
+  const { step, data, ready, remember } = wizard;
+  const [published, setPublished] = useState(false);
+  useEffect(() => {
+    if (ready && step && segment !== step) router.replace(stepUrl(id, step));
+  }, [id, ready, router, segment, step]);
+  useEffect(() => {
+    if (step && step === segment) void remember(step);
+  }, [remember, segment, step]);
+
+  if (published)
+    return (
+      <section className="space-y-4">
+        <h1 className="text-3xl font-semibold">Your advert is live</h1>
+        <Link className={buttonVariants({})} href={`/listings/${id}`}>
+          View advert
+        </Link>
+      </section>
+    );
+  if (wizard.error)
+    return (
+      <div className="space-y-3">
+        <Alert>{wizard.error}</Alert>
+        <Button variant="secondary" onClick={wizard.reload}>
+          Retry
+        </Button>
+      </div>
+    );
+  if (!data || !ready || !step || segment !== step) return <p role="status">Loading draft…</p>;
+  const available = ADVERT_STEPS.indexOf(data.step);
+  const props: StepProps = {
+    draft: data,
+    async proceed() {
+      if (step === 'publish') return;
+      await wizard.complete(step);
+      const next = nextStep(step);
+      await wizard.remember(next);
+      router.push(stepUrl(id, next));
+    },
+    async exit() {
+      await saveStepPosition(apiClient, id, step);
+      await wizard.remember(step);
+      router.push('/my-adverts');
+    },
+  };
+  const pages = {
+    vehicle: VehicleForm,
+    details: DetailsForm,
+    photos: PhotosForm,
+    advert: AdvertForm,
+    price: PriceForm,
+    review: Review,
+    publish: Publish,
+  };
+  const Current = pages[step];
+  return (
+    <section className="space-y-6">
+      <ol aria-label="Advert progress" className="flex flex-wrap gap-2 border-b border-border pb-4">
+        {ADVERT_STEPS.map((item, index) => (
+          <li key={item} className="text-sm">
+            {index <= available ? (
+              <Link
+                aria-current={item === step ? 'step' : undefined}
+                href={stepUrl(id, item)}
+                className={`block rounded-md px-3 py-2 ${item === step ? 'bg-primary font-semibold text-primaryForeground' : 'underline'}`}
+              >
+                {stepLabel[item]}
+              </Link>
+            ) : (
+              <span className="block px-3 py-2 text-textMuted" aria-disabled="true">
+                {stepLabel[item]}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+      <header>
+        <h1 className="text-3xl font-semibold">{stepLabel[step]}</h1>
+        {data.vehicleName && step !== 'vehicle' && (
+          <p className="mt-1 text-textMuted">{data.vehicleName}</p>
+        )}
+      </header>
+      {step === 'publish' ? (
+        <Publish
+          {...props}
+          publish={async () => {
+            await wizard.publish();
+            setPublished(true);
+          }}
+        />
+      ) : (
+        <Current {...props} />
+      )}
+    </section>
+  );
+}
+
+function Review({ draft, proceed, exit }: StepProps) {
+  const detail = useDraftDetail(apiClient, draft.listing.id);
+  const action = useWizardAction();
+  return (
+    <div className="space-y-5">
+      <p className="text-textMuted">Preview your advert as buyers will see it.</p>
+      {detail.error ? (
+        <>
+          <Alert>{detail.error}</Alert>
+          <Button variant="secondary" onClick={detail.reload}>
+            Retry
+          </Button>
+        </>
+      ) : detail.data ? (
+        <VehicleDetail detail={detail.data} verified={false} preview />
+      ) : (
+        <p role="status">Loading preview…</p>
+      )}
+      <Alert>{action.error}</Alert>
+      <div className="flex gap-3">
+        <Button
+          disabled={!detail.data || Boolean(detail.error)}
+          loading={action.busy}
+          onClick={() => void action.run(proceed)}
+        >
+          Continue to publish
+        </Button>
+        <Button variant="secondary" disabled={action.busy} onClick={() => void action.run(exit)}>
+          Save draft
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Publish({ draft, exit, publish }: StepProps & { publish?: () => Promise<void> }) {
+  const action = useWizardAction();
+  return (
+    <div className="space-y-5">
+      <div className="rounded-xl border border-border p-5">
+        <h2 className="text-xl font-semibold">{draft.listing.title}</h2>
+        <p className="mt-1 text-textMuted">{money(draft.listing.pricePence)} · Free advert</p>
+      </div>
+      <section className="rounded-lg bg-surface p-4">
+        <h2 className="font-semibold">Packages, promotion and checkout</h2>
+        <p className="text-sm text-textMuted">Coming soon. You can publish a free advert today.</p>
+      </section>
+      <Alert>{action.error}</Alert>
+      <div className="flex gap-3">
+        <Button
+          loading={action.busy}
+          disabled={!publish}
+          onClick={() => {
+            if (publish) void action.run(publish);
+          }}
+        >
+          Publish advert
+        </Button>
+        <Button variant="secondary" disabled={action.busy} onClick={() => void action.run(exit)}>
+          Save draft
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+const filters: { status: ListingStatus; label: string }[] = [
+  { status: 'DRAFT', label: 'Drafts' },
+  { status: 'LIVE', label: 'Active' },
+  { status: 'RESERVED', label: 'Reserved' },
+  { status: 'SOLD', label: 'Sold' },
+];
+
+export function MyAdvertsPage() {
+  return (
+    <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold">My Adverts</h1>
+        <Link className={buttonVariants({})} href="/sell/new/vehicle">
+          Sell a car
+        </Link>
+      </div>
+      <SellerAccess verified={false}>
+        <Adverts />
+      </SellerAccess>
+    </main>
+  );
+}
+
+function Adverts() {
+  const session = useSession();
+  const verified = session.data?.user.emailVerified;
+  const [status, setStatus] = useState<ListingStatus>('DRAFT');
+  const [page, setPage] = useState(1);
+  const [target, setTarget] = useState<string>();
+  const action = useWizardAction();
+  const list = useWizardResource(
+    useCallback((signal) => sellerListings(apiClient, status, page, signal), [status, page]),
+  );
+  return (
+    <section className="space-y-5">
+      <nav aria-label="Advert status" className="flex flex-wrap gap-2">
+        {filters.map((filter) => (
+          <Button
+            key={filter.status}
+            variant={filter.status === status ? 'primary' : 'secondary'}
+            aria-pressed={filter.status === status}
+            onClick={() => {
+              setStatus(filter.status);
+              setPage(1);
+            }}
+          >
+            {filter.label}
+          </Button>
+        ))}
+      </nav>
+      {status === 'DRAFT' && (
+        <p className="text-sm text-textMuted">Drafts are archived after 30 days without changes.</p>
+      )}
+      {list.error ? (
+        <>
+          <Alert>{list.error}</Alert>
+          <Button variant="secondary" onClick={list.reload}>
+            Retry
+          </Button>
+        </>
+      ) : !list.data ? (
+        <p role="status">Loading adverts…</p>
+      ) : list.data.items.length === 0 ? (
+        <p>
+          No {filters.find((filter) => filter.status === status)?.label.toLowerCase()} adverts to
+          show.
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {list.data.items.map((listing) => (
+            <li
+              key={listing.id}
+              className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4"
+            >
+              <div>
+                <h2 className="font-semibold">{draftTitle(listing)}</h2>
+                <p className="text-sm text-textMuted">
+                  {listing.pricePence > 0 ? money(listing.pricePence) : 'Price pending'}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                {status === 'DRAFT' ? (
+                  verified && (
+                    <>
+                      <Link href={`/sell/${listing.id}`} className={buttonVariants({})}>
+                        Resume draft
+                      </Link>
+                      <Button variant="secondary" onClick={() => setTarget(listing.id)}>
+                        Discard
+                      </Button>
+                    </>
+                  )
+                ) : (
+                  <Link className="underline" href={`/listings/${listing.id}`}>
+                    View advert
+                  </Link>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.data && (page > 1 || page < list.data.totalPages) && (
+        <div className="flex gap-2">
+          <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>
+            Previous
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={page >= list.data.totalPages}
+            onClick={() => setPage(page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      )}
+      <ConfirmDialog
+        open={Boolean(target)}
+        onOpenChange={(open) => {
+          if (!open) setTarget(undefined);
+        }}
+        title="Discard this draft?"
+        description={action.error || 'This permanently removes the draft and its photos.'}
+        confirmLabel="Discard draft"
+        loading={action.busy}
+        onConfirm={() => {
+          if (!target) return;
+          void action.run(async () => {
+            await discardDraft(apiClient, storage, target);
+            setTarget(undefined);
+            if (page > 1 && list.data?.items.length === 1) setPage(page - 1);
+            else list.reload();
+          });
+        }}
+      />
+    </section>
+  );
+}

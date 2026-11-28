@@ -44,6 +44,11 @@ model Listing {
   soldAt      DateTime? @map("sold_at")
   archivedAt  DateTime? @map("archived_at")
 
+  wizardStep         String?   @map("wizard_step")
+  wizardMileageSet   Boolean   @default(false) @map("wizard_mileage_set")
+  wizardCreated      Boolean   @default(false) @map("wizard_created")
+  draftActivityAt    DateTime? @map("draft_activity_at")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -57,6 +62,7 @@ model Listing {
 
   @@index([sellerId])
   @@index([status])
+  @@index([status, draftActivityAt])
   @@index([pricePence])
   @@map("listings")
 }
@@ -64,10 +70,17 @@ model Listing {
 model ListingPriceHistory {
   id         String   @id
   listingId  String   @map("listing_id")
-  listing    Listing  @relation(fields: [listingId], references: [id])
+  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
   pricePence Int      @map("price_pence")
   changedAt  DateTime @default(now()) @map("changed_at")
 
   @@index([listingId])
   @@map("listing_price_history")
+}
+
+model DiscardedDraftMedia {
+  listingId String   @id @map("listing_id")
+  paths     String[]
+
+  @@map("discarded_draft_media")
 }

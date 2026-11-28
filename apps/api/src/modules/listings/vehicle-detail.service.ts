@@ -56,7 +56,7 @@ export class VehicleDetailService {
     // Check live authorization BEFORE cache access: a paused listing must disappear immediately.
     const visible = await this.requireVisible(user, id);
     const key = `DETAIL:${id}:${visible.updatedAt.getTime()}`;
-    const cached = await this.redis.get(key);
+    const cached = visible.status === 'DRAFT' ? null : await this.redis.get(key);
     if (cached) return VehicleDetailResponseSchema.parse(JSON.parse(cached));
     const listing = await this.listings.getById(user, id);
     // Cache and return the same privacy-safe representation for every viewer, including owners.
@@ -132,7 +132,7 @@ export class VehicleDetailService {
       },
       dimensions: { note: 'Dimensions are not available in the current catalogue.' },
     });
-    await this.redis.set(key, JSON.stringify(result), 'EX', 60);
+    if (visible.status !== 'DRAFT') await this.redis.set(key, JSON.stringify(result), 'EX', 60);
     return result;
   }
 

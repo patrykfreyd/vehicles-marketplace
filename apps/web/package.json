@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "5.9.1",
+    "@vehicles-marketplace/advert-wizard": "workspace:*",
     "@vehicles-marketplace/api-client": "workspace:*",
     "@vehicles-marketplace/catalogue-types": "workspace:*",
     "@vehicles-marketplace/config": "workspace:*",

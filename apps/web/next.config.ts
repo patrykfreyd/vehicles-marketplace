@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   // Every workspace package web imports, directly or transitively, needs to
   // be listed here.
   transpilePackages: [
+    '@vehicles-marketplace/advert-wizard',
     '@vehicles-marketplace/validation',
     '@vehicles-marketplace/types',
     '@vehicles-marketplace/design-tokens',

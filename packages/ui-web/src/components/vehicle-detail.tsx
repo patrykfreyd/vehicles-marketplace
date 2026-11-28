@@ -13,16 +13,21 @@ export function VehicleDetail({
   verified,
   onAsk,
   compareAction,
+  preview = false,
 }: {
   detail: VehicleDetailResponse;
   verified: boolean;
-  onAsk: (question: string) => Promise<string>;
+  onAsk?: (question: string) => Promise<string>;
   compareAction?: ReactNode;
+  preview?: boolean;
 }) {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
-  const sections = detailSections(d);
+  const sections = detailSections(
+    preview ? { ...d, listing: { ...d.listing, status: 'LIVE' } } : d,
+  );
+  const canAsk = verified && !!onAsk && !preview;
   const assessment = d.priceAssessment;
   return (
     <div className="space-y-6">
@@ -30,7 +35,8 @@ export function VehicleDetail({
         <PhotoViewer key={d.listing.id} media={d.media} />
         <aside className="space-y-4 rounded-xl border p-6">
           <p className="text-sm text-textMuted">
-            {d.listing.status} · {d.listing.locationPostcodeArea ?? 'Location not supplied'}
+            {preview ? 'LIVE' : d.listing.status} ·{' '}
+            {d.listing.locationPostcodeArea ?? 'Location not supplied'}
           </p>
           <h1 className="text-3xl font-semibold">
             {d.listing.title ?? `${d.make?.name ?? ''} ${d.derivative?.name ?? 'Vehicle'}`}
@@ -92,12 +98,13 @@ export function VehicleDetail({
         <p>
           Answers use this listing’s recorded facts. General engine advice is labelled separately.
         </p>
-        {!verified && <p>Sign in with a verified email to ask a question.</p>}
+        {preview && <p>Buyers can ask questions once the advert is live.</p>}
+        {!preview && !verified && <p>Sign in with a verified email to ask a question.</p>}
         <form
           className="flex flex-wrap gap-3"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!verified || busy || !question.trim()) return;
+            if (!canAsk || !onAsk || busy || !question.trim()) return;
             setBusy(true);
             setAnswer('');
             try {
@@ -120,10 +127,10 @@ export function VehicleDetail({
             maxLength={1000}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            disabled={!verified || busy}
+            disabled={!canAsk || busy}
             placeholder="Does it have full service history?"
           />
-          <Button type="submit" loading={busy} disabled={!verified || !question.trim()}>
+          <Button type="submit" loading={busy} disabled={!canAsk || !question.trim()}>
             Ask AI
           </Button>
         </form>

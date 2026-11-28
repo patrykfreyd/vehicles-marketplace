@@ -20,7 +20,7 @@ import {
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import heicConvert from 'heic-convert';
-import { db, type Media as MediaRow } from '@vehicles-marketplace/db';
+import { db, type Media as MediaRow, type Prisma } from '@vehicles-marketplace/db';
 import { createId } from '@vehicles-marketplace/utils';
 import {
   MediaCategorySchema,
@@ -66,6 +66,7 @@ export class MediaService {
   ): Promise<Media> {
     await this.listingsService.requireOwnedListingForMutation(listingId, currentUser);
 
+    if (!file) throw new BadRequestException('Choose a photo to upload.');
     if (!ACCEPTED_UPLOAD_MIME_TYPES.includes(file.mimetype)) {
       throw new UnsupportedMediaTypeException(`Unsupported file type: ${file.mimetype}`);
     }
@@ -88,9 +89,24 @@ export class MediaService {
     const originalPath = `listings/${listingId}/original/${mediaId}${extension}`;
     await this.storage.upload(buffer, originalPath);
 
-    const media = await db.media.create({
-      data: { id: mediaId, listingId, originalPath, position: existingCount },
-    });
+    let media: MediaRow;
+    try {
+      media = await db.$transaction(async (tx) => {
+        await this.touchListing(tx, listingId);
+        const count = await tx.media.count({ where: { listingId } });
+        if (count >= MAX_PHOTOS_PER_LISTING)
+          throw new ConflictException(
+            `A listing cannot have more than ${MAX_PHOTOS_PER_LISTING} photos.`,
+          );
+        const last = await tx.media.aggregate({ where: { listingId }, _max: { position: true } });
+        return tx.media.create({
+          data: { id: mediaId, listingId, originalPath, position: (last._max.position ?? -1) + 1 },
+        });
+      });
+    } catch (error) {
+      await this.storage.delete(originalPath);
+      throw error;
+    }
 
     await this.imageProcessingQueue.add('process', { mediaId }, IMAGE_PROCESSING_JOB_OPTIONS);
 
@@ -109,11 +125,14 @@ export class MediaService {
     mediaId: string,
     category: MediaCategory,
   ): Promise<Media> {
-    await this.requireOwnedMedia(mediaId, currentUser);
+    const media = await this.requireOwnedMedia(mediaId, currentUser);
 
-    const updated = await db.media.update({
-      where: { id: mediaId },
-      data: { category, categorySource: 'SELLER_DECLARED', categoryConfidence: null },
+    const updated = await db.$transaction(async (tx) => {
+      await this.touchListing(tx, media.listingId);
+      return tx.media.update({
+        where: { id: mediaId },
+        data: { category, categorySource: 'SELLER_DECLARED', categoryConfidence: null },
+      });
     });
     return this.toMedia(updated);
   }
@@ -125,34 +144,40 @@ export class MediaService {
   ): Promise<Media[]> {
     await this.listingsService.requireOwnedListingForMutation(listingId, currentUser);
 
-    const existing = await db.media.findMany({ where: { listingId }, select: { id: true } });
-    const existingIds = new Set(existing.map((row) => row.id));
-    const isExactReorder =
-      mediaIds.length === existing.length &&
-      new Set(mediaIds).size === mediaIds.length &&
-      mediaIds.every((id) => existingIds.has(id));
-    if (!isExactReorder) {
-      throw new BadRequestException(
-        "mediaIds must list every one of this listing's photos exactly once.",
-      );
-    }
+    await db.$transaction(async (tx) => {
+      await this.touchListing(tx, listingId);
+      const existing = await tx.media.findMany({ where: { listingId }, select: { id: true } });
+      const existingIds = new Set(existing.map((row) => row.id));
+      const isExactReorder =
+        mediaIds.length === existing.length &&
+        new Set(mediaIds).size === mediaIds.length &&
+        mediaIds.every((id) => existingIds.has(id));
+      if (!isExactReorder) {
+        throw new BadRequestException(
+          "mediaIds must list every one of this listing's photos exactly once.",
+        );
+      }
 
-    await db.$transaction(
-      mediaIds.map((id, position) => db.media.update({ where: { id }, data: { position } })),
-    );
+      await Promise.all(
+        mediaIds.map((id, position) => tx.media.update({ where: { id }, data: { position } })),
+      );
+    });
 
     return this.list(currentUser, listingId);
   }
 
   async remove(currentUser: CurrentUserType, mediaId: string): Promise<void> {
-    const media = await this.requireOwnedMedia(mediaId, currentUser);
+    const existing = await this.requireOwnedMedia(mediaId, currentUser);
+    const media = await db.$transaction(async (tx) => {
+      await this.touchListing(tx, existing.listingId);
+      return tx.media.delete({ where: { id: mediaId } });
+    });
 
     await Promise.all(
       [media.originalPath, media.largePath, media.mediumPath, media.thumbnailPath]
         .filter((path): path is string => !!path)
         .map((path) => this.storage.delete(path)),
     );
-    await db.media.delete({ where: { id: mediaId } });
   }
 
   /** §7 — re-enqueues a `FAILED` job; any other status is a no-op conflict (nothing to retry). */
@@ -162,13 +187,23 @@ export class MediaService {
       throw new ConflictException('Only a failed photo can be retried.');
     }
 
-    const updated = await db.media.update({
-      where: { id: mediaId },
-      data: { status: 'PENDING', errorMessage: null },
+    const updated = await db.$transaction(async (tx) => {
+      await this.touchListing(tx, media.listingId);
+      return tx.media.update({
+        where: { id: mediaId },
+        data: { status: 'PENDING', errorMessage: null },
+      });
     });
     await this.imageProcessingQueue.add('process', { mediaId }, IMAGE_PROCESSING_JOB_OPTIONS);
 
     return this.toMedia(updated);
+  }
+
+  private async touchListing(tx: Prisma.TransactionClient, id: string) {
+    const now = new Date();
+    const result = await tx.listing.updateMany({ where: { id }, data: { updatedAt: now } });
+    if (!result.count) throw new NotFoundException('Listing not found');
+    await tx.listing.updateMany({ where: { id, status: 'DRAFT' }, data: { draftActivityAt: now } });
   }
 
   /** §7 — every `MediaCategory` is present in `counts`, even at zero, so a consumer never guards a missing key. */

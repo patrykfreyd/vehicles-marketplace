@@ -6,7 +6,7 @@
  * the host OS actually uses.
  */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import type { StorageService } from './storage-service';
 
 export interface LocalStorageServiceOptions {
@@ -14,6 +14,11 @@ export interface LocalStorageServiceOptions {
   uploadRoot: string;
   /** Public base URL the Local layout is served from (see `.env.example`'s `PUBLIC_UPLOAD_URL`) — no trailing slash. */
   publicUploadUrl: string;
+}
+
+/** Relative upload paths in the workspace env file are shared by API and worker. */
+export function resolveLocalUploadRoot(uploadRoot: string): string {
+  return resolve(__dirname, '../../..', uploadRoot);
 }
 
 export class LocalStorageService implements StorageService {
