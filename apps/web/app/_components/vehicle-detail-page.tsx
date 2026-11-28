@@ -1,0 +1,147 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { VehicleDetail, Button } from '@vehicles-marketplace/ui-web';
+import {
+  VehicleDetailResponseSchema,
+  SearchResponseSchema,
+  AskVehicleAiResponseSchema,
+  type VehicleDetailResponse,
+  type SearchResult,
+} from '@vehicles-marketplace/validation';
+import { money } from '@vehicles-marketplace/utils';
+import { apiClient } from '../_lib/api-client';
+import { useSession } from '../_lib/auth-client';
+
+export function VehicleDetailPage({ id }: { id: string }) {
+  const { data: session, isPending } = useSession();
+  if (isPending) return <p role="status">Loading account…</p>;
+  if (!session)
+    return (
+      <main className="p-8">
+        <p>Sign in to view this vehicle.</p>
+        <Link href="/login">Log in</Link>
+      </main>
+    );
+  return (
+    <Detail
+      key={`${id}:${session.user.id}`}
+      id={id}
+      verified={Boolean(session.user.emailVerified)}
+    />
+  );
+}
+function Detail({ id, verified }: { id: string; verified: boolean }) {
+  const [detail, setDetail] = useState<VehicleDetailResponse>();
+  const [similar, setSimilar] = useState<SearchResult[]>([]);
+  const [similarError, setSimilarError] = useState('');
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const result = await apiClient.GET('/api/v1/listings/{id}/detail', {
+          params: { path: { id } },
+          signal: controller.signal,
+        });
+        if (!result.response.ok)
+          throw new Error(
+            result.response.status === 404
+              ? 'This listing is no longer available.'
+              : 'Unable to load this vehicle. Please try again.',
+          );
+        if (!controller.signal.aborted) setDetail(VehicleDetailResponseSchema.parse(result.data));
+      } catch (e) {
+        if (!controller.signal.aborted)
+          setError(e instanceof Error ? e.message : 'Unable to load vehicle.');
+      }
+    })();
+    void (async () => {
+      try {
+        const result = await apiClient.GET('/api/v1/listings/{id}/similar', {
+          params: { path: { id } },
+          signal: controller.signal,
+        });
+        if (!result.response.ok) throw new Error();
+        if (!controller.signal.aborted) setSimilar(SearchResponseSchema.parse(result.data).items);
+      } catch {
+        if (!controller.signal.aborted) setSimilarError('Similar cars are currently unavailable.');
+      }
+    })();
+    return () => controller.abort();
+  }, [id, attempt]);
+  return (
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8">
+      <Link href="/search" className="underline">
+        Back to search
+      </Link>
+      {error ? (
+        <div role="alert">
+          <p>{error}</p>
+          <Button
+            onClick={() => {
+              setError('');
+              setSimilarError('');
+              setAttempt((a) => a + 1);
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+      ) : !detail ? (
+        <p role="status">Loading vehicle…</p>
+      ) : (
+        <>
+          <VehicleDetail
+            detail={detail}
+            verified={verified}
+            onAsk={async (question) => {
+              const result = await apiClient.POST('/api/v1/listings/{id}/ask-ai', {
+                params: { path: { id } },
+                body: { question },
+                signal: AbortSignal.timeout(60000),
+              });
+              if (!result.response.ok)
+                throw new Error(
+                  result.response.status === 429
+                    ? 'You have reached 30 questions about this listing per hour.'
+                    : result.response.status === 403
+                      ? 'Verify your email to ask AI.'
+                      : 'AI is currently unavailable. Please try again.',
+                );
+              return AskVehicleAiResponseSchema.parse(result.data).answer;
+            }}
+          />
+          <section>
+            <h2 className="mb-4 text-2xl font-semibold">Similar cars</h2>
+            {similarError || (!similar.length && 'No similar live listings found.')}
+            <div className="grid gap-4 sm:grid-cols-3">
+              {similar.map((car) => (
+                <Link
+                  key={car.listingId}
+                  href={`/listings/${car.listingId}`}
+                  className="space-y-2 rounded-xl border p-4"
+                >
+                  {car.thumbnailUrl && (
+                    <img
+                      src={car.thumbnailUrl}
+                      alt={car.derivativeName}
+                      className="aspect-[4/3] w-full rounded-lg object-cover"
+                    />
+                  )}
+                  <h3 className="font-semibold">
+                    {car.makeName} {car.derivativeName}
+                  </h3>
+                  <p>
+                    {money(car.pricePence)} · {car.mileageMiles.toLocaleString('en-GB')} miles
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+    </main>
+  );
+}

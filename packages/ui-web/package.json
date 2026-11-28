@@ -34,7 +34,8 @@
     "react-hook-form": "7.88.0",
     "sonner": "2.0.8",
     "tailwind-merge": "3.7.0",
-    "zod": "4.6.2"
+    "zod": "4.6.2",
+    "@vehicles-marketplace/utils": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0",

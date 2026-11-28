@@ -8,9 +8,11 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { db, type Vehicle as VehicleRow } from '@vehicles-marketplace/db';
 import { createId } from '@vehicles-marketplace/utils';
+import { DetailJobsService } from '../listings/detail-jobs.service';
 import type {
   AddVehicleEquipmentRequest,
   CreateVehicleModificationRequest,
@@ -24,6 +26,12 @@ import type {
 
 @Injectable()
 export class VehiclesService {
+  constructor(@Optional() private readonly detailJobs?: DetailJobsService) {}
+  private async refreshDetail(vehicleId: string) {
+    if (!this.detailJobs) return;
+    const listing = await db.listing.findUnique({ where: { vehicleId }, select: { id: true } });
+    if (listing) await this.detailJobs.refresh(listing.id);
+  }
   /** §10's first acceptance criterion — a confirmed `VehicleLookup` (owned by the caller, §5's own convention borrowed from Plan 10) whose selected derivative is `APPROVED`. */
   async create(currentUser: CurrentUserType, input: CreateVehicleRequest): Promise<Vehicle> {
     const lookup = await this.requireOwnedLookup(input.vehicleLookupId, currentUser.id);
@@ -107,6 +115,7 @@ export class VehiclesService {
       },
     });
 
+    await this.refreshDetail(vehicleId);
     return this.toVehicleWithLinks(updated);
   }
 
@@ -135,6 +144,7 @@ export class VehiclesService {
       },
     });
 
+    await this.refreshDetail(vehicleId);
     return {
       id: row.id,
       vehicleId: row.vehicleId,
@@ -155,6 +165,7 @@ export class VehiclesService {
       throw new NotFoundException('Vehicle equipment not found');
     }
     await db.vehicleEquipment.delete({ where: { id: equipmentRowId } });
+    await this.refreshDetail(vehicleId);
   }
 
   async addModification(
@@ -175,6 +186,7 @@ export class VehiclesService {
       },
     });
 
+    await this.refreshDetail(vehicleId);
     return {
       id: row.id,
       vehicleId: row.vehicleId,
@@ -197,6 +209,7 @@ export class VehiclesService {
       throw new NotFoundException('Vehicle modification not found');
     }
     await db.vehicleModification.delete({ where: { id: modificationId } });
+    await this.refreshDetail(vehicleId);
   }
 
   /** Every mutating endpoint's ownership check (§3: `vehicle.ownerId === currentUser.id || currentUser.isAdmin`, written explicitly per Plan 07 §5's rule). The caller already supplied `vehicleId`, so a missing/foreign vehicle is 404/403 respectively — never mistaken for "hide existence", which is Plan 10's `requireOwnedLookup` pattern below, reused only for the lookup a `Vehicle` is created from. */

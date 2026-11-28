@@ -1,4 +1,9 @@
 import { Module } from '@nestjs/common';
+import { SearchModule } from '../search/search.module';
+import { DetailJobsModule } from './detail-jobs.module';
+import { VehicleDetailService } from './vehicle-detail.service';
+import { VehicleDetailController } from './vehicle-detail.controller';
+import { VehicleAiThrottleGuard } from './vehicle-ai-throttle.guard';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '@vehicles-marketplace/config';
 import { VehiclesModule } from '../vehicles/vehicles.module';
@@ -8,10 +13,12 @@ import { ListingsController } from './listings.controller';
 import { ListingsService } from './listings.service';
 
 @Module({
-  imports: [VehiclesModule],
-  controllers: [ListingsController],
+  imports: [VehiclesModule, SearchModule, DetailJobsModule],
+  controllers: [ListingsController, VehicleDetailController],
   providers: [
     ListingsService,
+    VehicleDetailService,
+    VehicleAiThrottleGuard,
     // postcodes.io needs no API key (plans/13-search-filtering.md §3/§10.1)
     // — unlike `DVLA_CLIENT`, there's no fake-vs-real selection to make
     // here; every environment wires the real HTTP client. Tests that need

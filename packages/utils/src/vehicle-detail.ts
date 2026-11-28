@@ -1,0 +1,155 @@
+import type { Media, VehicleDetailResponse } from '@vehicles-marketplace/validation';
+
+export type PhotoGroup = 'EXTERIOR' | 'INTERIOR' | 'OTHER';
+export function galleryPhotos(media: Media[], group: PhotoGroup) {
+  return media
+    .filter(
+      (m) =>
+        m.status === 'DONE' &&
+        (group === 'OTHER'
+          ? !['EXTERIOR', 'INTERIOR'].includes(m.category ?? '')
+          : m.category === group),
+    )
+    .sort((a, b) => a.position - b.position);
+}
+export function photoIndex(position: number, count: number) {
+  return Math.min(Math.max(0, position), Math.max(0, count - 1));
+}
+export function photoUrl(photo: Media, size: 'large' | 'medium') {
+  return (
+    (size === 'large' ? photo.largeUrl : photo.mediumUrl) ??
+    photo.mediumUrl ??
+    photo.largeUrl ??
+    photo.originalUrl
+  );
+}
+export const money = (pence: number) =>
+  new Intl.NumberFormat('en-GB', {
+    style: 'currency',
+    currency: 'GBP',
+    maximumFractionDigits: 0,
+  }).format(pence / 100);
+const display = (value: unknown) =>
+  value === null || value === undefined
+    ? 'Not recorded'
+    : Array.isArray(value)
+      ? value.join(', ') || 'Not recorded'
+      : typeof value === 'boolean'
+        ? value
+          ? 'Yes'
+          : 'No'
+        : String(value).replaceAll('_', ' ');
+export function detailSections(d: VehicleDetailResponse): Record<string, Array<[string, string]>> {
+  const v = d.vehicle,
+    s = d.derivative;
+  const rows = (values: Record<string, unknown>): Array<[string, string]> =>
+    Object.entries(values).map(([k, value]) => [k, display(value)]);
+  return {
+    Overview: rows({
+      Description: d.listing.description,
+      'AI vehicle summary':
+        d.aiSummary?.summary ?? 'Summary is being prepared or is currently unavailable.',
+      Mileage: `${v.mileageMiles.toLocaleString('en-GB')} miles`,
+      Location: d.listing.locationPostcodeArea,
+      Status: d.listing.status,
+    }),
+    Specification: rows({
+      Make: d.make?.name,
+      Model: d.model?.name,
+      Generation: d.generation?.code,
+      Derivative: s?.name,
+      'Body style': s?.bodyStyle,
+      Fuel: s?.fuel,
+      Transmission: s?.transmissions,
+      Drivetrain: s?.drivetrain,
+      Doors: s?.doors,
+      Seats: s?.seats,
+      'Engine capacity (cc)': s?.engineCapacityCc,
+      Cylinders: s?.cylinders,
+      Configuration: s?.configuration,
+      Aspiration: s?.aspiration,
+      'Engine family': s?.engineFamily,
+      Colour: v.colourFamily,
+      Interior: v.interiorDescription,
+      Upholstery: v.upholstery,
+    }),
+    Equipment: [
+      ...d.equipment.map((e) => [e.name, display(e.source)] as [string, string]),
+      ...d.modifications.map(
+        (m) =>
+          [
+            `Modification: ${display(m.category)}`,
+            [m.brand, m.product, m.description].filter(Boolean).join(' ') || 'Declared',
+          ] as [string, string],
+      ),
+      ...(!d.equipment.length && !d.modifications.length
+        ? [
+            [
+              'Equipment',
+              'No equipment or modifications recorded; absence is not established.',
+            ] as [string, string],
+          ]
+        : []),
+    ],
+    Performance: rows({
+      'Power (bhp)': s?.powerBhp,
+      'Torque (Nm)': s?.torqueNm,
+      '0–62 mph (seconds)': s?.zeroToSixtyTwoSeconds,
+      'Top speed (mph)': s?.topSpeedMph,
+    }),
+    'Running Costs': rows({
+      'DVLA tax status': d.runningCosts.taxStatus,
+      Availability: d.runningCosts.note,
+    }),
+    Dimensions: rows({ Availability: d.dimensions.note }),
+    History: rows({
+      'First registered': v.firstRegisteredAt?.slice(0, 10),
+      Owners: v.ownersCount,
+      'Seller-declared service history': v.serviceHistoryType,
+      'Main dealer history': v.mainDealerHistory,
+      'Service records available': v.serviceRecordsAvailable,
+      'UK supplied': v.ukSupplied,
+      Imported: v.imported,
+      'Import country': v.importCountry,
+      'Accident declared': v.accidentDeclared,
+      'Write-off category': v.writeOffCategory,
+      'Mileage check': d.mileageConsistency,
+      'History checks':
+        'Seller declarations are unverified. Finance, stolen and VIN checks have not been performed.',
+    }),
+    MOT: [
+      ...rows({
+        'DVLA MOT status': v.dvlaMotStatus,
+        'DVLA MOT expiry': v.dvlaMotExpiryDate?.slice(0, 10),
+        'History last fetched': d.motFetchedAt?.slice(0, 10),
+        'Mileage check': d.mileageConsistency,
+      }),
+      ...d.motHistory.map(
+        (t) =>
+          [
+            t.testDate.slice(0, 10),
+            `${t.result} · ${t.odometerValue ?? 'Unknown'} ${t.odometerUnit ?? ''}\n${[...t.advisories.map((a) => `Advisory: ${a}`), ...t.defects].join('\n')}`,
+          ] as [string, string],
+      ),
+      ...(!d.motHistory.length
+        ? [
+            [
+              'MOT records',
+              d.motFetchedAt
+                ? 'No tests returned by DVSA.'
+                : 'History is being fetched or is currently unavailable.',
+            ] as [string, string],
+          ]
+        : []),
+    ],
+    'Price History': d.priceHistory.map((p, i) => [
+      p.changedAt.slice(0, 10),
+      `${money(p.pricePence)}${i ? ` (${p.pricePence >= d.priceHistory[i - 1]!.pricePence ? '+' : '−'}${money(Math.abs(p.pricePence - d.priceHistory[i - 1]!.pricePence))})` : ' · Listed'}`,
+    ]),
+    Seller: rows({
+      Name: d.sellerSummary.displayName,
+      Type: d.sellerSummary.type,
+      'Member since': d.sellerSummary.memberSince.slice(0, 10),
+    }),
+  };
+}

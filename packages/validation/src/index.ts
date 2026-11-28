@@ -9,6 +9,7 @@
  * plans introduce them, following the same conventions.
  */
 import { z } from 'zod';
+export * from './vehicle-detail';
 
 export * from './auth/current-user';
 export * from './ai-search';

@@ -21,3 +21,5 @@ export * from './components/confirm-dialog';
 export * from './components/spinner';
 export * from './components/skeleton';
 export * from './components/empty-state';
+export * from './components/photo-viewer';
+export * from './components/vehicle-detail';

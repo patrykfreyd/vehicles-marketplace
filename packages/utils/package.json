@@ -13,7 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "ulid": "3.0.2"
+    "ulid": "3.0.2",
+    "@vehicles-marketplace/validation": "workspace:*"
   },
   "devDependencies": {
     "@vehicles-marketplace/eslint-config": "workspace:*",

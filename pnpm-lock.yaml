@@ -260,6 +260,9 @@ importers:
       '@vehicles-marketplace/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@vehicles-marketplace/vehicle-intelligence':
+        specifier: workspace:*
+        version: link:../../packages/vehicle-intelligence
       better-auth:
         specifier: 1.7.4
         version: 1.7.4(@prisma/client@6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3))(next@16.3.5(@types/node@22.20.2)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(pg@8.23.0)(prisma@6.19.3(typescript@5.9.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@5.0.0(@types/node@22.20.2)(jsdom@20.0.3(supports-color@8.1.1))(vite@8.3.0(@types/node@22.20.2)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.0)))
@@ -651,6 +654,9 @@ importers:
       '@vehicles-marketplace/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@vehicles-marketplace/vehicle-intelligence':
+        specifier: workspace:*
+        version: link:../../packages/vehicle-intelligence
       bullmq:
         specifier: 6.3.4
         version: 6.3.4(ioredis@6.0.0(supports-color@8.1.1))(pg@8.23.0)
@@ -943,6 +949,9 @@ importers:
       '@vehicles-marketplace/design-tokens':
         specifier: workspace:*
         version: link:../design-tokens
+      '@vehicles-marketplace/utils':
+        specifier: workspace:*
+        version: link:../utils
       '@vehicles-marketplace/validation':
         specifier: workspace:*
         version: link:../validation
@@ -966,6 +975,9 @@ importers:
         specifier: 30.0.0
         version: 30.0.0
       '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-test-renderer':
         specifier: 19.3.0
         version: 19.3.0
       '@vehicles-marketplace/eslint-config':
@@ -998,6 +1010,9 @@ importers:
       react-native-svg:
         specifier: 15.15.4
         version: 15.15.4(react-native@0.87.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.87.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+      react-test-renderer:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -1031,6 +1046,9 @@ importers:
       '@vehicles-marketplace/design-tokens':
         specifier: workspace:*
         version: link:../design-tokens
+      '@vehicles-marketplace/utils':
+        specifier: workspace:*
+        version: link:../utils
       '@vehicles-marketplace/validation':
         specifier: workspace:*
         version: link:../validation
@@ -1122,6 +1140,9 @@ importers:
 
   packages/utils:
     dependencies:
+      '@vehicles-marketplace/validation':
+        specifier: workspace:*
+        version: link:../validation
       ulid:
         specifier: 3.0.2
         version: 3.0.2
@@ -1166,6 +1187,43 @@ importers:
       vitest:
         specifier: 5.0.0
         version: 5.0.0(@types/node@22.20.2)(jsdom@20.0.3(supports-color@8.1.1))(vite@8.3.0(@types/node@22.20.2)(jiti@2.6.1)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.0))
+
+  packages/vehicle-intelligence:
+    dependencies:
+      '@vehicles-marketplace/config':
+        specifier: workspace:*
+        version: link:../config
+      '@vehicles-marketplace/db':
+        specifier: workspace:*
+        version: link:../db
+      '@vehicles-marketplace/validation':
+        specifier: workspace:*
+        version: link:../validation
+      openai:
+        specifier: 7.15.0
+        version: 7.15.0(@aws-sdk/credential-provider-node@3.972.83)(@smithy/signature-v4@5.7.3)(undici@8.10.2)(ws@8.21.3)(zod@4.6.2)
+      zod:
+        specifier: 4.6.2
+        version: 4.6.2
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.2
+        version: 22.20.2
+      '@vehicles-marketplace/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@vehicles-marketplace/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5(jiti@2.7.0)(supports-color@10.2.2)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.0
+        version: 5.0.0(@types/node@22.20.2)(jsdom@30.0.1(@noble/hashes@2.4.0))(vite@8.3.0(@types/node@22.20.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.0))
 
 packages:
 
@@ -8454,6 +8512,11 @@ packages:
     resolution: {integrity: sha512-TMR1LnSFiWZMJkCgNf5ATSvAheTT2NvKIwiVwdBPHxjBI7n/JbWd4gaZ16DVd9foAXdvDz+sB5yxZTwMjPRxpw==}
     peerDependencies:
       react: ^19.2.3
+
+  react-test-renderer@19.3.0:
+    resolution: {integrity: sha512-AUxgv+hRbqjRgx4xVwiWL6cvDDKPAva1VWLXQIMoevqQn9us//C5TX9LEnBGH47D0zvJpjwjxb1umzgOMvE8Wg==}
+    peerDependencies:
+      react: ^19.3.0
 
   react@19.3.0:
     resolution: {integrity: sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog==}
@@ -19116,6 +19179,12 @@ snapshots:
       react: 19.3.0
       react-is: 19.3.0
       scheduler: 0.27.0
+
+  react-test-renderer@19.3.0(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+      react-is: 19.3.0
+      scheduler: 0.28.0
 
   react@19.3.0: {}
 

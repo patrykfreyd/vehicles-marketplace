@@ -254,7 +254,40 @@ plan — they're reserved directories that Plan 36 (backups) and Plan 09
 | Test        | OVH VPS-2 (smaller tier acceptable)                                                          | Doesn't need to match Production's headroom                                                                                                                                                                                  |
 | Production  | OVH VPS-2 to start, per the low-cost stack doc's 4 vCPU / 8 GB RAM / 100–200 GB SSD guidance | Web, API, Postgres, Redis, and the worker all share this one box (§2 of the plan) — resize/upgrade the VPS tier if it's undersized once real traffic shows up, rather than pre-provisioning for scale that doesn't exist yet |
 
-## 6. Never do this
+## 6. Vehicle detail integrations (Plan 15)
+
+During initial deployment, register for the [DVSA MOT History API](https://documentation.history.mot.api.gov.uk/mot-history-api/register/).
+This registration is separate from DVLA VES. Set `DVSA_API_KEY`,
+`DVSA_CLIENT_ID`, `DVSA_CLIENT_SECRET`, `DVSA_TOKEN_URL` and `DVSA_SCOPE`
+from the issued credentials in the API/worker environment. The client uses
+[OAuth client credentials and both required request headers](https://documentation.history.mot.api.gov.uk/mot-history-api/authentication/),
+caches access tokens until shortly before expiry, and bounds HTTP requests to 10 seconds.
+The base URL defaults to `https://history.mot.api.gov.uk`.
+
+Set `OPENAI_API_KEY` and optionally `OPENAI_DETAIL_MODEL` (default
+`gpt-4o-mini`). No credentials are committed. Without credentials, Local/Test
+uses deterministic AI facts and fixture MOT data. Production leaves summaries
+and MOT unavailable and returns a friendly 503 for generative AI questions;
+it never fabricates production MOT records. Service-history answers are
+deterministic and remain available from the listing's recorded field.
+
+Run `pnpm db:migrate:deploy` before starting the updated API and worker.
+The `vehicle-detail` BullMQ queue generates summaries on publication and
+meaningful edits. Its 15-minute reconciliation job recovers missed enqueue
+attempts and detects catalogue/AI-equipment changes. MOT jobs refresh at most
+once per 24 hours, preserving previous history on provider failures. Keep the
+worker running and monitor failed jobs. New summaries become visible within
+the detail cache's 60-second TTL. Changes to listing visibility are checked
+before cache access. Only registered users with verified email may call Ask AI,
+with an atomic rolling limit of 30 questions per user per listing per hour.
+
+Smoke-test a published listing after configuring the providers: confirm MOT
+test dates/readings, a saved AI summary, a general engine question, and a
+service-history answer matching the seller's recorded field. Live credential
+validation is the remaining deployment check; fixture and HTTP-contract tests
+do not authenticate against the live providers.
+
+## 7. Never do this
 
 - Never point Local or Test's `DATABASE_URL`, `REDIS_URL`, or `UPLOAD_ROOT`
   at Production's.

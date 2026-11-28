@@ -3,10 +3,9 @@ import { BullModule } from '@nestjs/bullmq';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import Redis from 'ioredis';
 import { LoggerModule } from 'nestjs-pino';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
-import { loadEnv, type Env } from '@vehicles-marketplace/config';
+import { loadEnv, redisConnectionOptions, type Env } from '@vehicles-marketplace/config';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter';
 import { DbModule } from './common/db/db.module';
 import { buildPinoHttpParams } from './common/logging/pino-options';
@@ -57,9 +56,7 @@ import { VehiclesModule } from './modules/vehicles/vehicles.module';
     BullModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
-        connection: new Redis(config.get('REDIS_URL', { infer: true }), {
-          maxRetriesPerRequest: null,
-        }),
+        connection: redisConnectionOptions(config.get('REDIS_URL', { infer: true })),
       }),
     }),
     AuthModule,

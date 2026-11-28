@@ -80,6 +80,8 @@ model Vehicle {
   equipment     VehicleEquipment[]
   modifications VehicleModification[]
   listing       Listing?
+  motHistory    VehicleMotHistory[]
+  motFetchedAt  DateTime? @map("mot_fetched_at")
 
   @@index([ownerId])
   // plans/13-search-filtering.md §4 — standard filter/sort columns.

@@ -9,12 +9,12 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import Redis from 'ioredis';
-import { loadEnv, type Env } from '@vehicles-marketplace/config';
+import { loadEnv, redisConnectionOptions, type Env } from '@vehicles-marketplace/config';
 import { DbModule } from './common/db/db.module';
 import { StorageModule } from './common/storage/storage.module';
 import { DiagnosticsModule } from './modules/diagnostics/diagnostics.module';
 import { ImageProcessingModule } from './modules/image-processing/image-processing.module';
+import { VehicleDetailModule } from './modules/vehicle-detail/vehicle-detail.module';
 
 @Module({
   imports: [
@@ -24,17 +24,13 @@ import { ImageProcessingModule } from './modules/image-processing/image-processi
     BullModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
-        // A shared ioredis connection, not a raw URL string — BullMQ's
-        // `Worker` requires `maxRetriesPerRequest: null` on its connection
-        // (it throws at startup otherwise), which only ioredis's own
-        // options object exposes.
-        connection: new Redis(config.get('REDIS_URL', { infer: true }), {
-          maxRetriesPerRequest: null,
-        }),
+        // BullMQ owns and closes these connections on application shutdown.
+        connection: redisConnectionOptions(config.get('REDIS_URL', { infer: true })),
       }),
     }),
     DiagnosticsModule,
     ImageProcessingModule,
+    VehicleDetailModule,
   ],
 })
 export class WorkerModule {}
