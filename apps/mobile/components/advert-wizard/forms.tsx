@@ -21,7 +21,6 @@ import {
   useAdvertFields,
   useDetailsFields,
   useDraftAccessories,
-  useDraftDetail,
   useDraftCompleteness,
   useManualVehicle,
   usePriceFields,
@@ -30,7 +29,12 @@ import {
   type DetailsFields,
   type PriceFields,
 } from '@vehicles-marketplace/advert-wizard';
-import { money } from '@vehicles-marketplace/utils';
+import {
+  money,
+  priceAssessmentBasis,
+  priceAssessmentLabels,
+  priceAssessmentRange,
+} from '@vehicles-marketplace/utils';
 import { apiClient } from '../../lib/api-client';
 import {
   Actions,
@@ -438,18 +442,28 @@ export function Completeness({ listingId, saved = false }: { listingId: string; 
 }
 
 export function PriceForm(props: StepProps) {
-  const market = useDraftDetail(apiClient, props.draft.listing.id);
-  const assessment = market.data?.priceAssessment;
-  const { form, ready, action, submit, saveDraft } = usePriceFields(apiClient, storage, props);
+  const { form, ready, action, submit, saveDraft, market, hasCandidatePrice } = usePriceFields(
+    apiClient,
+    storage,
+    props,
+  );
+  const assessment = market.data?.assessment;
+  const recommended = market.data?.recommendedPricePence;
+  const range = priceAssessmentRange(assessment);
   return (
     <FormProvider {...form}>
       <Panel>
-        <Copy kind="heading">Provisional market range</Copy>
-        {assessment ? (
-          <Copy>
-            {money(assessment.marketRangeLowPence)}–{money(assessment.marketRangeHighPence)} based
-            on {assessment.comparableCount} advertised comparables.
-          </Copy>
+        <Copy kind="heading">Estimated market range</Copy>
+        {assessment && range ? (
+          <>
+            {hasCandidatePrice && <Copy>{priceAssessmentLabels[assessment.assessment]}</Copy>}
+            <Copy>
+              {range} based on {priceAssessmentBasis(assessment)}.
+            </Copy>
+            {recommended != null && (
+              <Copy>Recommended asking price {money(recommended, 'exact')}</Copy>
+            )}
+          </>
         ) : (
           <Copy kind="muted">
             {market.error

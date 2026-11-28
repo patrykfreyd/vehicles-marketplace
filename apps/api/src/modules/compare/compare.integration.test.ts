@@ -8,6 +8,8 @@ import {
 } from '@vehicles-marketplace/validation';
 import { compareSuperlatives } from '@vehicles-marketplace/utils';
 import type { AiSearchProvider } from '../ai-search/ai-search.provider';
+import { PricingService } from '../pricing/pricing.service';
+import { SearchService } from '../search/search.service';
 import { CompareController } from './compare.controller';
 import { CompareService } from './compare.service';
 
@@ -41,13 +43,15 @@ describe.skipIf(process.env.API_TEST_HAS_REAL_DB !== 'true')(
     const alternative = ids[1]!;
     const paused = ids[5]!;
     const call = vi.fn();
+    const storage = new LocalStorageService({
+      uploadRoot: '.data/test-compare',
+      publicUploadUrl: 'https://photos.example',
+    });
     const controller = new CompareController(
       new CompareService(
-        new LocalStorageService({
-          uploadRoot: '.data/test-compare',
-          publicUploadUrl: 'https://photos.example',
-        }),
+        storage,
         { call } as unknown as AiSearchProvider,
+        new PricingService(new SearchService(storage)),
       ),
     );
 

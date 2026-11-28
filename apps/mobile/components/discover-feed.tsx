@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Bookmark, Heart } from 'lucide-react-native';
 import { Button, PhotoViewer, rnStyle, showToast, useTheme } from '@vehicles-marketplace/ui-mobile';
-import { money } from '@vehicles-marketplace/utils';
+import { money, priceAssessmentLabels } from '@vehicles-marketplace/utils';
 import {
   ApiErrorSchema,
   DiscoverResponseSchema,
@@ -458,9 +458,9 @@ function DiscoverCard({
         <Text style={rnStyle({ color: '#fff', fontSize: 26, fontWeight: '700' })}>
           {money(item.pricePence)}
         </Text>
-        {card.priceAssessment && (
+        {card.priceAssessment && card.priceAssessment.assessment !== 'INSUFFICIENT_DATA' && (
           <Text style={rnStyle({ color: '#fff', fontSize: 12 })}>
-            {card.priceAssessment.assessment.replaceAll('_', ' ')} · Provisional
+            {priceAssessmentLabels[card.priceAssessment.assessment]}
           </Text>
         )}
         <Link

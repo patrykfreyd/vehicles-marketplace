@@ -69,6 +69,25 @@ interface SearchRow {
   distance_miles: number | null;
 }
 
+export interface ComparableListing {
+  listingId: string;
+  pricePence: number;
+  status: 'LIVE' | 'RESERVED' | 'SOLD';
+}
+
+type SearchFilters = Omit<SearchRequest, 'sort' | 'page' | 'pageSize'>;
+type ComparableFilters = Pick<
+  SearchFilters,
+  | 'derivativeIds'
+  | 'generationIds'
+  | 'modelIds'
+  | 'minMileage'
+  | 'maxMileage'
+  | 'minYear'
+  | 'maxYear'
+>;
+const publicVisibility = Prisma.sql`listings.status IN ('LIVE', 'RESERVED')`;
+
 @Injectable()
 export class SearchService {
   constructor(@Inject(STORAGE_SERVICE) private readonly storage: StorageService) {}
@@ -81,21 +100,12 @@ export class SearchService {
     const conditions = this.buildConditions(input);
     if (listingIds) conditions.push(Prisma.sql`listings.id = ANY(${listingIds})`);
     if (excludeListingId) conditions.push(Prisma.sql`listings.id <> ${excludeListingId}`);
-    const whereClause = Prisma.join(conditions, ' AND ');
     const orderBySql = this.buildOrderBy(input);
     const distanceSql = this.buildDistanceExpression(input);
     const take = input.pageSize;
     const skip = (input.page - 1) * input.pageSize;
 
-    const fromJoins = Prisma.sql`
-      FROM listings
-      JOIN vehicles ON vehicles.id = listings.vehicle_id
-      JOIN derivatives ON derivatives.id = vehicles.derivative_id
-      JOIN generations ON generations.id = derivatives.generation_id
-      JOIN models ON models.id = generations.model_id
-      JOIN makes ON makes.id = models.make_id
-      WHERE ${whereClause}
-    `;
+    const fromJoins = this.buildFrom(conditions);
 
     const [rows, countRows] = await Promise.all([
       db.$queryRaw<SearchRow[]>(Prisma.sql`
@@ -156,15 +166,38 @@ export class SearchService {
     };
   }
 
+  /** Internal valuation projection. Public search only returns live and reserved adverts. */
+  findComparableListings(filters: ComparableFilters, excludeVehicleId: string) {
+    const valuationVisibility = Prisma.sql`(
+      (${publicVisibility} AND listings.price_pence > 0)
+      OR (listings.status = 'SOLD' AND listings.sold_price_pence > 0)
+    )`;
+    const conditions = this.buildConditions(filters, valuationVisibility);
+    conditions.push(Prisma.sql`vehicles.id <> ${excludeVehicleId}`);
+    return db.$queryRaw<ComparableListing[]>(Prisma.sql`
+      SELECT listings.id AS "listingId", listings.status,
+        CASE WHEN listings.status = 'SOLD' THEN listings.sold_price_pence
+             ELSE listings.price_pence END AS "pricePence"
+      ${this.buildFrom(conditions)}
+    `);
+  }
+
+  private buildFrom(conditions: Prisma.Sql[]) {
+    return Prisma.sql`
+      FROM listings
+      JOIN vehicles ON vehicles.id = listings.vehicle_id
+      JOIN derivatives ON derivatives.id = vehicles.derivative_id
+      JOIN generations ON generations.id = derivatives.generation_id
+      JOIN models ON models.id = generations.model_id
+      JOIN makes ON makes.id = models.make_id
+      WHERE ${Prisma.join(conditions, ' AND ')}
+    `;
+  }
+
   /** §6's always-applied visibility rules, plus every structured filter from §5 that was actually supplied. */
-  private buildConditions(input: SearchRequest): Prisma.Sql[] {
+  private buildConditions(input: SearchFilters, visibility = publicVisibility): Prisma.Sql[] {
     const conditions: Prisma.Sql[] = [
-      // Plan 11 §3's public-visibility rule — kept in lockstep with
-      // `ListingsService.PUBLICLY_VISIBLE_STATUSES` by hard-coding the same
-      // two values (no shared constant exists to import; see
-      // `listings.service.ts`'s own comment on why that's current house
-      // style, not an oversight).
-      Prisma.sql`listings.status IN ('LIVE', 'RESERVED')`,
+      visibility,
       // Plan 09 §6's rule — only an approved derivative is searchable.
       Prisma.sql`derivatives.status = 'APPROVED'`,
     ];

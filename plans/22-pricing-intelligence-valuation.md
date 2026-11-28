@@ -1,6 +1,6 @@
 # Plan 22 — Pricing Intelligence & Market Valuation
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 11 (`Listing`/`ListingPriceHistory`), Plan 08
 (`Derivative` for comparability), Plan 13 (comparable-listing lookups
 reuse the search service, not a new query engine), Plan 15 (this plan
@@ -15,9 +15,9 @@ comparable-matching, it reuses this plan's)
 Replace Plan 15 §5's honest placeholder with the real comparable-based
 valuation engine: finding genuinely comparable listings, computing a
 transparent market-price band, and a deterministic what-if price
-simulator for the seller wizard. This plan keeps `PriceAssessmentSchema`'s
-existing shape (extended, not replaced) so Plan 15's and Plan 20's callers
-need no changes when this plan lands.
+simulator for the seller wizard. Vehicle detail and the wizard both use
+the shared `PriceAssessmentSchema` with the added comparability tier and
+insufficient-data state.
 
 "Done" means: a listing's price assessment is computed from real
 comparable listings with a stated comparability tier and sample size (never
@@ -79,10 +79,9 @@ export const PriceAssessmentSchema = z.object({
 });
 ```
 
-Existing callers (Plan 15's detail page, Plan 20's wizard) already handle
-this shape structurally — the new fields are additive, and
-`INSUFFICIENT_DATA` is simply one more enum value a UI built to Plan 15's
-original contract needs to render a message for, not a breaking change.
+The schema also accepts the legacy `provisional: true` flag for older
+payloads. The valuation returns the actual sample size and matching tier.
+With insufficient data it omits the market range.
 
 ## 6. API
 
@@ -94,6 +93,7 @@ GET /api/v1/listings/:id/price-assessment
 POST /api/v1/vehicles/:id/price-simulate
   body: { candidatePricePence }
   → { assessment: PriceAssessmentSchema, recommendedPricePence }
+  → recommendedPricePence is null when fewer than three comparables match
   → a pure, non-persisting calculation — used by Plan 20's wizard Price
     step to show "if you set £X, here's how it compares" live as the
     seller adjusts a price field
@@ -115,28 +115,29 @@ maintain a separate query path to the same data.
 
 ## 8. Acceptance criteria
 
-- [ ] A fixture derivative with 8 comparable live listings produces a
+- [x] A fixture derivative with 8 comparable live listings produces a
       percentile band using `EXACT_DERIVATIVE` tier; removing all but 2
       comparables at that tier correctly broadens to `SAME_GENERATION`.
-- [ ] Fewer than 3 comparables at every tier returns `INSUFFICIENT_DATA`
+- [x] Fewer than 3 comparables at every tier returns `INSUFFICIENT_DATA`
       with no market range, never a falsely confident band.
-- [ ] `price-simulate` returns an updated assessment without writing
+- [x] `price-simulate` returns an updated assessment without writing
       anything to the database — verified by asserting no `Listing` row
       changes as a result of calling it.
-- [ ] Marking a listing `SOLD` with a supplied `soldPricePence` correctly
+- [x] Marking a listing `SOLD` with a supplied `soldPricePence` correctly
       persists it; omitting it leaves the field `null` without blocking
       the transition.
-- [ ] Plan 15's Vehicle Detail page and Plan 20's wizard both continue to
-      work correctly against this plan's response with no front-end
-      changes beyond handling the new `INSUFFICIENT_DATA` state.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] Plan 15's Vehicle Detail page and Plan 20's wizard render the market
+      range, sample size and tier, and handle `INSUFFICIENT_DATA`. The wizard
+      updates the band and recommendation as sellers change the asking price.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 9. Open questions for you
+## 9. Confirmed decisions
 
-1. Confirm extending Plan 11's `SOLD` transition with an optional
-   `soldPricePence` capture — a small, real addition to that plan's
-   endpoint worth confirming.
-2. Confirm the percentile thresholds and minimum-sample-size (3) in §3 —
-   tune differently if you have a stronger intuition for this market.
-3. Confirm skipping sale-probability prediction entirely for V1, per the
-   idea doc's own explicit gate on that feature.
+1. Capture an optional `soldPricePence` during the `SOLD` transition for
+   active or reserved adverts. Use it only in aggregate pricing guidance.
+2. Start with the 25th, 50th and 75th percentiles, broaden below five
+   comparable listings and require at least three for a band. Filter within
+   15% of the recorded mileage and one registration year when known. Give
+   confirmed sales twice the weight of asking prices and count each listing
+   once toward the thresholds and reported sample size.
+3. Defer sale-probability prediction until meaningful transaction data exists.

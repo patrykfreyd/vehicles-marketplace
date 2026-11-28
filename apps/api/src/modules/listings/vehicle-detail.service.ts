@@ -13,7 +13,6 @@ import {
 } from '@vehicles-marketplace/validation';
 import {
   listingFacts,
-  listingPriceAssessment,
   mileageConsistency,
   VehicleAi,
 } from '@vehicles-marketplace/vehicle-intelligence';
@@ -21,6 +20,7 @@ import { REDIS } from '../../common/redis/redis.module';
 import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 import { ListingsService } from './listings.service';
 import { SearchService } from '../search/search.service';
+import { PricingService } from '../pricing/pricing.service';
 
 @Injectable()
 export class VehicleDetailService {
@@ -31,6 +31,7 @@ export class VehicleDetailService {
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
     config: ConfigService<Env, true>,
+    private readonly pricing: PricingService,
   ) {
     this.ai = new VehicleAi({
       APP_ENV: config.get('APP_ENV', { infer: true }),
@@ -42,7 +43,15 @@ export class VehicleDetailService {
   private async requireVisible(user: CurrentUser, id: string) {
     const row = await db.listing.findUnique({
       where: { id },
-      select: { sellerId: true, status: true, updatedAt: true },
+      select: {
+        sellerId: true,
+        status: true,
+        updatedAt: true,
+        pricePence: true,
+        vehicle: {
+          select: { id: true, derivativeId: true, mileageMiles: true, firstRegisteredAt: true },
+        },
+      },
     });
     if (
       !row ||
@@ -55,14 +64,13 @@ export class VehicleDetailService {
   async detail(user: CurrentUser, id: string): Promise<VehicleDetailResponse> {
     // Check live authorization BEFORE cache access: a paused listing must disappear immediately.
     const visible = await this.requireVisible(user, id);
-    const key = `DETAIL:${id}:${visible.updatedAt.getTime()}`;
+    const key = `DETAIL:${id}:${visible.updatedAt.getTime()}:v2`;
     const cached = visible.status === 'DRAFT' ? null : await this.redis.get(key);
     if (cached) return VehicleDetailResponseSchema.parse(JSON.parse(cached));
     const listing = await this.listings.getById(user, id);
     // Cache and return the same privacy-safe representation for every viewer, including owners.
     listing.vehicle.registration = maskRegistration(listing.vehicle.registration);
     const v = listing.vehicle;
-    const year = v.firstRegisteredAt ? new Date(v.firstRegisteredAt).getUTCFullYear() : null;
     const [derivative, media, equipment, mot, vehicle, seller, summary, facts, assessment] =
       await Promise.all([
         v.derivativeId
@@ -87,7 +95,7 @@ export class VehicleDetailService {
         }),
         db.listingAiSummary.findUnique({ where: { listingId: id } }),
         listingFacts(id),
-        listingPriceAssessment(id, listing.pricePence, v.derivativeId, year, v.mileageMiles),
+        this.pricing.assess(v, listing.pricePence).then(({ assessment }) => assessment),
       ]);
     const motHistory = mot.map((t) => ({
       ...t,
@@ -136,6 +144,12 @@ export class VehicleDetailService {
     return result;
   }
 
+  async priceAssessment(user: CurrentUser, id: string) {
+    const listing = await this.requireVisible(user, id);
+    const { assessment } = await this.pricing.assess(listing.vehicle, listing.pricePence);
+    return assessment;
+  }
+
   async similar(user: CurrentUser, id: string) {
     await this.requireVisible(user, id);
     const row = await db.listing.findUniqueOrThrow({
@@ -167,9 +181,11 @@ export class VehicleDetailService {
           {
             ...context.facts,
             price: `Current advertised price: £${(row.pricePence / 100).toLocaleString('en-GB')}.`,
-            valuation: assessment
-              ? `Provisional price assessment: ${assessment.assessment}; advertised comparable range £${assessment.marketRangeLowPence / 100}–£${assessment.marketRangeHighPence / 100}, from ${assessment.comparableCount} comparables. This is not a valuation.`
-              : 'There are insufficient comparables for a price assessment.',
+            valuation:
+              assessment?.marketRangeLowPence !== undefined &&
+              assessment.marketRangeHighPence !== undefined
+                ? `Price assessment ${assessment.assessment}. Estimated market range £${assessment.marketRangeLowPence / 100}–£${assessment.marketRangeHighPence / 100} from ${assessment.comparableCount} comparable listings at tier ${assessment.comparabilityTier}. The estimate can include asking and seller-reported sale prices.`
+                : 'There are insufficient comparables for a price assessment.',
             priceHistory: `Recorded price history: ${detail.priceHistory.map((p) => `${p.changedAt.slice(0, 10)}: £${(p.pricePence / 100).toLocaleString('en-GB')}`).join('; ') || 'Not recorded'}.`,
           },
           context.engine,

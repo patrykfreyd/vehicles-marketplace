@@ -1,7 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { VEHICLE_DETAIL_TABS, type VehicleDetailResponse } from '@vehicles-marketplace/validation';
-import { detailSections, money } from '@vehicles-marketplace/utils';
+import {
+  detailSections,
+  money,
+  priceAssessmentBasis,
+  priceAssessmentLabels,
+  priceAssessmentRange,
+} from '@vehicles-marketplace/utils';
 import { PhotoViewer } from './photo-viewer';
 import { Button } from './button';
 import { Input } from './input';
@@ -33,6 +39,7 @@ export function VehicleDetail({
   const text = rnStyle({ color: tokens.text });
   const heading = rnStyle({ color: tokens.text, fontSize: 22, fontWeight: '600' });
   const assessment = d.priceAssessment;
+  const range = priceAssessmentRange(assessment);
   return (
     <View style={rnStyle({ gap: 18 })}>
       <PhotoViewer key={d.listing.id} media={d.media} />
@@ -45,9 +52,9 @@ export function VehicleDetail({
         miles · {d.listing.locationPostcodeArea ?? 'Location not supplied'}
       </Text>
       <Text style={text}>
-        {assessment
-          ? `${assessment.assessment.replaceAll('_', ' ')} · Provisional market range ${money(assessment.marketRangeLowPence)}–${money(assessment.marketRangeHighPence)}. Based on ${assessment.comparableCount} advertised comparables within one registration year and 15,000 miles; not a valuation.`
-          : 'Not enough comparable listings for a provisional price assessment.'}
+        {assessment && range
+          ? `${priceAssessmentLabels[assessment.assessment]} · Estimated market range ${range}. Based on ${priceAssessmentBasis(assessment)}.`
+          : 'There are too few comparable listings to estimate a market range.'}
       </Text>
       <View
         style={rnStyle({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 })}

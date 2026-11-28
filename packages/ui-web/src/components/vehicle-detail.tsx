@@ -1,7 +1,13 @@
 'use client';
 import { useState, type ReactNode } from 'react';
 import { VEHICLE_DETAIL_TABS, type VehicleDetailResponse } from '@vehicles-marketplace/validation';
-import { detailSections, money } from '@vehicles-marketplace/utils';
+import {
+  detailSections,
+  money,
+  priceAssessmentBasis,
+  priceAssessmentLabels,
+  priceAssessmentRange,
+} from '@vehicles-marketplace/utils';
 import { PhotoViewer } from './photo-viewer';
 import { Button } from './button';
 import { Input } from './input';
@@ -29,6 +35,7 @@ export function VehicleDetail({
   );
   const canAsk = verified && !!onAsk && !preview;
   const assessment = d.priceAssessment;
+  const range = priceAssessmentRange(assessment);
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
@@ -46,20 +53,14 @@ export function VehicleDetail({
             {d.vehicle.mileageMiles.toLocaleString('en-GB')} miles ·{' '}
             {d.derivative?.fuel ?? 'Fuel not recorded'}
           </p>
-          {assessment ? (
+          {assessment && range ? (
             <div className="space-y-1 rounded-lg bg-surface p-4">
-              <strong>{assessment.assessment.replaceAll('_', ' ')}</strong>
-              <p>
-                Provisional market range: {money(assessment.marketRangeLowPence)}–
-                {money(assessment.marketRangeHighPence)}
-              </p>
-              <p className="text-sm">
-                Based on {assessment.comparableCount} advertised comparables, within one
-                registration year and 15,000 miles. This is not a valuation.
-              </p>
+              <strong>{priceAssessmentLabels[assessment.assessment]}</strong>
+              <p>Estimated market range {range}</p>
+              <p className="text-sm">Based on {priceAssessmentBasis(assessment)}.</p>
             </div>
           ) : (
-            <p>Not enough comparable listings for a provisional price assessment.</p>
+            <p>There are too few comparable listings to estimate a market range.</p>
           )}
           <p>
             {d.sellerSummary.displayName} ·{' '}

@@ -20,8 +20,9 @@ model Listing {
   sellerId  String  @map("seller_id")
   seller    User    @relation(fields: [sellerId], references: [id])
 
-  status      ListingStatus @default(DRAFT)
-  pricePence  Int           @map("price_pence")
+  status         ListingStatus @default(DRAFT)
+  pricePence     Int           @map("price_pence")
+  soldPricePence Int?          @map("sold_price_pence")
   title       String?
   description String?       @db.Text
   lastGeneratedAdvert Json?  @map("last_generated_advert")

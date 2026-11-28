@@ -6,12 +6,16 @@ import { LocalStorageService } from '@vehicles-marketplace/storage';
 import Redis from 'ioredis';
 import { VehicleDetailService } from './vehicle-detail.service';
 import { ListingsService } from './listings.service';
+import { ListingsController } from './listings.controller';
+import { VehicleDetailController } from './vehicle-detail.controller';
 import { VehiclesService } from '../vehicles/vehicles.service';
+import { VehiclesController } from '../vehicles/vehicles.controller';
 import { SearchService } from '../search/search.service';
+import { PricingService } from '../pricing/pricing.service';
 import { FakePostcodeGeocoder } from './geocoding/postcode-geocoder.fake';
 import { VEHICLE_AI_RATE_SCRIPT } from './vehicle-ai-throttle.guard';
 import { FakeDvsaMotClient, listingFacts } from '@vehicles-marketplace/vehicle-intelligence';
-import type { CurrentUser } from '@vehicles-marketplace/validation';
+import { SearchRequestSchema, type CurrentUser } from '@vehicles-marketplace/validation';
 import type { DetailJobsService } from './detail-jobs.service';
 
 const enabled = process.env.API_TEST_HAS_REAL_DB === 'true' && Boolean(process.env.REDIS_URL);
@@ -27,6 +31,8 @@ describe.skipIf(!enabled)('Vehicle detail with real Postgres and Redis', () => {
   let redis: Redis;
   let service: VehicleDetailService;
   let listings: ListingsService;
+  let search: SearchService;
+  let pricing: PricingService;
   const refresh = vi.fn().mockResolvedValue(undefined);
   beforeAll(async () => {
     redis = new Redis(process.env.REDIS_URL!);
@@ -37,9 +43,11 @@ describe.skipIf(!enabled)('Vehicle detail with real Postgres and Redis', () => {
     listings = new ListingsService(new VehiclesService(), new FakePostcodeGeocoder(), {
       refresh,
     } as unknown as DetailJobsService);
+    search = new SearchService(storage);
+    pricing = new PricingService(search);
     service = new VehicleDetailService(
       listings,
-      new SearchService(storage),
+      search,
       redis,
       storage,
       new ConfigService<Env, true>(
@@ -50,6 +58,7 @@ describe.skipIf(!enabled)('Vehicle detail with real Postgres and Redis', () => {
           APP_ENV: 'test',
         }),
       ),
+      pricing,
     );
     await db.user.create({ data: { id: prefix, email: user.email, displayName: 'Detail seller' } });
     await db.make.create({ data: { id: prefix, name: 'Detail Make' } });
@@ -153,6 +162,7 @@ describe.skipIf(!enabled)('Vehicle detail with real Postgres and Redis', () => {
     expect(detail.motHistory).toHaveLength(2);
     expect(detail.mileageConsistency).toBe('NO_DECREASE_DETECTED');
     expect(detail.priceAssessment?.assessment).toBe('GREAT_PRICE');
+    expect(await service.priceAssessment(user, `${prefix}-0`)).toEqual(detail.priceAssessment);
     expect(detail.sellerSummary.displayName).toBe('Detail seller');
     expect(detail.runningCosts.note).toContain('not available');
     expect(detail.dimensions.note).toContain('not available');
@@ -210,5 +220,114 @@ describe.skipIf(!enabled)('Vehicle detail with real Postgres and Redis', () => {
     expect(results.filter((v) => v === 1)).toHaveLength(30);
     expect(results.filter((v) => v === 0)).toHaveLength(1);
     expect(await redis.eval(VEHICLE_AI_RATE_SCRIPT, 1, key, now + 3600001, 'later')).toBe(1);
+  });
+
+  it('values an advert using the closest tier with enough listings and keeps simulations read-only', async () => {
+    const id = `${prefix}-0`;
+    const ids = Array.from({ length: 12 }, (_, i) => `${prefix}-${i}`);
+    const exact = ids.slice(1, 9);
+    const status = new ListingsController(listings);
+    const detail = new VehicleDetailController(service);
+    const vehicles = new VehiclesController(new VehiclesService(), pricing);
+
+    const unpricedSale = await status.updateStatus(user, ids[9]!, { status: 'SOLD' });
+    expect(await detail.priceAssessment(user, id)).toMatchObject({
+      comparabilityTier: 'EXACT_DERIVATIVE',
+      comparableCount: 8,
+    });
+    const sold = await status.updateStatus(user, ids[1]!, {
+      status: 'SOLD',
+      soldPricePence: 950000,
+    });
+    expect(sold).not.toHaveProperty('soldPricePence');
+    expect(unpricedSale.status).toBe('SOLD');
+    expect(await db.listing.findUnique({ where: { id: sold.id } })).toMatchObject({
+      status: 'SOLD',
+      soldPricePence: 950000,
+      pricePence: 1010000,
+    });
+    expect(await db.listing.findUnique({ where: { id: unpricedSale.id } })).toMatchObject({
+      soldPricePence: null,
+    });
+    const visible = await search.search(SearchRequestSchema.parse({ derivativeIds: [prefix] }));
+    expect(visible.items.map(({ listingId }) => listingId)).not.toContain(sold.id);
+
+    expect(await detail.priceAssessment(user, id)).toMatchObject({
+      comparabilityTier: 'EXACT_DERIVATIVE',
+      comparableCount: 8,
+    });
+    const snapshot = () =>
+      db.listing.findMany({ where: { id: { in: ids } }, orderBy: { id: 'asc' } });
+    const before = await snapshot();
+    const low = await vehicles.simulatePrice(user, id, { candidatePricePence: 900000 });
+    const high = await vehicles.simulatePrice(user, id, { candidatePricePence: 1200000 });
+    expect(low.assessment.assessment).toBe('GREAT_PRICE');
+    expect(high.assessment.assessment).toBe('HIGH_PRICE');
+    expect(low.recommendedPricePence).toBe(1040000);
+    expect(high.recommendedPricePence).toBe(low.recommendedPricePence);
+    expect(await snapshot()).toEqual(before);
+    await expect(
+      vehicles.simulatePrice({ ...user, id: 'stranger' }, id, {
+        candidatePricePence: 1000000,
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+
+    const broader = `${prefix}-broader`;
+    await db.derivative.create({
+      data: {
+        id: broader,
+        generationId: prefix,
+        name: 'Another derivative',
+        bodyStyle: 'COUPE',
+        fuel: 'PETROL',
+        drivetrain: 'RWD',
+        status: 'APPROVED',
+      },
+    });
+    try {
+      const reassigned = exact.slice(0, 6);
+      await db.vehicle.updateMany({
+        where: { id: { in: reassigned } },
+        data: { derivativeId: broader },
+      });
+      expect(await detail.priceAssessment(user, id)).toMatchObject({
+        comparabilityTier: 'SAME_GENERATION',
+        comparableCount: 8,
+      });
+      await db.vehicle.updateMany({
+        where: { id: { in: reassigned } },
+        data: { derivativeId: `${prefix}-other` },
+      });
+      expect(await detail.priceAssessment(user, id)).toMatchObject({
+        comparabilityTier: 'SAME_MODEL',
+        comparableCount: 9,
+      });
+      // The sold comparable moves outside the year window, and the other
+      // generation's remaining cars move just beyond the mileage window.
+      await db.vehicle.update({
+        where: { id: sold.vehicleId },
+        data: { firstRegisteredAt: new Date('2019-01-01') },
+      });
+      await db.vehicle.updateMany({
+        where: { derivativeId: `${prefix}-other`, id: { not: sold.vehicleId } },
+        data: { mileageMiles: 36801 },
+      });
+      const sparse = await detail.priceAssessment(user, id);
+      expect(sparse).toEqual({
+        assessment: 'INSUFFICIENT_DATA',
+        comparabilityTier: 'SAME_MODEL',
+        comparableCount: 2,
+      });
+      expect(await vehicles.simulatePrice(user, id, { candidatePricePence: 1000000 })).toEqual({
+        assessment: sparse,
+        recommendedPricePence: null,
+      });
+    } finally {
+      await db.vehicle.updateMany({
+        where: { derivativeId: broader },
+        data: { derivativeId: prefix },
+      });
+      await db.derivative.delete({ where: { id: broader } });
+    }
   });
 });

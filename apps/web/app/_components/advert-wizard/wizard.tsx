@@ -3,7 +3,19 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, ConfirmDialog, VehicleDetail, buttonVariants } from '@vehicles-marketplace/ui-web';
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+  Input,
+  VehicleDetail,
+  buttonVariants,
+} from '@vehicles-marketplace/ui-web';
 import {
   ADVERT_STEPS,
   type AdvertStep,
@@ -12,6 +24,7 @@ import {
 import {
   discardDraft,
   draftTitle,
+  markListingSold,
   nextStep,
   saveStepPosition,
   sellerListings,
@@ -300,6 +313,65 @@ export function MyAdvertsPage() {
   );
 }
 
+function MarkSold({ id, onSold }: { id: string; onSold: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [price, setPrice] = useState('');
+  const action = useWizardAction();
+  function close() {
+    setOpen(false);
+    setPrice('');
+    action.clearError();
+  }
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (action.busy) return;
+        if (next) setOpen(true);
+        else close();
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="secondary">Mark as sold</Button>
+      </DialogTrigger>
+      <DialogContent showCloseButton={!action.busy}>
+        <DialogTitle>Mark this advert as sold?</DialogTitle>
+        <DialogDescription>This closes the advert and removes it from search.</DialogDescription>
+        <form
+          className="mt-4 space-y-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void action.run(async () => {
+              await markListingSold(apiClient, id, price);
+              close();
+              onSold();
+            });
+          }}
+        >
+          <label className="block text-sm font-medium">
+            What did it sell for? (£, optional)
+            <Input
+              inputMode="decimal"
+              value={price}
+              disabled={action.busy}
+              onChange={(event) => setPrice(event.target.value)}
+            />
+          </label>
+          <Alert>{action.error}</Alert>
+          <DialogFooter>
+            <Button type="button" variant="secondary" disabled={action.busy} onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={action.busy}>
+              Mark as sold
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function Adverts() {
   const session = useSession();
   const verified = session.data?.user.emailVerified;
@@ -370,9 +442,20 @@ function Adverts() {
                     </>
                   )
                 ) : (
-                  <Link className="underline" href={`/listings/${listing.id}`}>
-                    View advert
-                  </Link>
+                  <>
+                    <Link className="underline" href={`/listings/${listing.id}`}>
+                      View advert
+                    </Link>
+                    {verified && (listing.status === 'LIVE' || listing.status === 'RESERVED') && (
+                      <MarkSold
+                        id={listing.id}
+                        onSold={() => {
+                          if (page > 1 && list.data?.items.length === 1) setPage(page - 1);
+                          else list.reload();
+                        }}
+                      />
+                    )}
+                  </>
                 )}
               </div>
             </li>

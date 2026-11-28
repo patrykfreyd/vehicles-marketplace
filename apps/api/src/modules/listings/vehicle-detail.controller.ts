@@ -3,6 +3,7 @@ import { createZodDto, ZodResponse } from 'nestjs-zod';
 import {
   AskVehicleAiRequestSchema,
   AskVehicleAiResponseSchema,
+  PriceAssessmentSchema,
   VehicleDetailResponseSchema,
   SearchResponseSchema,
   type CurrentUser as User,
@@ -13,6 +14,7 @@ import { VehicleDetailService } from './vehicle-detail.service';
 import { VehicleAiThrottleGuard } from './vehicle-ai-throttle.guard';
 
 class DetailDto extends createZodDto(VehicleDetailResponseSchema) {}
+class PriceAssessmentDto extends createZodDto(PriceAssessmentSchema) {}
 class SimilarDto extends createZodDto(SearchResponseSchema) {}
 class AskRequestDto extends createZodDto(AskVehicleAiRequestSchema) {}
 class AskResponseDto extends createZodDto(AskVehicleAiResponseSchema) {}
@@ -23,6 +25,11 @@ export class VehicleDetailController {
   @ZodResponse({ status: 200, type: DetailDto })
   detail(@CurrentUser() user: User, @Param('id') id: string) {
     return this.service.detail(user, id);
+  }
+  @Get(':id/price-assessment')
+  @ZodResponse({ status: 200, type: PriceAssessmentDto })
+  priceAssessment(@CurrentUser() user: User, @Param('id') id: string) {
+    return this.service.priceAssessment(user, id);
   }
   @Get(':id/similar')
   @ZodResponse({ status: 200, type: SimilarDto })

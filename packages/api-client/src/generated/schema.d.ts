@@ -292,6 +292,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/listings/{id}/price-assessment': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['VehicleDetailController_priceAssessment'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/listings/{id}/similar': {
     parameters: {
       query?: never;
@@ -418,6 +434,22 @@ export interface paths {
     options?: never;
     head?: never;
     patch: operations['VehiclesController_update'];
+    trace?: never;
+  };
+  '/api/v1/vehicles/{id}/price-simulate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['VehiclesController_simulatePrice'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/api/v1/vehicles/{id}/equipment': {
@@ -1671,6 +1703,7 @@ export interface components {
     UpdateListingStatusRequestDto: {
       /** @enum {string} */
       status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+      soldPricePence?: number;
     };
     DetailDto_Output: {
       listing: {
@@ -1931,12 +1964,15 @@ export interface components {
       }[];
       priceAssessment: {
         /** @enum {string} */
-        assessment: 'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE';
-        marketRangeLowPence: number;
-        marketRangeHighPence: number;
+        assessment:
+          'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE' | 'INSUFFICIENT_DATA';
+        marketRangeLowPence?: number;
+        marketRangeHighPence?: number;
         comparableCount: number;
+        /** @enum {string} */
+        comparabilityTier?: 'EXACT_DERIVATIVE' | 'SAME_GENERATION' | 'SAME_MODEL';
         /** @constant */
-        provisional: true;
+        provisional?: true;
       } | null;
       motHistory: {
         testId: string;
@@ -1969,6 +2005,17 @@ export interface components {
       dimensions: {
         note: string;
       };
+    };
+    PriceAssessmentDto_Output: {
+      /** @enum {string} */
+      assessment: 'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE' | 'INSUFFICIENT_DATA';
+      marketRangeLowPence?: number;
+      marketRangeHighPence?: number;
+      comparableCount: number;
+      /** @enum {string} */
+      comparabilityTier?: 'EXACT_DERIVATIVE' | 'SAME_GENERATION' | 'SAME_MODEL';
+      /** @constant */
+      provisional?: true;
     };
     SimilarDto_Output: {
       items: {
@@ -2304,6 +2351,24 @@ export interface components {
       writeOffCategory?: 'CAT_A' | 'CAT_B' | 'CAT_S' | 'CAT_N';
       additionalNotes?: string | null;
     };
+    PriceSimulationRequestDto: {
+      candidatePricePence: number;
+    };
+    PriceSimulationResponseDto_Output: {
+      assessment: {
+        /** @enum {string} */
+        assessment:
+          'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE' | 'INSUFFICIENT_DATA';
+        marketRangeLowPence?: number;
+        marketRangeHighPence?: number;
+        comparableCount: number;
+        /** @enum {string} */
+        comparabilityTier?: 'EXACT_DERIVATIVE' | 'SAME_GENERATION' | 'SAME_MODEL';
+        /** @constant */
+        provisional?: true;
+      };
+      recommendedPricePence: number | null;
+    };
     AddVehicleEquipmentRequestDto: {
       equipmentId: string;
       /**
@@ -2625,12 +2690,15 @@ export interface components {
           sellerType: 'PRIVATE' | 'DEALER';
           priceAssessment: {
             /** @enum {string} */
-            assessment: 'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE';
-            marketRangeLowPence: number;
-            marketRangeHighPence: number;
+            assessment:
+              'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE' | 'INSUFFICIENT_DATA';
+            marketRangeLowPence?: number;
+            marketRangeHighPence?: number;
             comparableCount: number;
+            /** @enum {string} */
+            comparabilityTier?: 'EXACT_DERIVATIVE' | 'SAME_GENERATION' | 'SAME_MODEL';
             /** @constant */
-            provisional: true;
+            provisional?: true;
           } | null;
         };
       };
@@ -3199,12 +3267,15 @@ export interface components {
         annualTaxPence: number | null;
         priceAssessment: {
           /** @enum {string} */
-          assessment: 'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE';
-          marketRangeLowPence: number;
-          marketRangeHighPence: number;
+          assessment:
+            'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE' | 'INSUFFICIENT_DATA';
+          marketRangeLowPence?: number;
+          marketRangeHighPence?: number;
           comparableCount: number;
+          /** @enum {string} */
+          comparabilityTier?: 'EXACT_DERIVATIVE' | 'SAME_GENERATION' | 'SAME_MODEL';
           /** @constant */
-          provisional: true;
+          provisional?: true;
         } | null;
         seller: {
           displayName: string;
@@ -4184,6 +4255,27 @@ export interface operations {
       };
     };
   };
+  VehicleDetailController_priceAssessment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PriceAssessmentDto_Output'];
+        };
+      };
+    };
+  };
   VehicleDetailController_similar: {
     parameters: {
       query?: never;
@@ -4390,6 +4482,31 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['VehicleDto_Output'];
+        };
+      };
+    };
+  };
+  VehiclesController_simulatePrice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PriceSimulationRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PriceSimulationResponseDto_Output'];
         };
       };
     };

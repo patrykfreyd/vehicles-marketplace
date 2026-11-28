@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { priceAssessment, mileageConsistency, listingFacts } from './facts';
+import { mileageConsistency, listingFacts } from './facts';
+import { assessComparablePrices } from './pricing';
 import {
   FakeDvsaMotClient,
   HttpDvsaMotClient,
@@ -17,15 +18,43 @@ vi.mock('openai', () => ({
   },
 }));
 beforeEach(() => vi.clearAllMocks());
-describe('Provisional prices and odometer evidence', () => {
-  it('bands the tenth percentile as GREAT_PRICE and handles ties and insufficient comparables', () => {
-    const prices = Array.from({ length: 10 }, (_, i) => (i + 1) * 100000);
-    expect(priceAssessment(200000, prices)?.assessment).toBe('GREAT_PRICE');
-    expect(priceAssessment(400000, prices)?.assessment).toBe('GOOD_PRICE');
-    expect(priceAssessment(600000, prices)?.assessment).toBe('FAIR_PRICE');
-    expect(priceAssessment(900000, prices)?.assessment).toBe('HIGH_PRICE');
-    expect(priceAssessment(100, [100, 100, 100])?.assessment).toBe('FAIR_PRICE');
-    expect(priceAssessment(100, [100, 200])).toBeNull();
+describe('Pricing and odometer evidence', () => {
+  it('uses inclusive quartile boundaries and handles ties', () => {
+    const asks = (prices: number[]) => prices.map((pricePence) => ({ pricePence, sold: false }));
+    const prices = asks([500, 100, 300, 400, 200]);
+    expect(assessComparablePrices(199, prices).assessment.assessment).toBe('GREAT_PRICE');
+    expect(assessComparablePrices(200, prices).assessment.assessment).toBe('GOOD_PRICE');
+    expect(assessComparablePrices(300, prices).assessment.assessment).toBe('FAIR_PRICE');
+    expect(assessComparablePrices(400, prices).assessment.assessment).toBe('FAIR_PRICE');
+    expect(assessComparablePrices(401, prices).assessment.assessment).toBe('HIGH_PRICE');
+    expect(assessComparablePrices(100, asks([100, 100, 100])).assessment.assessment).toBe(
+      'FAIR_PRICE',
+    );
+  });
+  it('gives confirmed sales double weight while counting each listing once', () => {
+    const prices = [
+      { pricePence: 100, sold: true },
+      { pricePence: 300, sold: false },
+      { pricePence: 500, sold: false },
+    ];
+    expect(assessComparablePrices(200, prices, 'SAME_GENERATION')).toEqual({
+      assessment: {
+        assessment: 'FAIR_PRICE',
+        marketRangeLowPence: 100,
+        marketRangeHighPence: 350,
+        comparableCount: 3,
+        comparabilityTier: 'SAME_GENERATION',
+      },
+      recommendedPricePence: 200,
+    });
+    expect(assessComparablePrices(200, prices.slice(0, 2), 'SAME_MODEL')).toEqual({
+      assessment: {
+        assessment: 'INSUFFICIENT_DATA',
+        comparableCount: 2,
+        comparabilityTier: 'SAME_MODEL',
+      },
+      recommendedPricePence: null,
+    });
   });
   it('normalizes units, sorts tests and flags decreasing mileage without claiming a clocking diagnosis', () => {
     const tests = parseMotResponse(MOT_FIXTURE);

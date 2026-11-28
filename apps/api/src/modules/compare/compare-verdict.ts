@@ -40,8 +40,8 @@ function verdictFacts(vehicle: CompareVehicle): Record<string, string> {
     facts.boot = `Catalogue boot capacity is ${spec.bootCapacityLitres} litres.`;
   if (vehicle.equipment.length)
     facts.equipment = `Recorded equipment items total ${vehicle.equipment.length}.`;
-  if (vehicle.priceAssessment)
-    facts.market = `The provisional price assessment is ${vehicle.priceAssessment.assessment.replaceAll('_', ' ').toLowerCase()}.`;
+  if (vehicle.priceAssessment && vehicle.priceAssessment.assessment !== 'INSUFFICIENT_DATA')
+    facts.market = `The price assessment is ${vehicle.priceAssessment.assessment.replaceAll('_', ' ').toLowerCase()} based on ${vehicle.priceAssessment.comparableCount} comparable listings at tier ${vehicle.priceAssessment.comparabilityTier}.`;
   return facts;
 }
 

@@ -1,5 +1,10 @@
 import type { CompareDeterministic, CompareVehicle } from '@vehicles-marketplace/validation';
-import { money } from './vehicle-detail';
+import {
+  money,
+  priceAssessmentBasis,
+  priceAssessmentLabels,
+  priceAssessmentRange,
+} from './vehicle-detail';
 
 export function toggleComparison(ids: string[], id: string, limit: number) {
   if (ids.includes(id)) return ids.filter((item) => item !== id);
@@ -56,10 +61,12 @@ const measure = (value: number | null, unit = '') =>
   value === null ? unavailable : `${value.toLocaleString('en-GB')}${unit ? ` ${unit}` : ''}`;
 const words = (value: string | null) => value?.replaceAll('_', ' ').toLowerCase() ?? unavailable;
 const yesNo = (value: boolean | null) => (value === null ? unavailable : value ? 'Yes' : 'No');
-const marketRange = (assessment: CompareVehicle['priceAssessment']) =>
-  assessment
-    ? `${money(assessment.marketRangeLowPence, 'exact')} to ${money(assessment.marketRangeHighPence, 'exact')} (${assessment.comparableCount} listings)`
+const marketRange = (assessment: CompareVehicle['priceAssessment']) => {
+  const range = priceAssessmentRange(assessment);
+  return assessment && range
+    ? `${range} based on ${priceAssessmentBasis(assessment)}`
     : 'Insufficient comparable listings';
+};
 
 export function comparisonSections(vehicles: CompareVehicle[]): Section[] {
   const today = new Date().toISOString().slice(0, 10);
@@ -90,10 +97,11 @@ export function comparisonSections(vehicles: CompareVehicle[]): Section[] {
           },
         ],
         [
-          'Provisional price assessment',
-          (v) => (v.priceAssessment ? words(v.priceAssessment.assessment) : unavailable),
+          'Price assessment',
+          (v) =>
+            v.priceAssessment ? priceAssessmentLabels[v.priceAssessment.assessment] : unavailable,
         ],
-        ['Comparable asking prices', (v) => marketRange(v.priceAssessment)],
+        ['Estimated market range', (v) => marketRange(v.priceAssessment)],
       ],
     ],
     [
