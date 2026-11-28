@@ -51,9 +51,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6">
       <header className="flex items-center justify-between border-b border-border pb-4">
-        <Link href="/admin/catalogue" className="text-lg font-semibold text-text">
-          Catalogue Admin
-        </Link>
+        <nav className="flex flex-wrap items-center gap-4" aria-label="Admin">
+          <Link href="/admin/catalogue" className="font-semibold text-text">
+            Catalogue Admin
+          </Link>
+          <Link href="/admin/articles" className="text-text underline">
+            Articles
+          </Link>
+        </nav>
         <Link href="/" className="text-sm text-textMuted hover:text-text">
           Back to site
         </Link>

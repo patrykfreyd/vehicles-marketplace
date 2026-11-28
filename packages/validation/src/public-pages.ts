@@ -23,8 +23,8 @@ export const ArticleSummarySchema = z.object({
 export const ArticleSchema = ArticleSummarySchema.extend({
   id: z.string(),
   bodyMarkdown: z.string(),
-  relatedMakeId: z.string().nullable(),
-  relatedModelId: z.string().nullable(),
+  relatedMakeId: slug.nullable(),
+  relatedModelId: slug.nullable(),
 });
 export type Article = z.infer<typeof ArticleSchema>;
 
@@ -36,10 +36,10 @@ export const SitemapEntrySchema = z.object({
 export const PublicListingPageSchema = z.object({
   id: z.string(),
   title: z.string(),
-  description: z.string().nullable(),
+  description: z.string().min(0).nullable(),
   status: z.enum(['LIVE', 'RESERVED']),
   pricePence: z.number().int(),
-  location: z.string().nullable(),
+  location: z.string().min(0).nullable(),
   images: z.array(z.string()),
   mileageMiles: z.number().int(),
   firstRegisteredAt: z.iso.datetime().nullable(),
@@ -47,6 +47,7 @@ export const PublicListingPageSchema = z.object({
   model: z.string().optional(),
   fuel: z.string().optional(),
   bodyStyle: z.string().optional(),
+  derivativeId: z.string().optional(),
   researchPath: z.string().optional(),
 });
 export type PublicListingPage = z.infer<typeof PublicListingPageSchema>;

@@ -10,7 +10,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
-import { z } from 'zod';
 import {
   MarketPricesSchema,
   ResearchPageSchema,
@@ -35,10 +34,10 @@ class ResearchPathDto extends createZodDto(ResearchPathQuerySchema) {}
 class ResearchPageDto extends createZodDto(ResearchPageSchema) {}
 class MarketPricesDto extends createZodDto(MarketPricesSchema) {}
 class ArticleDto extends createZodDto(ArticleSchema) {}
-class ArticleListDto extends createZodDto(z.array(ArticleSummarySchema)) {}
+class ArticleSummaryDto extends createZodDto(ArticleSummarySchema) {}
 class ArticleInputDto extends createZodDto(ArticleInputSchema) {}
 class PublicListingDto extends createZodDto(PublicListingPageSchema) {}
-class SitemapDto extends createZodDto(z.array(SitemapEntrySchema)) {}
+class SitemapEntryDto extends createZodDto(SitemapEntrySchema) {}
 
 @Controller('research')
 @Public()
@@ -64,7 +63,7 @@ export class ResearchController {
   }
 
   @Get('articles')
-  @ZodResponse({ status: 200, type: ArticleListDto })
+  @ZodResponse({ status: 200, type: [ArticleSummaryDto] })
   articles() {
     return this.editorial.list(true);
   }
@@ -82,7 +81,7 @@ export class ResearchController {
   }
 
   @Get('sitemap')
-  @ZodResponse({ status: 200, type: SitemapDto })
+  @ZodResponse({ status: 200, type: [SitemapEntryDto] })
   sitemap() {
     return this.pages.sitemap();
   }
@@ -94,7 +93,7 @@ export class ArticleAdminController {
   constructor(private readonly editorial: EditorialService) {}
 
   @Get()
-  @ZodResponse({ status: 200, type: ArticleListDto })
+  @ZodResponse({ status: 200, type: [ArticleSummaryDto] })
   list() {
     return this.editorial.list(false);
   }

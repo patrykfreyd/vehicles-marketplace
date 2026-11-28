@@ -1,4 +1,4 @@
-import { SearchExperience } from '../_components/search-experience';
+import { permanentRedirect } from 'next/navigation';
 export default function CarFinderPage() {
-  return <SearchExperience initialMode="finder" />;
+  permanentRedirect('/ai-car-finder');
 }

@@ -1,6 +1,6 @@
 # Plan 19 — Web Research Section & Public/SEO Pages
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 08/09 (catalogue hierarchy — only `APPROVED` derivatives
 get public pages), Plan 13 (Search — "Cars for Sale" sections), Plan 15
 (spec-rendering components reused for Performance/Dimensions/Equipment/
@@ -54,6 +54,9 @@ sitemap correctly lists every publicly approved derivative page.
 /research/bmw/m4
 /research/bmw/m4/g82
 /research/bmw/m4/g82/m4-competition-xdrive
+/research/bmw/m4/g82/m4-competition-xdrive/engines/s58
+/research/articles
+/research/articles/{slug}
 
 /buy
 /sell
@@ -63,9 +66,10 @@ sitemap correctly lists every publicly approved derivative page.
 /trust
 ```
 
-Catalogue-hierarchy URLs map directly to Plan 08's slug IDs (`bmw`,
-`bmw-m4`, `bmw-m4-g82`, `bmw-m4-g82-competition-xdrive`) — no separate
-URL-slug field needed, the catalogue ID *is* the URL segment.
+Research URLs derive their segments from Plan 08's catalogue IDs (`bmw`,
+`bmw-m4`, `bmw-m4-g82`, `bmw-m4-g82-competition-xdrive`). The derivative
+segment combines the model slug with the variant suffix. An engine page uses
+the normalized family name under its derivative's `/engines/` path.
 
 ## 5. Page content sourcing
 
@@ -142,33 +146,31 @@ platform.
 
 ## 9. Acceptance criteria
 
-- [ ] The full BMW M4 fixture hierarchy (Plan 08's fixture) renders
+- [x] The full BMW M4 fixture hierarchy (Plan 08's fixture) renders
       correctly at every level (`/research/bmw` through the G82
       Competition xDrive derivative page).
-- [ ] Requesting a research URL for a non-`APPROVED` derivative returns
+- [x] Requesting a research URL for a non-`APPROVED` derivative returns
       404.
-- [ ] Approving an edit to a derivative in Plan 09's Catalogue Admin
+- [x] Approving an edit to a derivative in Plan 09's Catalogue Admin
       updates the corresponding research page within seconds (verified
       via the ISR revalidation call, not a manual redeploy).
-- [ ] A reliability note in `AI_DRAFT` or `REVIEW_REQUIRED` status never
+- [x] A reliability note in `AI_DRAFT` or `REVIEW_REQUIRED` status never
       renders publicly; only `SOURCE_CONFIRMED`/`APPROVED` notes do.
-- [ ] The "Cars for Sale" section on a derivative page returns the same
+- [x] The "Cars for Sale" section on a derivative page returns the same
       results Plan 13's search would return for an equivalent direct
       query.
-- [ ] `sitemap.xml` includes the fixture derivative's URL and excludes a
+- [x] `sitemap.xml` includes the fixture derivative's URL and excludes a
       non-approved one.
-- [ ] An admin can publish a minimal article via markdown and it renders
+- [x] An admin can publish a minimal article via markdown and it renders
       correctly at its slug with correct metadata.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 10. Open questions for you
+## 10. Confirmed decisions
 
-1. Confirm building the minimal article model in §6 now, versus dropping
-   "Car Reviews / Guides" from V1 scope entirely and revisiting it as a
-   dedicated future plan if/when real content strategy needs it.
-2. Confirm the stricter approval bar for reliability content (§3) — never
-   shown even as a flagged draft — versus treating it like any other
-   catalogue field.
-3. Confirm on-demand ISR revalidation triggered from Plan 09's Admin
-   rather than simpler time-based revalidation (e.g. every 6 hours) —
-   worth the extra wiring for near-instant correction visibility?
+1. Build the minimal admin-authored Markdown article workflow in §6.
+2. Publish reliability notes only after an admin confirms a source. Notes in
+   `AI_DRAFT` and `REVIEW_REQUIRED` stay in Catalogue Admin.
+3. Revalidate research pages on demand after catalogue and reliability
+   changes. The API and web share `AUTH_SECRET` to authenticate the refresh.
+   Docker Compose supplies internal service URLs. Custom setups can set
+   `INTERNAL_WEB_URL` and `INTERNAL_API_URL`.

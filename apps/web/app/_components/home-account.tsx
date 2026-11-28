@@ -1,0 +1,38 @@
+'use client';
+
+import Link from 'next/link';
+import { Button } from '@vehicles-marketplace/ui-web';
+import { authClient, useSession } from '../_lib/auth-client';
+import { CompareLink } from './compare-selection';
+
+export function HomeAccount() {
+  const { data: session } = useSession();
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Link href="/ai-search" className="underline">
+        AI Search
+      </Link>
+      <CompareLink always />
+      {session ? (
+        <>
+          <Link href="/saved" className="underline">
+            My Garage
+          </Link>
+          <span className="text-sm text-textMuted">Signed in as {session.user.email}</span>
+          <Button variant="secondary" onClick={() => void authClient.signOut()}>
+            Log out
+          </Button>
+        </>
+      ) : (
+        <>
+          <Link href="/login" className="underline">
+            Log in
+          </Link>
+          <Link href="/register" className="underline">
+            Create an account
+          </Link>
+        </>
+      )}
+    </div>
+  );
+}

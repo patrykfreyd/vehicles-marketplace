@@ -1247,33 +1247,6 @@ export interface components {
       url?: string;
       licenseNote?: string;
     };
-    NoteListDto_Output: {
-      root?: {
-        id: string;
-        title: string;
-        body: string;
-        source: {
-          name: string;
-          url: string | null;
-        } | null;
-        /** @enum {string} */
-        scope: 'DERIVATIVE' | 'ENGINE';
-        /** @enum {string} */
-        status:
-          | 'IMPORTED'
-          | 'AI_DRAFT'
-          | 'REVIEW_REQUIRED'
-          | 'SOURCE_CONFIRMED'
-          | 'APPROVED'
-          | 'DEPRECATED';
-      }[];
-    };
-    NoteInputDto: {
-      /** @enum {string} */
-      scope: 'DERIVATIVE' | 'ENGINE';
-      title: string;
-      body: string;
-    };
     NoteDto_Output: {
       id: string;
       title: string;
@@ -1292,6 +1265,12 @@ export interface components {
         | 'SOURCE_CONFIRMED'
         | 'APPROVED'
         | 'DEPRECATED';
+    };
+    NoteInputDto: {
+      /** @enum {string} */
+      scope: 'DERIVATIVE' | 'ENGINE';
+      title: string;
+      body: string;
     };
     NoteReviewDto: {
       /** @enum {string} */
@@ -3209,6 +3188,26 @@ export interface components {
         widthMm?: number;
         heightMm?: number;
       };
+      summary?: {
+        variantCount: number;
+        bodyStyles: string[];
+        fuels: string[];
+        engines: {
+          label: string;
+          path: string;
+        }[];
+        equipment: string[];
+        powerBhp?: [number, number];
+        torqueNm?: [number, number];
+        zeroToSixtyTwoSeconds?: [number, number];
+        topSpeedMph?: [number, number];
+        lengthMm?: [number, number];
+        widthMm?: [number, number];
+        heightMm?: [number, number];
+        bootCapacityLitres?: [number, number];
+        combinedMpg?: [number, number];
+        insuranceGroup?: [number, number];
+      };
       equipment?: {
         name: string;
         /** @enum {string} */
@@ -3230,16 +3229,14 @@ export interface components {
     };
     MarketPricesDto_Output: {
       count: number;
-      minPence: number[];
-      medianPence: number[];
-      maxPence: number[];
+      minPence: number | null;
+      medianPence: number | null;
+      maxPence: number | null;
     };
-    ArticleListDto_Output: {
-      root?: {
-        slug: string;
-        title: string;
-        publishedAt: string | null;
-      }[];
+    ArticleSummaryDto_Output: {
+      slug: string;
+      title: string;
+      publishedAt: string | null;
     };
     ArticleDto_Output: {
       slug: string;
@@ -3247,17 +3244,17 @@ export interface components {
       publishedAt: string | null;
       id: string;
       bodyMarkdown: string;
-      relatedMakeId: string[];
-      relatedModelId: string[];
+      relatedMakeId: string | null;
+      relatedModelId: string | null;
     };
     PublicListingDto_Output: {
       id: string;
       title: string;
-      description: string[];
+      description: string | null;
       /** @enum {string} */
       status: 'LIVE' | 'RESERVED';
       pricePence: number;
-      location: string[];
+      location: string | null;
       images: string[];
       mileageMiles: number;
       firstRegisteredAt: string | null;
@@ -3265,14 +3262,13 @@ export interface components {
       model?: string;
       fuel?: string;
       bodyStyle?: string;
+      derivativeId?: string;
       researchPath?: string;
     };
-    SitemapDto_Output: {
-      root?: {
-        path: string;
-        /** Format: date-time */
-        updatedAt: string;
-      }[];
+    SitemapEntryDto_Output: {
+      path: string;
+      /** Format: date-time */
+      updatedAt: string;
     };
     ArticleInputDto: {
       slug: string;
@@ -3633,7 +3629,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['NoteListDto_Output'];
+          'application/json': components['schemas']['NoteDto_Output'][];
         };
       };
     };
@@ -4818,7 +4814,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ArticleListDto_Output'];
+          'application/json': components['schemas']['ArticleSummaryDto_Output'][];
         };
       };
     };
@@ -4879,7 +4875,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['SitemapDto_Output'];
+          'application/json': components['schemas']['SitemapEntryDto_Output'][];
         };
       };
     };
@@ -4898,7 +4894,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['ArticleListDto_Output'];
+          'application/json': components['schemas']['ArticleSummaryDto_Output'][];
         };
       };
     };

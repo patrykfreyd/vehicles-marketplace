@@ -81,4 +81,3 @@ ALTER TABLE "derivative_equipment" ADD CONSTRAINT "derivative_equipment_derivati
 
 -- AddForeignKey
 ALTER TABLE "derivative_equipment" ADD CONSTRAINT "derivative_equipment_equipment_id_fkey" FOREIGN KEY ("equipment_id") REFERENCES "equipment"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
