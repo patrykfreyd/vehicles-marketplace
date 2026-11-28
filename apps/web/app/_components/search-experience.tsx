@@ -318,7 +318,9 @@ function SearchForm({
         {cards.map((car) => (
           <article key={car.listingId} className="rounded-lg border p-4">
             <h2 className="text-xl font-semibold">
-              {car.makeName} {car.modelName} {car.derivativeName}
+              <Link href={`/listings/${car.listingId}`}>
+                {car.makeName} {car.modelName} {car.derivativeName}
+              </Link>
             </h2>
             <p>
               £{(car.pricePence / 100).toLocaleString('en-GB')} ·{' '}

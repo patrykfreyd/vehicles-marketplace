@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadEnv } from './index';
+import { loadEnv, redisConnectionOptions } from './index';
 
 const validEnv = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/marketplace',
@@ -7,10 +7,29 @@ const validEnv = {
   AUTH_SECRET: 'a-very-secret-value',
 };
 
+it('preserves Redis authentication, database and TLS when handing connections to BullMQ', () => {
+  expect(redisConnectionOptions('rediss://user:p%40ss@cache.example:6380/2')).toEqual({
+    host: 'cache.example',
+    port: 6380,
+    username: 'user',
+    password: 'p@ss',
+    db: 2,
+    tls: {},
+    maxRetriesPerRequest: null,
+  });
+});
+
 describe('loadEnv', () => {
   it('applies every default when only the required fields are set', () => {
     expect(loadEnv(validEnv)).toEqual({
       NODE_ENV: 'development',
+      OPENAI_DETAIL_MODEL: 'gpt-4o-mini',
+      DVSA_API_KEY: '',
+      DVSA_CLIENT_ID: '',
+      DVSA_CLIENT_SECRET: '',
+      DVSA_TOKEN_URL: '',
+      DVSA_SCOPE: 'https://tapi.dvsa.gov.uk/.default',
+      DVSA_API_BASE_URL: 'https://history.mot.api.gov.uk',
       APP_ENV: 'local',
       APP_URL: 'http://localhost:3000',
       API_URL: 'http://localhost:3001',

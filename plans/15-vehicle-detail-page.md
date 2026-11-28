@@ -1,6 +1,6 @@
 # Plan 15 — Vehicle Detail Page (Web + Mobile)
 
-Status: Draft
+Status: Complete — acceptance criteria verified on 2026-10-09
 Depends on: Plan 11 (Vehicle/Listing/history data), Plan 08 (catalogue
 spec data), Plan 12 (photo variants), Plan 13 (Similar Cars reuses the
 search service), Plan 04 (design system, the shared photo viewer this
@@ -168,34 +168,92 @@ same search service Plan 13 already built.
 
 ## 10. Acceptance criteria
 
-- [ ] The photo viewer correctly remembers independent Exterior/Interior
+- [x] The photo viewer correctly remembers independent Exterior/Interior
       positions across toggling, on both web and mobile, using the
       variants produced by Plan 12.
-- [ ] `GET /listings/:id/detail` returns one aggregated response covering
+- [x] `GET /listings/:id/detail` returns one aggregated response covering
       every section listed in §2, cached for 60s.
-- [ ] A listing's AI summary is generated once at publish time (verified:
+- [x] A listing's AI summary is generated once at publish time (verified:
       editing the listing's price doesn't regenerate it unless the edit
       is meaningful per the trigger rule; editing the description does).
-- [ ] Asking "what commonly goes wrong with this engine?" produces an
+- [x] Asking "what commonly goes wrong with this engine?" produces an
       answer framed as general knowledge; asking "does it have full
       service history?" produces an answer strictly grounded in this
       vehicle's actual `serviceHistoryType` field, never guessed.
-- [ ] `VehicleMotHistory` correctly reflects a fixture DVSA response,
+- [x] `VehicleMotHistory` correctly reflects a fixture DVSA response,
       including odometer readings usable for a basic mileage-consistency
       check.
-- [ ] The price assessment matches the expected band for a fixture set of
+- [x] The price assessment matches the expected band for a fixture set of
       comparable listings (e.g. a listing at the 10th percentile shows
       `GREAT_PRICE`).
-- [ ] Similar Cars excludes the current listing and returns only
+- [x] Similar Cars excludes the current listing and returns only
       `LIVE`/`RESERVED` results from the same generation.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 11. Open questions for you
+## 11. Confirmed decisions
 
-1. Confirm adding the DVSA MOT History integration now (§3) — it's a
-   second government API registration alongside Plan 10's DVLA VES; worth
-   it for the mileage-history value, or would you rather defer it?
-2. Confirm the placeholder price-banding approach in §5 — comfortable
-   shipping something visibly "good enough for now" that Plan 22 later
-   replaces, rather than delaying this whole page until Plan 22 exists?
-3. Confirm the proposed 30 questions/hour per-listing "Ask AI" rate limit.
+1. Confirmed: implement DVSA now; keys, secrets and live-provider setup are
+   deferred to initial deployment. `.env.example` and the deployment runbook
+   document every required setting. Local/Test can use fixtures; Production
+   never substitutes fixture MOT records.
+2. Confirmed: ship visibly provisional price bands until Plan 22 replaces them.
+3. Confirmed: 30 questions per rolling hour, per user and listing. Ask AI
+   requires registration and a verified email, enforced before the limiter.
+
+## 12. Implementation and verification notes
+
+- Web: `/listings/[id]`; mobile: `listings/[id]`. Search results and Similar
+  Cars link to the same page. Both platforms use the generated API client,
+  shared validation contract, presentation helpers and their `ui-*` components.
+- Reusable PhotoViewer components keep Exterior/Interior/Other positions
+  separately, preload adjacent processed variants, support swiping, and
+  handle empty galleries. Web also supports scoped arrow-key navigation.
+- Detail caches a consistently masked response for 60 seconds. Visibility
+  is checked before cache access; price/title/description updates produce a
+  new cache key. Vehicle/media/MOT changes become visible within the TTL.
+- Meaningful summary inputs include title, description, structured vehicle
+  facts, catalogue specification, equipment/modifications and MOT history.
+  Price-only changes do not change the summary fingerprint. Stale summaries
+  are hidden after inputs change until a matching replacement is available.
+  The worker's 15-minute reconciliation recovers missed jobs and detects
+  catalogue or image-detected equipment changes; successful MOT fetches are
+  cached for 24 hours, including empty results. Provider failures preserve
+  previously fetched history.
+- AI selects and orders recorded fact IDs; vehicle-specific prose is rendered
+  from recorded fields with seller/AI provenance, rather than accepting model
+  inventions. Service-history questions use the field directly. General
+  engine advice uses a separate prompt without vehicle-specific listing facts
+  and is explicitly labelled as general knowledge. Local/Test uses deterministic
+  responses when keys are absent; live-provider authentication and quality
+  checks remain part of initial deployment.
+- Comparable prices exclude the current listing, use the same derivative,
+  registration year ±1 and mileage ±15,000, with at least three comparables.
+  Quartile boundaries use tie-aware percentile ranks. Missing registration
+  year or insufficient data returns no assessment instead of a guessed band.
+- Existing catalogue data has no running-cost amounts or dimensions. Those
+  tabs explicitly disclose this; tax status and available specifications are
+  shown. No finance, stolen or VIN-check claims are made.
+- Schema migration: `20261009120000_plan_15_vehicle_detail` (applied locally).
+  The OpenAPI client has been regenerated.
+
+### Acceptance evidence (2026-10-09)
+
+| Area | Automated evidence |
+| --- | --- |
+| Web gallery | `packages/ui-web/src/components/photo-viewer.test.tsx`: independent positions, arrow keys, processed variants, empty/deleted photos |
+| Mobile gallery | `packages/ui-mobile/src/components/photo-viewer.test.tsx`: actual React Native component rendering, taps, swipe handlers, independent positions and adjacent prefetch |
+| Aggregation, cache and access | `apps/api/src/modules/listings/vehicle-detail.integration.test.ts`: real PostgreSQL/Redis, 60-second TTL, masking, price history, immediate hidden-listing denial |
+| Publish/edit summaries | API integration verifies enqueue triggers; `apps/worker/src/modules/vehicle-detail/vehicle-detail.processor.integration.test.ts` runs real BullMQ jobs and persists summaries/MOT, skips price-only regeneration and regenerates description changes |
+| Worker recovery | `vehicle-detail.processor.test.ts`: stale-generation rejection, hidden listings, separate MOT jobs, preserved history on provider errors and 24-hour freshness |
+| Grounding and MOT contract | `packages/vehicle-intelligence/src/intelligence.test.ts`: service-history fields, general-knowledge framing, fabricated fact-ID rejection, OAuth/token caching, fixture parsing, kilometre conversion and decreasing odometers |
+| Pricing and Similar Cars | Quartile/tie/small-sample unit tests plus real search integration covering current-listing exclusion, matching generation and live/reserved visibility |
+| Ask AI access and limit | Controller guard tests plus 31 concurrent Redis requests: exactly 30 accepted, 31st rejected, allowance restored after the rolling hour |
+
+Repository verification: `pnpm lint --concurrency=2`,
+`pnpm typecheck --concurrency=2`, `pnpm build --concurrency=2`, and
+`pnpm exec dotenv -e .env.local -- pnpm test --concurrency=1`.
+The test suite reports **598 passing tests**, including infrastructure tests.
+Lint retains three pre-existing React Hook Form compiler warnings in the
+catalogue/demo screens, with no errors. Concurrency was reduced after an
+initial simultaneous run exhausted test-worker startup time; no test was
+disabled to obtain a passing result.

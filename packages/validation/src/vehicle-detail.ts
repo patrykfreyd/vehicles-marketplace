@@ -1,0 +1,87 @@
+import { z } from 'zod';
+import { ListingSchema } from './listing/listing';
+import { VehicleSchema } from './vehicle/vehicle';
+import { MediaSchema } from './media/media';
+
+const text = z.string().min(1);
+const number = z.number().nullable();
+export const DetailDerivativeSchema = z.object({
+  id: text,
+  name: text,
+  generationId: text,
+  bodyStyle: text,
+  fuel: text,
+  doors: number,
+  seats: number,
+  engineCapacityCc: number,
+  cylinders: number,
+  configuration: text.nullable(),
+  aspiration: text.nullable(),
+  engineFamily: text.nullable(),
+  powerBhp: number,
+  torqueNm: number,
+  transmissions: z.array(text),
+  drivetrain: text,
+  zeroToSixtyTwoSeconds: number,
+  topSpeedMph: number,
+});
+export const PriceAssessmentSchema = z.object({
+  assessment: z.enum(['GREAT_PRICE', 'GOOD_PRICE', 'FAIR_PRICE', 'HIGH_PRICE']),
+  marketRangeLowPence: z.number().int(),
+  marketRangeHighPence: z.number().int(),
+  comparableCount: z.number().int(),
+  provisional: z.literal(true),
+});
+export const MotTestSchema = z.object({
+  testId: text,
+  testDate: text,
+  result: z.enum(['PASS', 'FAIL']),
+  odometerValue: z.number().int().nonnegative().nullable(),
+  odometerUnit: text.nullable(),
+  advisories: z.array(text),
+  defects: z.array(text),
+  fetchedAt: text,
+});
+export const VehicleDetailResponseSchema = z.object({
+  listing: ListingSchema,
+  vehicle: VehicleSchema,
+  derivative: DetailDerivativeSchema.nullable(),
+  generation: z
+    .object({ id: text, code: text, productionStartYear: z.number(), productionEndYear: number })
+    .nullable(),
+  model: z.object({ id: text, name: text }).nullable(),
+  make: z.object({ id: text, name: text }).nullable(),
+  media: z.array(MediaSchema),
+  equipment: z.array(z.object({ id: text, name: text, category: text, source: text })),
+  modifications: VehicleSchema.shape.modifications,
+  priceHistory: ListingSchema.shape.priceHistory,
+  priceAssessment: PriceAssessmentSchema.nullable(),
+  motHistory: z.array(MotTestSchema),
+  motFetchedAt: text.nullable(),
+  mileageConsistency: z.enum(['NO_DECREASE_DETECTED', 'DECREASE_DETECTED', 'INSUFFICIENT_DATA']),
+  sellerSummary: z.object({
+    displayName: text,
+    type: z.enum(['PRIVATE', 'DEALER']),
+    memberSince: text,
+  }),
+  aiSummary: z.object({ summary: text, generatedAt: text }).nullable(),
+  runningCosts: z.object({ taxStatus: text.nullable(), note: text }),
+  dimensions: z.object({ note: text }),
+});
+export type VehicleDetailResponse = z.infer<typeof VehicleDetailResponseSchema>;
+export type MotTest = z.infer<typeof MotTestSchema>;
+export const AskVehicleAiRequestSchema = z.object({ question: z.string().trim().min(1).max(1000) });
+export const AskVehicleAiResponseSchema = z.object({ answer: text });
+
+export const VEHICLE_DETAIL_TABS = [
+  'Overview',
+  'Specification',
+  'Equipment',
+  'Performance',
+  'Running Costs',
+  'Dimensions',
+  'History',
+  'MOT',
+  'Price History',
+  'Seller',
+] as const;

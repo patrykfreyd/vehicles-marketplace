@@ -73,8 +73,9 @@ interface SearchRow {
 export class SearchService {
   constructor(@Inject(STORAGE_SERVICE) private readonly storage: StorageService) {}
 
-  async search(input: SearchRequest): Promise<SearchResponse> {
+  async search(input: SearchRequest, excludeListingId?: string): Promise<SearchResponse> {
     const conditions = this.buildConditions(input);
+    if (excludeListingId) conditions.push(Prisma.sql`listings.id <> ${excludeListingId}`);
     const whereClause = Prisma.join(conditions, ' AND ');
     const orderBySql = this.buildOrderBy(input);
     const distanceSql = this.buildDistanceExpression(input);

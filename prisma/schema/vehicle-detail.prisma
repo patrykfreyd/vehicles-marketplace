@@ -1,0 +1,26 @@
+model ListingAiSummary {
+  id String @id
+  listingId String @unique @map("listing_id")
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  summary String @db.Text
+  inputHash String @map("input_hash")
+  generatedAt DateTime @default(now()) @map("generated_at")
+  @@map("listing_ai_summaries")
+}
+
+model VehicleMotHistory {
+  id String @id
+  vehicleId String @map("vehicle_id")
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  testId String @map("test_id")
+  testDate DateTime @map("test_date")
+  result String
+  odometerValue Int? @map("odometer_value")
+  odometerUnit String? @map("odometer_unit")
+  advisories String[] @default([])
+  defects String[] @default([])
+  fetchedAt DateTime @default(now()) @map("fetched_at")
+  @@unique([vehicleId, testId])
+  @@index([vehicleId])
+  @@map("vehicle_mot_history")
+}

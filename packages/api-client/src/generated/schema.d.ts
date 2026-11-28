@@ -244,6 +244,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/listings/{id}/detail': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['VehicleDetailController_detail'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/similar': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['VehicleDetailController_similar'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/ask-ai': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['VehicleDetailController_ask'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/vehicles': {
     parameters: {
       query?: never;
@@ -340,6 +388,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['SearchController_search'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/listings/{id}/media': {
     parameters: {
       query?: never;
@@ -414,22 +478,6 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['MediaController_retry'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/v1/search': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: operations['SearchController_search'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1010,6 +1058,352 @@ export interface components {
       /** @enum {string} */
       status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
     };
+    DetailDto_Output: {
+      listing: {
+        id: string;
+        vehicleId: string;
+        vehicle: {
+          id: string;
+          ownerId: string;
+          derivativeId: string | null;
+          vehicleLookupId: string | null;
+          registration: string;
+          firstRegisteredAt: string | null;
+          mileageMiles: number;
+          ownersCount: number | null;
+          colourFamily:
+            | (
+                | 'BLACK'
+                | 'WHITE'
+                | 'BLUE'
+                | 'RED'
+                | 'GREEN'
+                | 'GREY'
+                | 'SILVER'
+                | 'YELLOW'
+                | 'ORANGE'
+                | 'PURPLE'
+                | 'BROWN'
+                | 'BEIGE'
+              )
+            | null;
+          manufacturerColourId: string | null;
+          interiorDescription: string | null;
+          upholstery: string | null;
+          ukSupplied: boolean;
+          imported: boolean;
+          importCountry: string | null;
+          serviceHistoryType: ('FULL' | 'PARTIAL' | 'NONE' | 'UNKNOWN') | null;
+          mainDealerHistory: boolean | null;
+          serviceRecordsAvailable: boolean | null;
+          accidentDeclared: boolean;
+          writeOffCategory: ('CAT_A' | 'CAT_B' | 'CAT_S' | 'CAT_N') | null;
+          dvlaTaxStatus: string | null;
+          dvlaMotStatus: string | null;
+          dvlaMotExpiryDate: string | null;
+          createdAt: string;
+          updatedAt: string;
+          equipment: {
+            id: string;
+            vehicleId: string;
+            equipmentId: string;
+            /** @enum {string} */
+            source: 'SELLER_DECLARED' | 'AI_DETECTED';
+          }[];
+          modifications: {
+            id: string;
+            vehicleId: string;
+            /** @enum {string} */
+            category:
+              | 'ECU_TUNE'
+              | 'EXHAUST'
+              | 'INTAKE'
+              | 'FORCED_INDUCTION'
+              | 'SUSPENSION'
+              | 'BRAKES'
+              | 'WHEELS'
+              | 'BODYWORK'
+              | 'INTERIOR'
+              | 'AUDIO'
+              | 'OTHER';
+            brand: string | null;
+            product: string | null;
+            description: string | null;
+          }[];
+        };
+        sellerId: string;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        pricePence: number;
+        title: string | null;
+        description: string | null;
+        locationPostcodeArea: string | null;
+        locationCountry: string | null;
+        publishedAt: string | null;
+        reservedAt: string | null;
+        soldAt: string | null;
+        archivedAt: string | null;
+        createdAt: string;
+        updatedAt: string;
+        priceHistory: {
+          id: string;
+          pricePence: number;
+          changedAt: string;
+        }[];
+      };
+      vehicle: {
+        id: string;
+        ownerId: string;
+        derivativeId: string | null;
+        vehicleLookupId: string | null;
+        registration: string;
+        firstRegisteredAt: string | null;
+        mileageMiles: number;
+        ownersCount: number | null;
+        colourFamily:
+          | (
+              | 'BLACK'
+              | 'WHITE'
+              | 'BLUE'
+              | 'RED'
+              | 'GREEN'
+              | 'GREY'
+              | 'SILVER'
+              | 'YELLOW'
+              | 'ORANGE'
+              | 'PURPLE'
+              | 'BROWN'
+              | 'BEIGE'
+            )
+          | null;
+        manufacturerColourId: string | null;
+        interiorDescription: string | null;
+        upholstery: string | null;
+        ukSupplied: boolean;
+        imported: boolean;
+        importCountry: string | null;
+        serviceHistoryType: ('FULL' | 'PARTIAL' | 'NONE' | 'UNKNOWN') | null;
+        mainDealerHistory: boolean | null;
+        serviceRecordsAvailable: boolean | null;
+        accidentDeclared: boolean;
+        writeOffCategory: ('CAT_A' | 'CAT_B' | 'CAT_S' | 'CAT_N') | null;
+        dvlaTaxStatus: string | null;
+        dvlaMotStatus: string | null;
+        dvlaMotExpiryDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        equipment: {
+          id: string;
+          vehicleId: string;
+          equipmentId: string;
+          /** @enum {string} */
+          source: 'SELLER_DECLARED' | 'AI_DETECTED';
+        }[];
+        modifications: {
+          id: string;
+          vehicleId: string;
+          /** @enum {string} */
+          category:
+            | 'ECU_TUNE'
+            | 'EXHAUST'
+            | 'INTAKE'
+            | 'FORCED_INDUCTION'
+            | 'SUSPENSION'
+            | 'BRAKES'
+            | 'WHEELS'
+            | 'BODYWORK'
+            | 'INTERIOR'
+            | 'AUDIO'
+            | 'OTHER';
+          brand: string | null;
+          product: string | null;
+          description: string | null;
+        }[];
+      };
+      derivative: {
+        id: string;
+        name: string;
+        generationId: string;
+        bodyStyle: string;
+        fuel: string;
+        doors: number | null;
+        seats: number | null;
+        engineCapacityCc: number | null;
+        cylinders: number | null;
+        configuration: string | null;
+        aspiration: string | null;
+        engineFamily: string | null;
+        powerBhp: number | null;
+        torqueNm: number | null;
+        transmissions: string[];
+        drivetrain: string;
+        zeroToSixtyTwoSeconds: number | null;
+        topSpeedMph: number | null;
+      } | null;
+      generation: {
+        id: string;
+        code: string;
+        productionStartYear: number;
+        productionEndYear: number | null;
+      } | null;
+      model: {
+        id: string;
+        name: string;
+      } | null;
+      make: {
+        id: string;
+        name: string;
+      } | null;
+      media: {
+        id: string;
+        listingId: string;
+        category:
+          ('EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER') | null;
+        categoryConfidence: number | null;
+        categorySource: ('SELLER_DECLARED' | 'AI_DETECTED') | null;
+        /** @enum {string} */
+        status: 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED';
+        errorMessage: string | null;
+        originalUrl: string;
+        largeUrl: string | null;
+        mediumUrl: string | null;
+        thumbnailUrl: string | null;
+        position: number;
+        createdAt: string;
+        updatedAt: string;
+      }[];
+      equipment: {
+        id: string;
+        name: string;
+        category: string;
+        source: string;
+      }[];
+      modifications: {
+        id: string;
+        vehicleId: string;
+        /** @enum {string} */
+        category:
+          | 'ECU_TUNE'
+          | 'EXHAUST'
+          | 'INTAKE'
+          | 'FORCED_INDUCTION'
+          | 'SUSPENSION'
+          | 'BRAKES'
+          | 'WHEELS'
+          | 'BODYWORK'
+          | 'INTERIOR'
+          | 'AUDIO'
+          | 'OTHER';
+        brand: string | null;
+        product: string | null;
+        description: string | null;
+      }[];
+      priceHistory: {
+        id: string;
+        pricePence: number;
+        changedAt: string;
+      }[];
+      priceAssessment: {
+        /** @enum {string} */
+        assessment: 'GREAT_PRICE' | 'GOOD_PRICE' | 'FAIR_PRICE' | 'HIGH_PRICE';
+        marketRangeLowPence: number;
+        marketRangeHighPence: number;
+        comparableCount: number;
+        /** @constant */
+        provisional: true;
+      } | null;
+      motHistory: {
+        testId: string;
+        testDate: string;
+        /** @enum {string} */
+        result: 'PASS' | 'FAIL';
+        odometerValue: number | null;
+        odometerUnit: string | null;
+        advisories: string[];
+        defects: string[];
+        fetchedAt: string;
+      }[];
+      motFetchedAt: string | null;
+      /** @enum {string} */
+      mileageConsistency: 'NO_DECREASE_DETECTED' | 'DECREASE_DETECTED' | 'INSUFFICIENT_DATA';
+      sellerSummary: {
+        displayName: string;
+        /** @enum {string} */
+        type: 'PRIVATE' | 'DEALER';
+        memberSince: string;
+      };
+      aiSummary: {
+        summary: string;
+        generatedAt: string;
+      } | null;
+      runningCosts: {
+        taxStatus: string | null;
+        note: string;
+      };
+      dimensions: {
+        note: string;
+      };
+    };
+    SimilarDto_Output: {
+      items: {
+        listingId: string;
+        vehicleId: string;
+        pricePence: number;
+        title: string | null;
+        thumbnailUrl: string | null;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        publishedAt: string | null;
+        makeId: string;
+        makeName: string;
+        modelId: string;
+        modelName: string;
+        generationId: string;
+        generationCode: string;
+        derivativeId: string;
+        derivativeName: string;
+        /** @enum {string} */
+        bodyStyle:
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP';
+        /** @enum {string} */
+        fuel: 'PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN';
+        transmissions: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        /** @enum {string} */
+        drivetrain: 'FWD' | 'RWD' | 'AWD';
+        powerBhp: number | null;
+        mileageMiles: number;
+        firstRegisteredAt: string | null;
+        colourFamily:
+          | (
+              | 'BLACK'
+              | 'WHITE'
+              | 'BLUE'
+              | 'RED'
+              | 'GREEN'
+              | 'GREY'
+              | 'SILVER'
+              | 'YELLOW'
+              | 'ORANGE'
+              | 'PURPLE'
+              | 'BROWN'
+              | 'BEIGE'
+            )
+          | null;
+        locationPostcodeArea: string | null;
+        distanceMiles: number | null;
+      }[];
+      page: number;
+      pageSize: number;
+      total: number;
+      totalPages: number;
+      searchId: string;
+    };
+    AskRequestDto: {
+      question: string;
+    };
+    AskResponseDto_Output: {
+      answer: string;
+    };
     CreateVehicleRequestDto: {
       vehicleLookupId: string;
       mileageMiles: number;
@@ -1203,57 +1597,6 @@ export interface components {
       product: string | null;
       description: string | null;
     };
-    MediaDto_Output: {
-      id: string;
-      listingId: string;
-      category:
-        ('EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER') | null;
-      categoryConfidence: number | null;
-      categorySource: ('SELLER_DECLARED' | 'AI_DETECTED') | null;
-      /** @enum {string} */
-      status: 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED';
-      errorMessage: string | null;
-      originalUrl: string;
-      largeUrl: string | null;
-      mediumUrl: string | null;
-      thumbnailUrl: string | null;
-      position: number;
-      createdAt: string;
-      updatedAt: string;
-    };
-    MediaListDto_Output: {
-      root?: {
-        id: string;
-        listingId: string;
-        category:
-          ('EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER') | null;
-        categoryConfidence: number | null;
-        categorySource: ('SELLER_DECLARED' | 'AI_DETECTED') | null;
-        /** @enum {string} */
-        status: 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED';
-        errorMessage: string | null;
-        originalUrl: string;
-        largeUrl: string | null;
-        mediumUrl: string | null;
-        thumbnailUrl: string | null;
-        position: number;
-        createdAt: string;
-        updatedAt: string;
-      }[];
-    };
-    MediaCoverageDto_Output: {
-      counts: {
-        [key: string]: number;
-      };
-      missing: ('EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER')[];
-    };
-    ReorderMediaRequestDto: {
-      mediaIds: string[];
-    };
-    UpdateMediaCategoryRequestDto: {
-      /** @enum {string} */
-      category: 'EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER';
-    };
     SearchRequestDto: {
       query?: string;
       makeIds?: string[];
@@ -1363,6 +1706,57 @@ export interface components {
       total: number;
       totalPages: number;
       searchId: string;
+    };
+    MediaDto_Output: {
+      id: string;
+      listingId: string;
+      category:
+        ('EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER') | null;
+      categoryConfidence: number | null;
+      categorySource: ('SELLER_DECLARED' | 'AI_DETECTED') | null;
+      /** @enum {string} */
+      status: 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED';
+      errorMessage: string | null;
+      originalUrl: string;
+      largeUrl: string | null;
+      mediumUrl: string | null;
+      thumbnailUrl: string | null;
+      position: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+    MediaListDto_Output: {
+      root?: {
+        id: string;
+        listingId: string;
+        category:
+          ('EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER') | null;
+        categoryConfidence: number | null;
+        categorySource: ('SELLER_DECLARED' | 'AI_DETECTED') | null;
+        /** @enum {string} */
+        status: 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED';
+        errorMessage: string | null;
+        originalUrl: string;
+        largeUrl: string | null;
+        mediumUrl: string | null;
+        thumbnailUrl: string | null;
+        position: number;
+        createdAt: string;
+        updatedAt: string;
+      }[];
+    };
+    MediaCoverageDto_Output: {
+      counts: {
+        [key: string]: number;
+      };
+      missing: ('EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER')[];
+    };
+    ReorderMediaRequestDto: {
+      mediaIds: string[];
+    };
+    UpdateMediaCategoryRequestDto: {
+      /** @enum {string} */
+      category: 'EXTERIOR' | 'INTERIOR' | 'ENGINE' | 'BOOT' | 'DAMAGE' | 'DOCUMENT' | 'OTHER';
     };
     AiMessageRequestDto: {
       /** Format: uuid */
@@ -1992,6 +2386,73 @@ export interface operations {
       };
     };
   };
+  VehicleDetailController_detail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DetailDto_Output'];
+        };
+      };
+    };
+  };
+  VehicleDetailController_similar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SimilarDto_Output'];
+        };
+      };
+    };
+  };
+  VehicleDetailController_ask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AskRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AskResponseDto_Output'];
+        };
+      };
+    };
+  };
   VehiclesController_create: {
     parameters: {
       query?: never;
@@ -2127,6 +2588,29 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  SearchController_search: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SearchRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SearchResponseDto_Output'];
+        };
       };
     };
   };
@@ -2286,29 +2770,6 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MediaDto_Output'];
-        };
-      };
-    };
-  };
-  SearchController_search: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SearchRequestDto'];
-      };
-    };
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['SearchResponseDto_Output'];
         };
       };
     };

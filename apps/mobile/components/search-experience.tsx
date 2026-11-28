@@ -264,7 +264,9 @@ function SearchForm({
           style={rnStyle({ padding: 12, borderWidth: 1, borderRadius: 8, gap: 6 })}
         >
           <Text accessibilityRole="header">
-            {car.makeName} {car.modelName} {car.derivativeName}
+            <Link href={{ pathname: '/listings/[id]', params: { id: car.listingId } }}>
+              {car.makeName} {car.modelName} {car.derivativeName}
+            </Link>
           </Text>
           <Text>
             £{(car.pricePence / 100).toLocaleString('en-GB')} ·{' '}

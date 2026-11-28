@@ -49,6 +49,7 @@ model Listing {
 
   priceHistory ListingPriceHistory[]
   media        Media[]
+  aiSummary    ListingAiSummary?
 
   @@index([sellerId])
   @@index([status])

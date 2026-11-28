@@ -9,6 +9,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { db, type Listing as ListingRow } from '@vehicles-marketplace/db';
 import { createId } from '@vehicles-marketplace/utils';
@@ -24,6 +25,7 @@ import { maskRegistration } from '@vehicles-marketplace/validation';
 import { VehiclesService } from '../vehicles/vehicles.service';
 import { PostcodeNotFoundError, type PostcodeGeocoder } from './geocoding/postcode-geocoder';
 import { POSTCODE_GEOCODER } from './geocoding/postcode-geocoder.tokens';
+import { DetailJobsService } from './detail-jobs.service';
 
 /**
  * §7's allowed-transition table. `SOLD`/`ARCHIVED` have no outgoing
@@ -46,6 +48,7 @@ export class ListingsService {
   constructor(
     private readonly vehiclesService: VehiclesService,
     @Inject(POSTCODE_GEOCODER) private readonly postcodeGeocoder: PostcodeGeocoder,
+    @Optional() private readonly detailJobs?: DetailJobsService,
   ) {}
 
   /** §10's second acceptance criterion — creating against a vehicle the caller doesn't own is a 403 (`VehiclesService.requireOwnedVehicle` already draws exactly this line). */
@@ -174,6 +177,12 @@ export class ListingsService {
       return result;
     });
 
+    if (
+      (patch.description !== undefined && patch.description !== listing.description) ||
+      (patch.title !== undefined && patch.title !== listing.title)
+    ) {
+      await this.detailJobs?.refresh(updated.id);
+    }
     return this.getById(currentUser, updated.id);
   }
 
@@ -208,6 +217,7 @@ export class ListingsService {
       },
     });
 
+    if (targetStatus === 'LIVE') await this.detailJobs?.refresh(updated.id);
     return this.getById(currentUser, updated.id);
   }
 

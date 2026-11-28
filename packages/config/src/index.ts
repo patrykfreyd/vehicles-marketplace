@@ -83,6 +83,13 @@ export const EnvSchema = z.object({
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
   // Plan 14: independent from catalogue generation and image classification.
   OPENAI_SEARCH_MODEL: z.string().min(1).default('gpt-5.6-luna'),
+  OPENAI_DETAIL_MODEL: z.string().min(1).default('gpt-4o-mini'),
+  DVSA_API_KEY: z.string().default(''),
+  DVSA_CLIENT_ID: z.string().default(''),
+  DVSA_CLIENT_SECRET: z.string().default(''),
+  DVSA_TOKEN_URL: z.union([z.literal(''), z.string().url()]).default(''),
+  DVSA_SCOPE: z.string().default('https://tapi.dvsa.gov.uk/.default'),
+  DVSA_API_BASE_URL: z.string().url().default('https://history.mot.api.gov.uk'),
 
   // --- Plan 10 (DVLA Vehicle Lookup & Seller Matching) ---
   // DVLA Vehicle Enquiry Service (VES) API key — left blank until DVLA
@@ -131,6 +138,20 @@ export const EnvSchema = z.object({
 });
 
 export type Env = z.infer<typeof EnvSchema>;
+
+/** Pass owned connection options to BullMQ so queue shutdown closes its sockets. */
+export function redisConnectionOptions(value: string) {
+  const url = new URL(value);
+  return {
+    host: url.hostname,
+    port: Number(url.port || 6379),
+    username: url.username ? decodeURIComponent(url.username) : undefined,
+    password: url.password ? decodeURIComponent(url.password) : undefined,
+    db: Number(url.pathname.slice(1) || 0),
+    ...(url.protocol === 'rediss:' ? { tls: {} } : {}),
+    maxRetriesPerRequest: null,
+  };
+}
 
 /** Parses and validates `process.env` (or a supplied object) against `EnvSchema`. */
 export function loadEnv(env: Record<string, string | undefined> = process.env): Env {

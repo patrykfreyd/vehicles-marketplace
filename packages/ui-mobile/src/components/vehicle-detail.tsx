@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { VEHICLE_DETAIL_TABS, type VehicleDetailResponse } from '@vehicles-marketplace/validation';
+import { detailSections, money } from '@vehicles-marketplace/utils';
+import { PhotoViewer } from './photo-viewer';
+import { Button } from './button';
+import { Input } from './input';
+import { rnStyle } from '../lib/rn-style';
+import { useTheme } from '../theme/theme-provider';
+
+export function VehicleDetail({
+  detail: d,
+  verified,
+  onAsk,
+}: {
+  detail: VehicleDetailResponse;
+  verified: boolean;
+  onAsk: (question: string) => Promise<string>;
+}) {
+  const { tokens } = useTheme();
+  const [tab, setTab] = useState<string>('Overview');
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
+  const [busy, setBusy] = useState(false);
+  const sections = detailSections(d);
+  const text = rnStyle({ color: tokens.text });
+  const heading = rnStyle({ color: tokens.text, fontSize: 22, fontWeight: '600' });
+  const assessment = d.priceAssessment;
+  return (
+    <View style={rnStyle({ gap: 18 })}>
+      <PhotoViewer key={d.listing.id} media={d.media} />
+      <Text accessibilityRole="header" style={heading}>
+        {d.listing.title ?? `${d.make?.name ?? ''} ${d.derivative?.name ?? 'Vehicle'}`}
+      </Text>
+      <Text style={heading}>{money(d.listing.pricePence)}</Text>
+      <Text style={text}>
+        {d.listing.status} · {d.vehicle.mileageMiles.toLocaleString('en-GB')} miles ·{' '}
+        {d.listing.locationPostcodeArea ?? 'Location not supplied'}
+      </Text>
+      <Text style={text}>
+        {assessment
+          ? `${assessment.assessment.replaceAll('_', ' ')} · Provisional market range ${money(assessment.marketRangeLowPence)}–${money(assessment.marketRangeHighPence)}. Based on ${assessment.comparableCount} advertised comparables within one registration year and 15,000 miles; not a valuation.`
+          : 'Not enough comparable listings for a provisional price assessment.'}
+      </Text>
+      <View style={rnStyle({ flexDirection: 'row', gap: 8 })}>
+        <Button disabled variant="secondary">
+          Like
+        </Button>
+        <Button disabled variant="secondary">
+          Watch
+        </Button>
+        <Button disabled variant="secondary">
+          Compare
+        </Button>
+      </View>
+      <ScrollView
+        horizontal
+        accessibilityLabel="Vehicle detail sections"
+        showsHorizontalScrollIndicator
+      >
+        <View style={rnStyle({ flexDirection: 'row', gap: 8 })}>
+          {VEHICLE_DETAIL_TABS.map((t) => (
+            <Button
+              key={t}
+              variant={tab === t ? 'primary' : 'secondary'}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === t }}
+              onPress={() => setTab(t)}
+            >
+              {t}
+            </Button>
+          ))}
+        </View>
+      </ScrollView>
+      <Text accessibilityRole="header" style={heading}>
+        {tab}
+      </Text>
+      {sections[tab]!.map(([label, value], i) => (
+        <View
+          key={`${label}-${i}`}
+          style={rnStyle({
+            gap: 4,
+            paddingVertical: 8,
+            borderBottomWidth: 1,
+            borderColor: tokens.border,
+          })}
+        >
+          <Text style={rnStyle({ color: tokens.text, fontWeight: '600' })}>{label}</Text>
+          <Text style={text}>{value}</Text>
+        </View>
+      ))}
+      <Text accessibilityRole="header" style={heading}>
+        Ask AI about this car
+      </Text>
+      <Text style={text}>
+        {verified
+          ? 'Answers use recorded facts. General engine advice is labelled separately.'
+          : 'Sign in with a verified email to ask a question.'}
+      </Text>
+      <Input
+        accessibilityLabel="Question about this car"
+        value={question}
+        onChangeText={setQuestion}
+        maxLength={1000}
+        editable={verified && !busy}
+        placeholder="Does it have full service history?"
+      />
+      <Button
+        loading={busy}
+        disabled={!verified || !question.trim()}
+        onPress={async () => {
+          if (busy || !verified) return;
+          setBusy(true);
+          setAnswer('');
+          try {
+            setAnswer(await onAsk(question.trim()));
+          } catch (error) {
+            setAnswer(
+              error instanceof Error ? error.message : 'AI is unavailable. Please try again.',
+            );
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        Ask AI
+      </Button>
+      <Text accessibilityLiveRegion="polite" style={text}>
+        {answer}
+      </Text>
+    </View>
+  );
+}
