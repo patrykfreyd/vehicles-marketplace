@@ -1,0 +1,128 @@
+enum NotificationType {
+  NEW_MATCH
+  PRICE_REDUCTION
+  HIGH_INTEREST
+  NEW_ALTERNATIVE
+  AVAILABILITY_SOLD
+  NEW_WATCHLIST_DIGEST
+  TRAFFIC_SPIKE
+  NO_ENQUIRY_REMINDER
+  COMPETITOR_PRICE_DROP
+  NEW_ENQUIRY
+}
+
+enum NotificationCadence {
+  DAILY
+  INSTANT
+}
+
+enum NotificationChannel {
+  EMAIL
+  PUSH
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String           @map("user_id")
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  eventKey   String?          @map("event_key")
+  listingId  String?          @map("listing_id")
+  title      String
+  body       String
+  payload    Json?
+  inApp      Boolean          @map("in_app")
+  readAt     DateTime?        @map("read_at")
+  createdAt  DateTime         @default(now()) @map("created_at")
+  deliveries NotificationDelivery[]
+
+  @@unique([userId, type, eventKey])
+  @@index([userId, inApp, readAt])
+  @@index([userId, inApp, createdAt, id])
+  @@index([type, listingId, createdAt])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  userId       String           @map("user_id")
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         NotificationType
+  inAppEnabled Boolean          @map("in_app_enabled")
+  pushEnabled  Boolean          @map("push_enabled")
+  emailEnabled Boolean          @map("email_enabled")
+
+  @@id([userId, type])
+  @@map("notification_preferences")
+}
+
+model NotificationSchedule {
+  userId   String              @id @map("user_id")
+  user     User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cadence  NotificationCadence @default(DAILY)
+  time     String              @default("17:00")
+  timeZone String              @default("Europe/London") @map("time_zone")
+
+  @@map("notification_schedules")
+}
+
+model NotificationDigestEvent {
+  id          String           @id @default(cuid())
+  userId      String           @map("user_id")
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        NotificationType
+  eventKey    String           @map("event_key")
+  listingId   String           @map("listing_id")
+  title       String
+  body        String
+  payload     Json
+  deliverAt   DateTime         @map("deliver_at")
+  processedAt DateTime?        @map("processed_at")
+
+  @@unique([userId, type, eventKey])
+  @@index([processedAt, deliverAt])
+  @@index([userId, processedAt, deliverAt])
+  @@map("notification_digest_events")
+}
+
+model NotificationDelivery {
+  id             String              @id @default(cuid())
+  notificationId String              @map("notification_id")
+  notification   Notification        @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  channel        NotificationChannel
+  deviceTokenId  String?             @map("device_token_id")
+  deviceToken    DeviceToken?        @relation(fields: [deviceTokenId], references: [id], onDelete: Cascade)
+  attempts       Int                 @default(0)
+  nextAttemptAt  DateTime            @default(now()) @map("next_attempt_at")
+  finishedAt     DateTime?           @map("finished_at")
+  receiptId      String?             @map("receipt_id")
+
+  @@index([finishedAt, nextAttemptAt])
+  @@index([notificationId])
+  @@index([deviceTokenId])
+  @@map("notification_deliveries")
+}
+
+model SavedSearchMatch {
+  savedSearchId String      @map("saved_search_id")
+  savedSearch   SavedSearch @relation(fields: [savedSearchId], references: [id], onDelete: Cascade)
+  listingId     String      @map("listing_id")
+  listing       Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  notifiedAt    DateTime    @default(now()) @map("notified_at")
+
+  @@id([savedSearchId, listingId])
+  @@index([listingId])
+  @@map("saved_search_matches")
+}
+
+model DeviceToken {
+  id         String                 @id @default(cuid())
+  userId     String                 @map("user_id")
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token      String                 @unique
+  platform   String
+  createdAt  DateTime               @default(now()) @map("created_at")
+  deliveries NotificationDelivery[]
+
+  @@index([userId])
+  @@map("device_tokens")
+}

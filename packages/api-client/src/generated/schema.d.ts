@@ -532,6 +532,118 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['NotificationsController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/notifications/unread': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['NotificationsController_unread'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/notifications/{id}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['NotificationsController_read'];
+    trace?: never;
+  };
+  '/api/v1/notifications/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['NotificationsController_settings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/notifications/settings/preference': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['NotificationsController_preference'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/notifications/settings/schedule': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['NotificationsController_schedule'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/notifications/device-token': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['NotificationsController_registerDevice'];
+    post?: never;
+    delete: operations['NotificationsController_removeDevice'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/listings/{id}/media': {
     parameters: {
       query?: never;
@@ -2618,6 +2730,120 @@ export interface components {
       total: number;
       totalPages: number;
       searchId: string;
+    };
+    NotificationPageDto_Output: {
+      unreadCount: number;
+      items: {
+        id: string;
+        /** @enum {string} */
+        type:
+          | 'NEW_MATCH'
+          | 'PRICE_REDUCTION'
+          | 'HIGH_INTEREST'
+          | 'NEW_ALTERNATIVE'
+          | 'AVAILABILITY_SOLD'
+          | 'NEW_WATCHLIST_DIGEST'
+          | 'TRAFFIC_SPIKE'
+          | 'NO_ENQUIRY_REMINDER'
+          | 'COMPETITOR_PRICE_DROP'
+          | 'NEW_ENQUIRY';
+        title: string;
+        body: string;
+        payload: {
+          listingId?: string;
+          conversationId?: string;
+          savedSearchId?: string;
+          listingTitle?: string;
+          sellerAdvert?: boolean;
+          count?: number;
+        } | null;
+        readAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+      }[];
+      nextCursor?: string;
+    };
+    NotificationUnreadDto_Output: {
+      unreadCount: number;
+    };
+    NotificationSettingsDto_Output: {
+      schedule: {
+        /** @enum {string} */
+        cadence: 'DAILY' | 'INSTANT';
+        time: string;
+        timeZone: string;
+      };
+      preferences: {
+        /** @enum {string} */
+        type:
+          | 'NEW_MATCH'
+          | 'PRICE_REDUCTION'
+          | 'HIGH_INTEREST'
+          | 'NEW_ALTERNATIVE'
+          | 'AVAILABILITY_SOLD'
+          | 'NEW_WATCHLIST_DIGEST'
+          | 'TRAFFIC_SPIKE'
+          | 'NO_ENQUIRY_REMINDER'
+          | 'COMPETITOR_PRICE_DROP'
+          | 'NEW_ENQUIRY';
+        inAppEnabled: boolean;
+        pushEnabled: boolean;
+        emailEnabled: boolean;
+      }[];
+    };
+    NotificationPreferenceDto: {
+      /** @enum {string} */
+      type:
+        | 'NEW_MATCH'
+        | 'PRICE_REDUCTION'
+        | 'HIGH_INTEREST'
+        | 'NEW_ALTERNATIVE'
+        | 'AVAILABILITY_SOLD'
+        | 'NEW_WATCHLIST_DIGEST'
+        | 'TRAFFIC_SPIKE'
+        | 'NO_ENQUIRY_REMINDER'
+        | 'COMPETITOR_PRICE_DROP'
+        | 'NEW_ENQUIRY';
+      inAppEnabled: boolean;
+      pushEnabled: boolean;
+      emailEnabled: boolean;
+    };
+    NotificationPreferenceDto_Output: {
+      /** @enum {string} */
+      type:
+        | 'NEW_MATCH'
+        | 'PRICE_REDUCTION'
+        | 'HIGH_INTEREST'
+        | 'NEW_ALTERNATIVE'
+        | 'AVAILABILITY_SOLD'
+        | 'NEW_WATCHLIST_DIGEST'
+        | 'TRAFFIC_SPIKE'
+        | 'NO_ENQUIRY_REMINDER'
+        | 'COMPETITOR_PRICE_DROP'
+        | 'NEW_ENQUIRY';
+      inAppEnabled: boolean;
+      pushEnabled: boolean;
+      emailEnabled: boolean;
+    };
+    NotificationScheduleDto: {
+      /** @enum {string} */
+      cadence: 'DAILY' | 'INSTANT';
+      time: string;
+      timeZone: string;
+    };
+    NotificationScheduleDto_Output: {
+      /** @enum {string} */
+      cadence: 'DAILY' | 'INSTANT';
+      time: string;
+      timeZone: string;
+    };
+    RegisterDeviceTokenDto: {
+      token: string;
+      /** @enum {string} */
+      platform: 'ios' | 'android';
+    };
+    RemoveDeviceTokenDto: {
+      token: string;
     };
     MediaDto_Output: {
       id: string;
@@ -4783,6 +5009,174 @@ export interface operations {
         content: {
           'application/json': components['schemas']['SearchResponseDto_Output'];
         };
+      };
+    };
+  };
+  NotificationsController_list: {
+    parameters: {
+      query?: {
+        before?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPageDto_Output'];
+        };
+      };
+    };
+  };
+  NotificationsController_unread: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationUnreadDto_Output'];
+        };
+      };
+    };
+  };
+  NotificationsController_read: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationUnreadDto_Output'];
+        };
+      };
+    };
+  };
+  NotificationsController_settings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationSettingsDto_Output'];
+        };
+      };
+    };
+  };
+  NotificationsController_preference: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NotificationPreferenceDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPreferenceDto_Output'];
+        };
+      };
+    };
+  };
+  NotificationsController_schedule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NotificationScheduleDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationScheduleDto_Output'];
+        };
+      };
+    };
+  };
+  NotificationsController_registerDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegisterDeviceTokenDto'];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  NotificationsController_removeDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RemoveDeviceTokenDto'];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

@@ -64,6 +64,7 @@ model Listing {
   aiSummary    ListingAiSummary?
   metricsDaily ListingMetricsDaily[]
   metricsHourly ListingMetricsHourly[]
+  savedSearchMatches SavedSearchMatch[]
 
   @@index([sellerId])
   @@index([status])

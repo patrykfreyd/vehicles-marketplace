@@ -4,6 +4,10 @@ import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSession } from '../lib/auth-client';
 import { CompareProvider } from '../components/compare-selection';
+import {
+  MobileNotificationLink,
+  MobilePushNotifications,
+} from '../components/notification-navigation';
 
 /**
  * plans/07-authentication-authorization.md §7: "Session restoration on app
@@ -40,7 +44,8 @@ export default function RootLayout() {
       <ThemeProvider>
         <CompareProvider>
           <SessionGate>
-            <Stack />
+            <Stack screenOptions={{ headerRight: () => <MobileNotificationLink /> }} />
+            <MobilePushNotifications />
           </SessionGate>
         </CompareProvider>
         <ToastHost />
