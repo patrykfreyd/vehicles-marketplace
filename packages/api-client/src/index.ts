@@ -18,3 +18,4 @@ export type { paths } from './generated/schema';
 export function createApiClient(options: ClientOptions) {
   return createClient<paths>(options);
 }
+export { createImpressionBatcher } from './impression-batcher';

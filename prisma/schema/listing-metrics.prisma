@@ -1,0 +1,48 @@
+model ListingMetricsDaily {
+  id                String   @id
+  listingId         String   @map("listing_id")
+  listing           Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  date              DateTime @db.Date
+  searchImpressions Int      @default(0) @map("search_impressions")
+  feedImpressions   Int      @default(0) @map("feed_impressions")
+  views             Int      @default(0)
+  likes             Int      @default(0)
+  watchlists        Int      @default(0)
+  messages          Int      @default(0)
+  viewingRequests   Int      @default(0) @map("viewing_requests")
+
+  @@unique([listingId, date])
+  @@map("listing_metrics_daily")
+}
+
+model ListingMetricsHourly {
+  listingId         String   @map("listing_id")
+  listing           Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  hour              DateTime
+  searchImpressions Int      @default(0) @map("search_impressions")
+  feedImpressions   Int      @default(0) @map("feed_impressions")
+  views             Int      @default(0)
+
+  @@id([listingId, hour])
+  @@index([hour])
+  @@map("listing_metrics_hourly")
+}
+
+model MarketSnapshotDaily {
+  id               String   @id
+  derivativeId     String   @map("derivative_id")
+  date             DateTime @db.Date
+  liveListingCount Int      @map("live_listing_count")
+  medianPricePence Int      @map("median_price_pence")
+  listings         Json     // Membership and asking prices at the time of the snapshot.
+
+  @@unique([derivativeId, date])
+  @@index([date])
+  @@map("market_snapshots_daily")
+}
+
+model MarketSnapshotRun {
+  date DateTime @id @db.Date
+
+  @@map("market_snapshot_runs")
+}

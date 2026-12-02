@@ -24,6 +24,7 @@ import {
 } from '@vehicles-marketplace/validation';
 import { apiClient } from '../lib/api-client';
 import { useSession } from '../lib/auth-client';
+import { useListingImpressions } from '../lib/listing-impressions';
 import {
   appendFeed,
   mutateSavedState,
@@ -143,6 +144,7 @@ function Feed({
   userId?: string;
 }) {
   const { tokens } = useTheme();
+  const impressions = useListingImpressions('feed');
   const [entries, setEntries] = useState<FeedEntry[]>([]);
   const entriesRef = useRef(entries);
   const [height, setHeight] = useState(0);
@@ -287,13 +289,18 @@ function Feed({
       seen.current = id;
     }
   }, [entries, index, sessionId]);
-  const onViewable = useCallback(({ viewableItems }: { viewableItems: ViewToken<FeedEntry>[] }) => {
-    const next = viewableItems.find((item) => item.isViewable)?.index;
-    if (next !== null && next !== undefined) {
-      indexRef.current = next;
-      setIndex(next);
-    }
-  }, []);
+  const onViewable = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken<FeedEntry>[] }) => {
+      const visible = viewableItems.find((item) => item.isViewable);
+      if (visible) impressions.add(visible.item.item.listingId);
+      const next = visible?.index;
+      if (next !== null && next !== undefined) {
+        indexRef.current = next;
+        setIndex(next);
+      }
+    },
+    [impressions],
+  );
   const updateSaved = useCallback((id: string, saved: SavedState) => {
     entriesRef.current = entriesRef.current.map((e) =>
       e.item.listingId === id ? { ...e, saved } : e,

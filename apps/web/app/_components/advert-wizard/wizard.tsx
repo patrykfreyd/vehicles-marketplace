@@ -294,6 +294,7 @@ const filters: { status: ListingStatus; label: string }[] = [
   { status: 'DRAFT', label: 'Drafts' },
   { status: 'LIVE', label: 'Active' },
   { status: 'RESERVED', label: 'Reserved' },
+  { status: 'PAUSED', label: 'Paused' },
   { status: 'SOLD', label: 'Sold' },
 ];
 
@@ -429,7 +430,7 @@ function Adverts() {
                   {listing.pricePence > 0 ? money(listing.pricePence) : 'Price pending'}
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {status === 'DRAFT' ? (
                   verified && (
                     <>
@@ -443,6 +444,12 @@ function Adverts() {
                   )
                 ) : (
                   <>
+                    <Link
+                      className="underline"
+                      href={`/my-adverts/${encodeURIComponent(listing.id)}`}
+                    >
+                      Performance
+                    </Link>
                     <Link className="underline" href={`/listings/${listing.id}`}>
                       View advert
                     </Link>

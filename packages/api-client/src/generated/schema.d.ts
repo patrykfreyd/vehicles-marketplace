@@ -692,6 +692,86 @@ export interface paths {
     patch: operations['AdvertAssistanceController_setCover'];
     trace?: never;
   };
+  '/api/v1/listings/impressions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['SellerPerformanceController_recordImpressions'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/funnel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SellerPerformanceController_funnel'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/advert-score': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SellerPerformanceController_score'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/competitor-intelligence': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SellerPerformanceController_competitorIntelligence'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/coach': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['SellerPerformanceController_coach'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/discover/feed': {
     parameters: {
       query?: never;
@@ -2609,6 +2689,88 @@ export interface components {
     };
     CoverSuggestionDto_Output: {
       coverMediaId: string;
+    };
+    ImpressionBatchDto: {
+      /** @enum {string} */
+      surface: 'search' | 'feed';
+      listingIds: string[];
+    };
+    FunnelDto_Output: {
+      searchImpressions: number;
+      feedImpressions: number;
+      views: number;
+      likes: number;
+      watchlists: number;
+      messages: number;
+      viewingRequests: number;
+      sold: boolean;
+      timeline: {
+        searchImpressions: number;
+        feedImpressions: number;
+        views: number;
+        likes: number;
+        watchlists: number;
+        messages: number;
+        viewingRequests: number;
+        /** Format: date-time */
+        start: string;
+      }[];
+      priceChanges: {
+        /** Format: date-time */
+        changedAt: string;
+        changePence: number;
+      }[];
+    };
+    AdvertScoreDto_Output: {
+      total: number;
+      breakdown: {
+        price: number | null;
+        photos: number | null;
+        description: number | null;
+        completeness: number | null;
+        engagement: number | null;
+        sellerResponsiveness: number | null;
+      };
+      engagement: {
+        viewRate: number | null;
+        saveRate: number | null;
+        medianViewRate: number | null;
+        medianSaveRate: number | null;
+      };
+    };
+    CompetitorIntelligenceDto_Output: {
+      comparableCount: number;
+      activeComparableCount: number;
+      priceRank: number | null;
+      mileageRank: number | null;
+      specificationPercentile: number | null;
+      engagementPercentile: number | null;
+      medianDaysAdvertised: number | null;
+      daysAdvertised: number | null;
+      marketMovements: {
+        since: string | null;
+        pricesReducedCount: number | null;
+        listingsRemovedCount: number | null;
+        medianPriceChangePence: number | null;
+      };
+    };
+    SellerCoachDto_Output: {
+      diagnosis: string;
+      recommendations: {
+        text: string;
+        /** @enum {string} */
+        actionType:
+          | 'CHANGE_COVER_PHOTO'
+          | 'REVIEW_PRICE'
+          | 'ADD_PHOTOS'
+          | 'IMPROVE_DESCRIPTION'
+          | 'COMPLETE_SPECIFICATION';
+        actionTarget: {
+          /** @enum {string} */
+          method: 'POST' | 'PATCH';
+          path: string;
+        };
+      }[];
     };
     FeedDto_Output: {
       items: {
@@ -4899,6 +5061,113 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MediaDto_Output'];
+        };
+      };
+    };
+  };
+  SellerPerformanceController_recordImpressions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImpressionBatchDto'];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SellerPerformanceController_funnel: {
+    parameters: {
+      query?: {
+        range?: '24h' | '7d' | '30d' | 'lifetime';
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FunnelDto_Output'];
+        };
+      };
+    };
+  };
+  SellerPerformanceController_score: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdvertScoreDto_Output'];
+        };
+      };
+    };
+  };
+  SellerPerformanceController_competitorIntelligence: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompetitorIntelligenceDto_Output'];
+        };
+      };
+    };
+  };
+  SellerPerformanceController_coach: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerCoachDto_Output'];
         };
       };
     };

@@ -221,10 +221,10 @@ export class MediaService {
     return this.coverageForListing(listingId);
   }
 
-  async coverageForListing(listingId: string): Promise<MediaCoverage> {
+  async coverageForListing(listingId: string, processedOnly = false): Promise<MediaCoverage> {
     const rows = await db.media.groupBy({
       by: ['category'],
-      where: { listingId },
+      where: { listingId, status: processedOnly ? 'DONE' : undefined },
       _count: { _all: true },
     });
 

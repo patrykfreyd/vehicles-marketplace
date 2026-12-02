@@ -267,6 +267,7 @@ const filters: { status: ListingStatus; label: string }[] = [
   { status: 'DRAFT', label: 'Drafts' },
   { status: 'LIVE', label: 'Active' },
   { status: 'RESERVED', label: 'Reserved' },
+  { status: 'PAUSED', label: 'Paused' },
   { status: 'SOLD', label: 'Sold' },
 ];
 
@@ -409,6 +410,11 @@ function Adverts({ verified }: { verified: boolean }) {
               )
             ) : (
               <>
+                <WizardLink
+                  href={{ pathname: '/my-adverts/[listingId]', params: { listingId: listing.id } }}
+                >
+                  Performance
+                </WizardLink>
                 <WizardLink href={{ pathname: '/listings/[id]', params: { id: listing.id } }}>
                   View advert
                 </WizardLink>

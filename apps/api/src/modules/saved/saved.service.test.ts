@@ -6,9 +6,13 @@ import type { SearchService } from '../search/search.service';
 vi.mock('@vehicles-marketplace/db', async (original) => ({
   ...(await original<typeof import('@vehicles-marketplace/db')>()),
   db: {
+    $transaction: vi.fn(),
+    $executeRaw: vi.fn(),
     like: { findMany: vi.fn(), count: vi.fn() },
     watchlist: { findMany: vi.fn(), count: vi.fn() },
     listing: { findUnique: vi.fn() },
+    listingMetricsDaily: { upsert: vi.fn() },
+    listingMetricsHourly: { upsert: vi.fn() },
     recentlyViewed: { findMany: vi.fn(), upsert: vi.fn() },
     collection: {
       findMany: vi.fn(),
@@ -50,7 +54,12 @@ beforeEach(() => {
 
 describe('SavedService', () => {
   it('upserts repeated views by user and listing so they reorder without duplicates', async () => {
-    vi.mocked(db.listing.findUnique).mockResolvedValue({ id: 'lst_a' } as never);
+    vi.mocked(db.$transaction).mockImplementation(async (callback) => callback(db));
+    vi.mocked(db.$executeRaw).mockResolvedValue(1);
+    vi.mocked(db.listing.findUnique).mockResolvedValue({
+      sellerId: 'usr_seller',
+      status: 'LIVE',
+    } as never);
     vi.mocked(db.recentlyViewed.upsert).mockResolvedValue({
       id: 'rvw_a',
       userId: 'usr_a',
@@ -60,6 +69,8 @@ describe('SavedService', () => {
     await service.recordView('usr_a', 'lst_a');
     await service.recordView('usr_a', 'lst_a');
     expect(db.recentlyViewed.upsert).toHaveBeenCalledTimes(2);
+    expect(db.listingMetricsDaily.upsert).toHaveBeenCalledTimes(2);
+    expect(db.listingMetricsHourly.upsert).toHaveBeenCalledTimes(2);
     expect(db.recentlyViewed.upsert).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: { userId_listingId: { userId: 'usr_a', listingId: 'lst_a' } },

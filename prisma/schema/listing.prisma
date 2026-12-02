@@ -23,6 +23,7 @@ model Listing {
   status         ListingStatus @default(DRAFT)
   pricePence     Int           @map("price_pence")
   soldPricePence Int?          @map("sold_price_pence")
+  viewCount      Int           @default(0) @map("view_count")
   title       String?
   description String?       @db.Text
   lastGeneratedAdvert Json?  @map("last_generated_advert")
@@ -61,6 +62,8 @@ model Listing {
   recentlyViewed  RecentlyViewed[]
   media        Media[]
   aiSummary    ListingAiSummary?
+  metricsDaily ListingMetricsDaily[]
+  metricsHourly ListingMetricsHourly[]
 
   @@index([sellerId])
   @@index([status])

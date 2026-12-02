@@ -57,7 +57,9 @@ function Detail({ id, verified }: { id: string; verified: boolean }) {
           );
         if (!controller.signal.aborted) {
           setDetail(VehicleDetailResponseSchema.parse(result.data));
-          void apiClient.POST('/api/v1/listings/{id}/view', { params: { path: { id } } });
+          void apiClient
+            .POST('/api/v1/listings/{id}/view', { params: { path: { id } } })
+            .catch(() => {});
         }
       } catch (e) {
         if (!controller.signal.aborted)

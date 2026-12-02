@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { db } from '@vehicles-marketplace/db';
 import { assessComparablePrices } from '@vehicles-marketplace/vehicle-intelligence';
 import type { PriceAssessment } from '@vehicles-marketplace/validation';
-import { SearchService, type ComparableListing } from '../search/search.service';
+import {
+  SearchService,
+  type ComparableFilters,
+  type ComparableListing,
+} from '../search/search.service';
 
 const PREFERRED_COMPARABLE_COUNT = 5;
 const MILEAGE_TOLERANCE_PERCENT = 15;
@@ -18,6 +22,7 @@ interface ValuationVehicle {
 interface ComparableSet {
   comparables: ComparableListing[];
   tier?: Tier;
+  filters?: ComparableFilters;
 }
 
 @Injectable()
@@ -48,18 +53,19 @@ export class PricingService {
     ];
     let result: ComparableSet = { comparables: [] };
     for (const { tier, filters: catalogue } of tiers) {
-      const comparables = await this.search.findComparableListings(
-        { ...filters, ...catalogue },
-        vehicle.id,
-      );
-      result = { comparables, tier };
+      const criteria = { ...filters, ...catalogue };
+      const comparables = await this.search.findComparableListings(criteria, vehicle.id);
+      result = { comparables, tier, filters: criteria };
       if (comparables.length >= PREFERRED_COMPARABLE_COUNT) break;
     }
     return result;
   }
 
   async assess(vehicle: ValuationVehicle, pricePence: number) {
-    const { comparables, tier } = await this.comparablesFor(vehicle);
+    return this.assessSet(await this.comparablesFor(vehicle), pricePence);
+  }
+
+  assessSet({ comparables, tier }: ComparableSet, pricePence: number) {
     return assessComparablePrices(
       pricePence,
       comparables.map(({ pricePence, status }) => ({ pricePence, sold: status === 'SOLD' })),

@@ -22,3 +22,8 @@ export const CurrentUser = createParamDecorator(
     return request.user;
   },
 );
+
+export const OptionalCurrentUser = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): CurrentUserType | undefined =>
+    ctx.switchToHttp().getRequest<Request>().user,
+);

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { VehicleDetail, Button } from '@vehicles-marketplace/ui-web';
 import {
@@ -23,6 +23,16 @@ export function VehicleDetailPage({
   publicPreview?: ReactNode;
 }) {
   const { data: session, isPending } = useSession();
+  const showingPublicPreview = Boolean(publicPreview) && !session && !isPending;
+  const viewedPreview = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (showingPublicPreview && viewedPreview.current !== id) {
+      viewedPreview.current = id;
+      void apiClient
+        .POST('/api/v1/listings/{id}/view', { params: { path: { id } } })
+        .catch(() => {});
+    }
+  }, [id, showingPublicPreview]);
   if (isPending) return publicPreview ?? <p role="status">Loading account…</p>;
   if (!session)
     return (
@@ -72,7 +82,9 @@ function Detail({
           );
         if (!controller.signal.aborted) {
           setDetail(VehicleDetailResponseSchema.parse(result.data));
-          void apiClient.POST('/api/v1/listings/{id}/view', { params: { path: { id } } });
+          void apiClient
+            .POST('/api/v1/listings/{id}/view', { params: { path: { id } } })
+            .catch(() => {});
         }
       } catch (e) {
         if (!controller.signal.aborted)

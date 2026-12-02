@@ -4,6 +4,10 @@ import type { Env } from '@vehicles-marketplace/config';
 
 const SelectionSchema = z.object({ factIds: z.array(z.string()) });
 const AdvertSelectionSchema = SelectionSchema.extend({ titleId: z.string() });
+const CoachSelectionSchema = z.object({
+  diagnosisId: z.string(),
+  actionIds: z.array(z.string()).max(5),
+});
 export class VehicleAi {
   private readonly client: OpenAI;
   constructor(
@@ -91,6 +95,32 @@ export class VehicleAi {
       { maxRetries: 0 },
     );
     return AdvertSelectionSchema.parse(JSON.parse(response.choices[0]?.message.content ?? '{}'));
+  }
+
+  async selectCoach(
+    metrics: unknown,
+    diagnoses: Record<string, string>,
+    actions: Record<string, string>,
+  ) {
+    if (!this.env.OPENAI_API_KEY) throw new Error('Vehicle AI is not configured');
+    const response = await this.client.chat.completions.create(
+      {
+        model: this.env.OPENAI_DETAIL_MODEL,
+        store: false,
+        max_completion_tokens: 500,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content:
+              'Prioritize the seller’s most useful improvements using only the verified metrics supplied. Choose one supplied diagnosis ID and order up to three supplied action IDs by relevance. Return only JSON: {"diagnosisId":"id","actionIds":["id"]}. Never generate statistics, claims, prose or new IDs.',
+          },
+          { role: 'user', content: JSON.stringify({ metrics, diagnoses, actions }) },
+        ],
+      },
+      { maxRetries: 0 },
+    );
+    return CoachSelectionSchema.parse(JSON.parse(response.choices[0]?.message.content ?? '{}'));
   }
   async general(engine: string, question: string): Promise<string> {
     if (!this.env.OPENAI_API_KEY) {

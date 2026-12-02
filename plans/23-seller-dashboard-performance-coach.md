@@ -1,6 +1,6 @@
 # Plan 23 — Seller Dashboard, Advert Performance & AI Seller Coach
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 11 (`Listing`), Plan 12 (photo coverage feeds Advert
 Score), Plan 16/17 (`Like`/`Watchlist` tables reused for funnel counts),
 Plan 21 (completeness score feeds Advert Score), Plan 22 (comparable-set
@@ -129,7 +129,7 @@ GET /api/v1/listings/:id/competitor-intelligence
 
 ```text
 GET /api/v1/listings/:id/coach
-  → Claude call (same provider/setup as Plan 14/15/21), given ONLY the
+  → Existing vehicle AI provider, given ONLY the
     already-computed real numbers from §5 as context — funnel figures,
     advert score breakdown, comparable-set benchmarks
   → { diagnosis: string, recommendations: [{ text, actionType, actionTarget }] }
@@ -157,32 +157,55 @@ recommendation is always a real, clickable action, not just advice text.
 
 ## 8. Acceptance criteria
 
-- [ ] The impression-batching endpoint correctly increments Redis
+- [x] The impression-batching endpoint correctly increments Redis
       counters and the nightly job flushes them into
       `ListingMetricsDaily` accurately against a fixture batch.
-- [ ] The funnel endpoint reproduces the mockup's own worked example
+- [x] The funnel endpoint reproduces the mockup's own worked example
       shape (impressions → views → likes → watchlists → enquiries →
       viewing requests) against equivalent fixture data.
-- [ ] Every Advert Score sub-score is independently verifiable — e.g.
+- [x] Every Advert Score sub-score is independently verifiable — e.g.
       changing a fixture listing's photo coverage changes only the Photos
       sub-score, not others.
-- [ ] The AI Coach's diagnosis text never states a number that doesn't
+- [x] The AI Coach's diagnosis text never states a number that doesn't
       match the real computed funnel/score data it was given (same
       hallucination test pattern as Plans 14/15/18/21).
-- [ ] Each Coach recommendation's `actionType` maps to a real, working
+- [x] Each Coach recommendation's `actionType` maps to a real, working
       endpoint.
-- [ ] Competitor Intelligence's comparable count matches what Plan 22's
+- [x] Competitor Intelligence's comparable count matches what Plan 22's
       price-assessment endpoint reports for the same listing (same
       underlying query, not a diverging count).
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 9. Open questions for you
+## 9. Confirmed decisions
 
-1. Confirm the impression-counting approach in §3/§4 — comfortable with
-   this plan owning a simpler, separate counter system now rather than
-   waiting for Plan 27's richer pipeline?
-2. Confirm shipping the funnel with Enquiries/Viewing Requests as
-   placeholder zeros until Plan 25/26 land, rather than sequencing this
-   plan after both.
-3. Any specific weighting you want for the Advert Score sub-scores
-   (§3), or is an even/reasonable default fine to start with?
+1. Plan 23 owns the batched impression counters.
+2. Enquiries and Viewing Requests start at zero until Plans 25 and 26 ship.
+3. The Advert Score uses equal weights for available components.
+
+## 10. Implementation details
+
+- Open **My Adverts → Performance** on web or mobile. The 24h range uses
+  the current UTC hour and the previous 23 hourly buckets. The 7d and
+  30d ranges include the current UTC day. Lifetime uses daily buckets.
+  Sold shows the advert's current status in every range.
+- Search and Discover count cards when they become visible. The
+  dashboard includes pending Redis counts. The worker flushes completed
+  days and captures the live market at 00:05 UTC.
+- Price uses Plan 22's assessment bands, from 100 for Great Price to
+  90 for Good Price, 75 for Fair Price, and 40 for High Price. Photos use
+  Plan 12's recommended coverage for processed images. Description and
+  vehicle completeness use their respective Plan 21 checks. Engagement
+  compares views per impression and saves per view with the comparable
+  medians over 30 days. A positive rate matching its median earns 70
+  points. Scores scale with the rate and are capped at 100. Seller
+  responsiveness is unavailable until messaging ships.
+- Active market ranks use the advertised subset of the Plan 22 comparable
+  set. The API's overall comparable count includes confirmed sales used by
+  the valuation engine. Recorded equipment counts use seller-declared
+  equipment. Market movements compare listing IDs and asking prices with
+  the earliest snapshot available in the last seven days.
+- Seller Coach uses the OpenAI configuration shared by the existing
+  advert and vehicle-detail features. The model chooses from supplied
+  diagnoses and actions. Server-rendered text supplies every statistic,
+  and the same verified options populate recommendations when the
+  provider is unavailable.
