@@ -1,7 +1,7 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
-import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Env } from '@vehicles-marketplace/config';
+import { NOTIFICATIONS_QUEUE, type Env } from '@vehicles-marketplace/config';
 import type { Queue } from 'bullmq';
 import Redis from 'ioredis';
 import {
@@ -110,6 +110,7 @@ export class ListingMetricsProcessor extends WorkerHost implements OnModuleInit,
   constructor(
     @InjectQueue(LISTING_METRICS_QUEUE) private readonly queue: Queue,
     config: ConfigService<Env, true>,
+    @Optional() @InjectQueue(NOTIFICATIONS_QUEUE) private readonly notificationsQueue?: Queue,
   ) {
     super();
     this.redis = new Redis(config.get('REDIS_URL', { infer: true }), { lazyConnect: true });
@@ -142,5 +143,16 @@ export class ListingMetricsProcessor extends WorkerHost implements OnModuleInit,
     await flushImpressions(this.redis, today);
     await snapshotMarket(new Date(today));
     await db.listingMetricsHourly.deleteMany({ where: { hour: { lt: new Date(today - DAY_MS) } } });
+    await this.notificationsQueue?.add(
+      'nightly-alerts',
+      { day: new Date(today).toISOString() },
+      {
+        jobId: `notification-alerts-${today}`,
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 30_000 },
+        removeOnComplete: 14,
+        removeOnFail: 20,
+      },
+    );
   }
 }

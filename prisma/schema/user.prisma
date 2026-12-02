@@ -38,6 +38,11 @@ model User {
   messages       Message[]
   vehicleLookups VehicleLookup[]
   articles       Article[]
+  notifications Notification[]
+  notificationPreferences NotificationPreference[]
+  notificationSchedule NotificationSchedule?
+  notificationDigestEvents NotificationDigestEvent[]
+  deviceTokens DeviceToken[]
 
   @@map("users")
 }

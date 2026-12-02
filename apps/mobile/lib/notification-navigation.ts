@@ -1,0 +1,15 @@
+import type { Href } from 'expo-router';
+import {
+  notificationDestination,
+  type NotificationPayload,
+} from '@vehicles-marketplace/validation';
+
+export function notificationHref(payload: NotificationPayload | null): Href | undefined {
+  const destination = notificationDestination(payload);
+  if (destination?.kind === 'listing')
+    return { pathname: '/listings/[id]', params: { id: destination.id } };
+  if (destination?.kind === 'advert')
+    return { pathname: '/my-adverts/[listingId]', params: { listingId: destination.id } };
+  if (destination?.kind === 'conversation')
+    return `/messages/${encodeURIComponent(destination.id)}` as Href;
+}

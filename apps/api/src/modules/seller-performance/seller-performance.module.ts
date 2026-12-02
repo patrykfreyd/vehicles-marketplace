@@ -16,5 +16,6 @@ import { SellerPerformanceService } from './seller-performance.service';
     SellerPerformanceService,
     SellerCoachService,
   ],
+  exports: [SellerCoachService],
 })
 export class SellerPerformanceModule {}

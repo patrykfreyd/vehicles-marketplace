@@ -12,7 +12,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { db, type Listing as ListingRow, type Prisma } from '@vehicles-marketplace/db';
-import { createId } from '@vehicles-marketplace/utils';
+import { createId, money } from '@vehicles-marketplace/utils';
 import type {
   CreateListingRequest,
   CurrentUser as CurrentUserType,
@@ -26,6 +26,8 @@ import { VehiclesService } from '../vehicles/vehicles.service';
 import { PostcodeNotFoundError, type PostcodeGeocoder } from './geocoding/postcode-geocoder';
 import { POSTCODE_GEOCODER } from './geocoding/postcode-geocoder.tokens';
 import { DetailJobsService } from './detail-jobs.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { PricingService } from '../pricing/pricing.service';
 
 /**
  * §7's allowed-transition table. `SOLD`/`ARCHIVED` have no outgoing
@@ -49,6 +51,8 @@ export class ListingsService {
     private readonly vehiclesService: VehiclesService,
     @Inject(POSTCODE_GEOCODER) private readonly postcodeGeocoder: PostcodeGeocoder,
     @Optional() private readonly detailJobs?: DetailJobsService,
+    @Optional() private readonly notifications?: NotificationsService,
+    @Optional() private readonly pricing?: PricingService,
   ) {}
 
   /** §10's second acceptance criterion — creating against a vehicle the caller doesn't own is a 403 (`VehiclesService.requireOwnedVehicle` already draws exactly this line). */
@@ -173,9 +177,19 @@ export class ListingsService {
         if (listing.status === 'SOLD' || listing.status === 'ARCHIVED') {
           throw new ConflictException('Cannot change the price of a sold or archived listing.');
         }
+        const eventKey = createId('lph');
         await tx.listingPriceHistory.create({
-          data: { id: createId('lph'), listingId, pricePence: result.pricePence },
+          data: { id: eventKey, listingId, pricePence: result.pricePence },
         });
+        if (PUBLICLY_VISIBLE_STATUSES.has(result.status) && result.pricePence < listing.pricePence)
+          await this.notifyWatchers(
+            tx,
+            result,
+            'PRICE_REDUCTION',
+            'Watchlist price drop',
+            `${result.title || 'A car on your watchlist'} dropped from ${money(listing.pricePence)} to ${money(result.pricePence)}.`,
+            eventKey,
+          );
       }
       return result;
     });
@@ -229,11 +243,79 @@ export class ListingsService {
           current,
           listing.status === 'DRAFT' && current.wizardStep !== null,
         );
+        if (!listing.publishedAt) await this.notifyAlternatives(tx, current);
       }
+      if (targetStatus === 'SOLD')
+        await this.notifyWatchers(
+          tx,
+          listing,
+          'AVAILABILITY_SOLD',
+          'A watched car has sold',
+          `${listing.title || 'A car on your watchlist'} has been marked as sold.`,
+          `sold:${listingId}`,
+        );
     });
 
     if (targetStatus === 'LIVE') await this.detailJobs?.refresh(listingId);
     return this.getById(currentUser, listingId);
+  }
+
+  private async notifyWatchers(
+    tx: Prisma.TransactionClient,
+    listing: ListingRow,
+    type: 'PRICE_REDUCTION' | 'AVAILABILITY_SOLD',
+    title: string,
+    body: string,
+    eventKey: string,
+  ) {
+    if (!this.notifications) return;
+    const watchers = await tx.watchlist.findMany({
+      where: { listingId: listing.id },
+      select: { userId: true },
+    });
+    await this.notifications.notifyRecipients(
+      tx,
+      watchers.map(({ userId }) => userId),
+      type,
+      title,
+      body,
+      { listingId: listing.id },
+      eventKey,
+    );
+  }
+
+  private async notifyAlternatives(tx: Prisma.TransactionClient, listing: ListingRow) {
+    if (!this.notifications || !this.pricing) return;
+    const vehicle = await tx.vehicle.findUniqueOrThrow({
+      where: { id: listing.vehicleId },
+      select: {
+        id: true,
+        derivativeId: true,
+        mileageMiles: true,
+        firstRegisteredAt: true,
+        derivative: { select: { status: true } },
+      },
+    });
+    if (vehicle.derivative?.status !== 'APPROVED') return;
+    const { comparables } = await this.pricing.comparablesFor(vehicle, tx);
+    const moreExpensive = comparables
+      .filter((row) => row.status !== 'SOLD' && row.pricePence > listing.pricePence)
+      .map((row) => row.listingId);
+    if (!moreExpensive.length) return;
+    const watchers = await tx.watchlist.findMany({
+      where: { listingId: { in: moreExpensive }, userId: { not: listing.sellerId } },
+      distinct: ['userId'],
+      select: { userId: true },
+    });
+    await this.notifications.notifyRecipients(
+      tx,
+      watchers.map(({ userId }) => userId),
+      'NEW_ALTERNATIVE',
+      'A cheaper alternative was listed',
+      `${listing.title || 'A comparable car'} was listed for ${money(listing.pricePence)}.`,
+      { listingId: listing.id },
+      `alternative:${listing.id}`,
+    );
   }
 
   async list(

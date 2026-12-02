@@ -42,6 +42,7 @@ describe('loadEnv', () => {
       SMTP_PASSWORD: '',
       SMTP_SECURE: false,
       EMAIL_FROM: 'Vehicles Marketplace <no-reply@example.co.uk>',
+      EXPO_PUSH_ACCESS_TOKEN: '',
       OPENAI_API_KEY: '',
       OPENAI_MODEL: 'gpt-4o-mini',
       OPENAI_SEARCH_MODEL: 'gpt-5.6-luna',

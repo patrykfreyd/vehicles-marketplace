@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { db, Prisma } from '@vehicles-marketplace/db';
 import { createId } from '@vehicles-marketplace/utils';
 import {
@@ -14,6 +20,7 @@ import { REDIS } from '../../common/redis/redis.module';
 import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 import { SearchService } from '../search/search.service';
 import { PricingService } from '../pricing/pricing.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { diversify } from './ranking';
 
 const PAGE_SIZE = 20;
@@ -35,6 +42,7 @@ export class DiscoverService {
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
     private readonly pricing: PricingService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async feed(input: DiscoverRequest): Promise<DiscoverResponse> {
@@ -186,19 +194,36 @@ export class DiscoverService {
     enabled: boolean,
   ): Promise<SavedState> {
     // Removing an old save remains possible after a listing leaves the public feed.
-    if (
-      enabled &&
-      !(await db.listing.findFirst({ where: { ...visible, id: listingId }, select: { id: true } }))
-    )
-      throw new NotFoundException('Listing not found');
     const where = { userId, listingId };
     const data = { id: createId(kind === 'like' ? 'lik' : 'wat'), ...where };
+    const listing =
+      enabled &&
+      (await db.listing.findFirst({
+        where: { ...visible, id: listingId },
+        select: { id: true, sellerId: true, title: true },
+      }));
+    if (enabled && !listing) throw new NotFoundException('Listing not found');
     // PostgreSQL resolves duplicate saves atomically using the unique constraint.
     if (kind === 'like') {
       if (enabled) await db.like.createMany({ data, skipDuplicates: true });
       else await db.like.deleteMany({ where });
     } else {
-      if (enabled) await db.watchlist.createMany({ data, skipDuplicates: true });
+      if (listing && this.notifications && listing.sellerId !== userId) {
+        const notifications = this.notifications;
+        await db.$transaction(async (tx) => {
+          const result = await tx.watchlist.createMany({ data, skipDuplicates: true });
+          if (!result.count) return;
+          const name = listing.title || 'your advert';
+          await notifications.notify(
+            listing.sellerId,
+            'NEW_WATCHLIST_DIGEST',
+            'New watchlist adds',
+            `A buyer added ${name} to their watchlist.`,
+            { listingId, listingTitle: name, sellerAdvert: true },
+            { tx, eventKey: data.id },
+          );
+        });
+      } else if (enabled) await db.watchlist.createMany({ data, skipDuplicates: true });
       else await db.watchlist.deleteMany({ where });
     }
     return (await this.savedStates(userId, [listingId])).states[listingId]!;

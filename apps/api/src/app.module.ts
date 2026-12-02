@@ -29,6 +29,7 @@ import { SavedModule } from './modules/saved/saved.module';
 import { CompareModule } from './modules/compare/compare.module';
 import { ResearchModule } from './modules/research/research.module';
 import { SellerPerformanceModule } from './modules/seller-performance/seller-performance.module';
+import { NotificationJobsModule } from './modules/notifications/notification-jobs.module';
 
 // This is the module template every future module-owning plan copies (see
 // plans/05-backend-api-foundation.md §5) — `HealthModule` below is the one
@@ -72,6 +73,7 @@ import { SellerPerformanceModule } from './modules/seller-performance/seller-per
     MediaModule,
     AdvertAssistanceModule,
     SellerPerformanceModule,
+    NotificationJobsModule,
     SearchModule,
     DiscoverModule,
     SavedModule,

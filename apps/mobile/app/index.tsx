@@ -6,6 +6,7 @@ import { Button } from '@vehicles-marketplace/ui-mobile';
 import { buildHealthMessage } from '../lib/health-message';
 import { signOut, useSession } from '../lib/auth-client';
 import { CompareLink } from '../components/compare-selection';
+import { unregisterPushNotifications } from '../lib/push-notifications';
 
 const containerStyle = {
   flex: 1,
@@ -54,7 +55,14 @@ export default function HomeScreen() {
       {session ? (
         <>
           <Text>Logged in as {session.user.email}</Text>
-          <Button variant="secondary" onPress={() => void signOut()}>
+          <Button
+            variant="secondary"
+            onPress={() => {
+              void unregisterPushNotifications()
+                .catch(() => {})
+                .then(() => signOut());
+            }}
+          >
             Log out
           </Button>
         </>

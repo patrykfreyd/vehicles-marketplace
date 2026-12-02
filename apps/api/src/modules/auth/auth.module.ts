@@ -57,6 +57,13 @@ import { EmailVerifiedGuard } from './email-verified.guard';
     EmailVerifiedGuard,
     EmailVerificationDeadlineGuard,
   ],
-  exports: [AUTH, AuthGuard, AdminGuard, EmailVerifiedGuard, EmailVerificationDeadlineGuard],
+  exports: [
+    AUTH,
+    AuthGuard,
+    AdminGuard,
+    EmailService,
+    EmailVerifiedGuard,
+    EmailVerificationDeadlineGuard,
+  ],
 })
 export class AuthModule {}

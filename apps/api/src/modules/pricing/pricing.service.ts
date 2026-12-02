@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { db } from '@vehicles-marketplace/db';
+import { db, type Prisma } from '@vehicles-marketplace/db';
 import { assessComparablePrices } from '@vehicles-marketplace/vehicle-intelligence';
 import type { PriceAssessment } from '@vehicles-marketplace/validation';
 import {
@@ -29,9 +29,12 @@ interface ComparableSet {
 export class PricingService {
   constructor(private readonly search: SearchService) {}
 
-  async comparablesFor(vehicle: ValuationVehicle): Promise<ComparableSet> {
+  async comparablesFor(
+    vehicle: ValuationVehicle,
+    tx?: Prisma.TransactionClient,
+  ): Promise<ComparableSet> {
     const derivative = vehicle.derivativeId
-      ? await db.derivative.findUnique({
+      ? await (tx ?? db).derivative.findUnique({
           where: { id: vehicle.derivativeId },
           select: { id: true, generationId: true, generation: { select: { modelId: true } } },
         })
@@ -54,7 +57,7 @@ export class PricingService {
     let result: ComparableSet = { comparables: [] };
     for (const { tier, filters: catalogue } of tiers) {
       const criteria = { ...filters, ...catalogue };
-      const comparables = await this.search.findComparableListings(criteria, vehicle.id);
+      const comparables = await this.search.findComparableListings(criteria, vehicle.id, tx);
       result = { comparables, tier, filters: criteria };
       if (comparables.length >= PREFERRED_COMPARABLE_COUNT) break;
     }

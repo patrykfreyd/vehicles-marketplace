@@ -69,6 +69,7 @@ export const EnvSchema = z.object({
     .default('false')
     .transform((value) => value === 'true'),
   EMAIL_FROM: z.string().default('Vehicles Marketplace <no-reply@example.co.uk>'),
+  EXPO_PUSH_ACCESS_TOKEN: z.string().default(''),
 
   // --- Plan 09 (Catalogue Import Tooling & Admin) ---
   // `catalogue enrich`'s AiClient wrapper (§3) — provisionally OpenAI, kept
@@ -159,3 +160,4 @@ export function loadEnv(env: Record<string, string | undefined> = process.env): 
 }
 
 export { invalidateResearchCache, researchCacheToken } from './research-cache';
+export const NOTIFICATIONS_QUEUE = 'notifications';

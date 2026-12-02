@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Button } from '@vehicles-marketplace/ui-web';
 import { authClient, useSession } from '../_lib/auth-client';
 import { CompareLink } from './compare-selection';
+import { NotificationLink } from './notification-link';
 
 export function HomeAccount() {
   const { data: session } = useSession();
@@ -15,6 +16,7 @@ export function HomeAccount() {
       <CompareLink always />
       {session ? (
         <>
+          <NotificationLink key={session.user.id} userId={session.user.id} />
           <Link href="/saved" className="underline">
             My Garage
           </Link>

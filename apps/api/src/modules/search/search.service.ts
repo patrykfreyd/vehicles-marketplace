@@ -166,15 +166,36 @@ export class SearchService {
     };
   }
 
+  unseenSavedSearchMatches(input: SearchRequest, savedSearchId: string, userId: string) {
+    const conditions = this.buildConditions(input);
+    conditions.push(Prisma.sql`
+      listings.seller_id <> ${userId}
+      AND NOT EXISTS (
+        SELECT 1 FROM saved_search_matches match
+        WHERE match.saved_search_id = ${savedSearchId} AND match.listing_id = listings.id
+      )
+    `);
+    return db.$queryRaw<{ id: string; title: string | null }[]>(Prisma.sql`
+      SELECT listings.id, listings.title
+      ${this.buildFrom(conditions)}
+      ORDER BY listings.published_at DESC NULLS LAST, listings.id ASC
+      LIMIT 100
+    `);
+  }
+
   /** Internal valuation projection. Public search only returns live and reserved adverts. */
-  findComparableListings(filters: ComparableFilters, excludeVehicleId: string) {
+  findComparableListings(
+    filters: ComparableFilters,
+    excludeVehicleId: string,
+    tx: Prisma.TransactionClient = db,
+  ) {
     const valuationVisibility = Prisma.sql`(
       (${publicVisibility} AND listings.price_pence > 0)
       OR (listings.status = 'SOLD' AND listings.sold_price_pence > 0)
     )`;
     const conditions = this.buildConditions(filters, valuationVisibility);
     conditions.push(Prisma.sql`vehicles.id <> ${excludeVehicleId}`);
-    return db.$queryRaw<ComparableListing[]>(Prisma.sql`
+    return tx.$queryRaw<ComparableListing[]>(Prisma.sql`
       SELECT listings.id AS "listingId", listings.status,
         CASE WHEN listings.status = 'SOLD' THEN listings.sold_price_pence
              ELSE listings.price_pence END AS "pricePence"

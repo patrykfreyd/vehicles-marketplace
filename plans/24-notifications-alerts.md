@@ -1,13 +1,13 @@
 # Plan 24 — Notifications: Alerts, Notification Centre & Push
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 17 (`Watchlist`, `SavedSearch` — this plan is the
 consumer those fields were explicitly reserved for), Plan 11 (price-
 change/sold transitions this plan hooks into), Plan 22 (comparable-set
 logic reused for "new alternative" alerts), Plan 23 (`ListingMetricsDaily`/
 `MarketSnapshotDaily` reused for anomaly-based alerts, and the AI Seller
-Coach reused for the "no enquiry" reminder's content), Plan 07 (Resend
-email already set up), Plan 04 (the toast/Notification-Centre boundary
+Coach reused for the "no enquiry" reminder's content), Plan 07 (transactional
+SMTP email), Plan 04 (the toast/Notification-Centre boundary
 this plan implements, already established in Plan 04 §7)
 Blocks: nothing structurally downstream; Plan 25 (Messaging) calls into
 this plan's shared service for the "new enquiry" alert once it exists
@@ -52,13 +52,18 @@ setting the buyer/seller can actually turn off.
 | Architecture | A shared **`NotificationsService.notify(userId, type, payload)`** other modules call directly, rather than this plan polling other modules' tables from the outside | Price-drop and sold-status triggers naturally belong next to Plan 11's status-transition code (which already exists); having Plan 11 call `notify()` when it changes state is simpler and more reliable than this plan separately watching for those changes |
 | New-match detection | A small `SavedSearchMatch` table (`savedSearchId`, `listingId`, `notifiedAt`) records which listings have already triggered a notification for a given saved search, checked by a periodic (e.g. every few hours) job that re-runs each `SavedSearch` (via Plan 17's existing search-re-run logic) and notifies only on genuinely new matches | Without this dedup table, a saved search would re-notify about the same matching listings on every poll — the table is cheap and makes "new" actually mean new |
 | Anomaly-based alerts (High Interest, Traffic Spike) | Reuse **one shared anomaly check** (today's count vs. that listing's own trailing 7-day average, flagged when meaningfully above it) computed during Plan 23's existing nightly aggregation job — used for both the buyer-facing "unusually high interest" alert and the seller-facing "traffic is 3× higher" alert | Same underlying signal, two different audiences — one implementation, not two |
-| No-Enquiry Reminder content | Directly calls **Plan 23's existing `/coach` endpoint** rather than generating separate advice text | The mockup's own wording ("AI has identified three improvements") is literally describing the Seller Coach's output — reusing it avoids a second AI-advice pathway saying possibly different things about the same listing |
+| No-Enquiry Reminder content | Calls the same Seller Coach service as Plan 23's `/coach` endpoint | The reminder includes the coach diagnosis and recommendation text |
 | New-Enquiry trigger | Plan 25 (Messaging), built right after this plan, calls `NotificationsService.notify()` when a conversation's first message is sent — **this plan does not depend on Plan 25's tables**, it just defines the notification type and exposes the entry point Plan 25 calls | Keeps the dependency direction correct: the plan that knows *when* an enquiry happens (Messaging) is responsible for saying so, not this plan reaching backward into a not-yet-built module |
-| Digest vs. real-time | Watchlist-add and traffic-spike alerts are **daily digests** (one notification summarizing the day), never one notification per individual event | Directly enforces the functions doc's own "remain useful, not spam" principle — a seller getting 14 separate "someone watchlisted your car" pings would be exactly the failure mode it warns against |
+| Digest vs. real-time | Watchlist adds, traffic spikes, and competitor price drops use a daily digest by default. Users can opt into instant delivery | Routine activity stays grouped unless a seller asks to receive alerts as they are detected |
 | Notification preferences | A dedicated `NotificationPreference` table, one row per `(userId, type)`, not a JSONB blob | Consistent with Plan 03/06's established rule that important, queryable dimensions are real columns, not buried in JSONB |
-| Channel matrix | High-intent/actionable alerts (New Enquiry, Price Reduction, Availability) get **push + email + in-app**; digest/informational alerts (New Watchlist, Traffic Spike, Competitor Price Drop) get **push + in-app only**, no email | Avoids inbox fatigue for routine informational alerts while making sure genuinely actionable ones reach the user even if they're not in the app |
+| Channel matrix | New Enquiry, Price Reduction, and Availability default to push, email, and in-app. Other alerts default to push and in-app | Users can change each channel independently for each alert type |
 
 ## 4. Data model
+
+The [Prisma schema](../prisma/schema/notification.prisma) is the source of
+truth. In addition to the core records below, it stores each user's
+delivery schedule, pending digest events, and retryable push and email
+deliveries.
 
 ```prisma
 enum NotificationType {
@@ -84,6 +89,7 @@ model NotificationPreference {
   id           String           @id
   userId       String           @map("user_id")
   type         NotificationType
+  inAppEnabled Boolean          @default(true) @map("in_app_enabled")
   pushEnabled  Boolean          @default(true) @map("push_enabled")
   emailEnabled Boolean          @default(true) @map("email_enabled")
 
@@ -117,15 +123,23 @@ model DeviceToken {
 
 ```ts
 interface NotificationsService {
-  notify(userId: string, type: NotificationType, title: string, body: string, payload?: object): Promise<void>;
+  notify(
+    userId: string,
+    type: NotificationType,
+    title: string,
+    body: string,
+    payload?: NotificationPayload,
+    options?: { tx?: Prisma.TransactionClient; eventKey?: string },
+  ): Promise<boolean>;
 }
 ```
 
-`notify()`: writes the `Notification` row, checks `NotificationPreference`
-for that user/type, and dispatches to Expo push (via stored
-`DeviceToken`s) and/or Resend email per §3's channel matrix — one call
-site, every delivery concern handled centrally so no other module has to
-know about push tokens or email templates.
+`notify()` uses the user's channel and schedule settings to persist an
+inbox item or a pending digest event. Push and SMTP work is recorded within
+the same transaction and dispatched asynchronously with retries.
+
+Plan 25 can import `NotificationsModule` and pass the first-message
+transaction and a stable event key when invoking `notify()`.
 
 Call sites added to existing plans (small, explicit hooks, not rewrites):
 
@@ -145,11 +159,15 @@ Every few hours:  re-run enabled SavedSearches, dedup via SavedSearchMatch,
                   notify on genuinely new matches
 Nightly:          (piggybacks on Plan 23's existing aggregation job)
                   anomaly check → HIGH_INTEREST (buyer) / TRAFFIC_SPIKE (seller)
-Daily:            watchlist-add digest per active listing
+Daily:            watchlist-add digest per active listing at the user's configured time
                   no-enquiry-reminder check (listings with 0 enquiries in 7+
                   days) → calls Plan 23's /coach endpoint for content
                   competitor-price-drop digest, from MarketSnapshotDaily diffs
 ```
+
+The existing worker schedules BullMQ jobs and queues the nightly alerts
+after metrics roll-up. The API consumes those jobs using its search,
+Seller Coach, and email providers.
 
 ## 7. Notification Centre UI
 
@@ -170,31 +188,32 @@ listing/conversation. Notification Settings screen: one toggle row per
 
 ## 9. Acceptance criteria
 
-- [ ] Reducing a fixture listing's price triggers a `PRICE_REDUCTION`
+- [x] Reducing a fixture listing's price triggers a `PRICE_REDUCTION`
       notification to every user watching it, and only those users.
-- [ ] Re-running the new-match job twice against an unchanged result set
+- [x] Re-running the new-match job twice against an unchanged result set
       produces zero duplicate notifications (verified via
       `SavedSearchMatch`).
-- [ ] A seller receiving 14 watchlist adds in one day gets exactly one
+- [x] A seller receiving 14 watchlist adds in one day gets exactly one
       digest notification, not 14.
-- [ ] Disabling push (but not email) for `PRICE_REDUCTION` in
+- [x] Disabling push (but not email) for `PRICE_REDUCTION` in
       `NotificationPreference` results in an email being sent but no push
       dispatch, verified against a fixture `DeviceToken`.
-- [ ] The no-enquiry reminder's body text matches what Plan 23's `/coach`
+- [x] The no-enquiry reminder's body text matches what Plan 23's `/coach`
       endpoint actually returned for that listing — not separately
       generated content.
-- [ ] Opening the Notification Centre marks the opened notifications read
+- [x] Opening an item in the Notification Centre marks it read
       and correctly decrements the unread badge.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 10. Open questions for you
+## 10. Confirmed delivery settings
 
-1. Confirm the channel matrix in §3 (push+email+in-app for high-intent
-   alerts, push+in-app only for digests) or would you like it tuned
-   differently?
-2. Confirm daily digest timing (e.g. a fixed time like 9am local, or just
-   "once per 24h from first event") — not critical for V1 correctness but
-   worth a stated default.
-3. Any cooldown period wanted on repeat "High Interest" alerts for the
-   same listing (e.g. at most once per 7 days even if the anomaly
-   persists daily), or should each detected anomaly always notify?
+1. The channel matrix in §3 supplies the defaults. Users can independently
+   enable in-app, mobile push, and email for each alert type. Email uses
+   the verified account address and the existing SMTP transport.
+2. Watchlist adds, traffic spikes, and competitor price drops are delivered
+   daily at 17:00 in Europe/London by default. Users can choose another time
+   and time zone or receive them as soon as they are detected. Traffic spikes
+   and competitor price drops are detected during the nightly aggregation.
+3. High Interest alerts have a seven-day cooldown per watcher and listing.
+   The shared traffic check requires at least ten daily views and at least
+   three times the preceding seven-day average.

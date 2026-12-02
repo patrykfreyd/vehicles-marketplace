@@ -13,6 +13,23 @@ const SnapshotListingsSchema = z.array(
   }),
 );
 
+export async function competitorPriceDrops(previous: Date, current: Date) {
+  const snapshots = await db.marketSnapshotDaily.findMany({
+    where: { date: { in: [previous, current] } },
+    select: { date: true, listings: true },
+  });
+  const earlier = new Map<string, number>();
+  const latest = new Map<string, number>();
+  for (const snapshot of snapshots) {
+    const prices = snapshot.date.getTime() === current.getTime() ? latest : earlier;
+    for (const { id, pricePence } of SnapshotListingsSchema.parse(snapshot.listings))
+      prices.set(id, pricePence);
+  }
+  return new Set(
+    [...latest].filter(([id, price]) => (earlier.get(id) ?? price) > price).map(([id]) => id),
+  );
+}
+
 export async function marketMovements(
   listingId: string,
   filters: ComparableFilters | undefined,

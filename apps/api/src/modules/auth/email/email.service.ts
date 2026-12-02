@@ -62,6 +62,15 @@ export class EmailService {
     });
   }
 
+  async sendNotificationEmail(
+    to: string,
+    subject: string,
+    body: string,
+    url: string,
+  ): Promise<void> {
+    await this.send({ to, subject, text: `${body}\n\n${url}` });
+  }
+
   private async send(message: { to: string; subject: string; text: string }): Promise<void> {
     if (!this.transporter) {
       // Local/Test until real SMTP credentials exist — see this file's
