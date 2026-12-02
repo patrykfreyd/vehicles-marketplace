@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { searchFilterSummary } from '@vehicles-marketplace/utils';
 import { CompareLink, CompareToggle } from './compare-selection';
 import { Link } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import { Button, Input, rnStyle, showToast } from '@vehicles-marketplace/ui-mobile';
 import {
   AiMessageResponseSchema,
@@ -11,11 +11,14 @@ import {
   type AiMessageResponse,
   type AiSearchFilter,
   type SearchResponse,
+  type SearchResult,
 } from '@vehicles-marketplace/validation';
 import { apiClient } from '../lib/api-client';
 import { useSession } from '../lib/auth-client';
+import { useListingImpressions } from '../lib/listing-impressions';
 
 type Mode = 'search' | 'finder' | 'regular';
+const cardViewability = { itemVisiblePercentThreshold: 50 };
 export function SearchExperience({ initialMode }: { initialMode: Mode }) {
   const { data: session, isPending } = useSession();
   return (
@@ -141,164 +144,180 @@ function SearchForm({
     results?.items ??
     (mode === 'finder' ? answer?.recommendations?.map((r) => r.listing) : undefined) ??
     [];
+  const impressions = useListingImpressions('search');
+  const trackVisibleCards = useCallback(
+    ({ viewableItems }: { viewableItems: { item: SearchResult; isViewable: boolean }[] }) => {
+      for (const entry of viewableItems) {
+        if (entry.isViewable) impressions.add(entry.item.listingId);
+      }
+    },
+    [impressions],
+  );
   return (
-    <ScrollView
+    <FlatList
+      data={cards}
+      keyExtractor={(car) => car.listingId}
       contentContainerStyle={rnStyle({ padding: 20, gap: 16 })}
       keyboardShouldPersistTaps="handled"
-    >
-      <Text accessibilityRole="header">
-        {mode === 'finder' ? 'AI Car Finder' : mode === 'search' ? 'AI Search' : 'Search cars'}
-      </Text>
-      <Button variant="secondary" disabled={busy} onPress={() => reset('search')}>
-        AI Search
-      </Button>
-      <Button variant="secondary" disabled={busy} onPress={() => reset('finder')}>
-        Help me choose
-      </Button>
-      <Button
-        variant="secondary"
-        disabled={busy}
-        onPress={() => {
-          setMode('regular');
-          setRegularResults(undefined);
-        }}
-      >
-        Use regular filters
-      </Button>
-      {mode !== 'regular' && (
-        <Text>
-          {mode === 'finder'
-            ? 'Tell us your budget, everyday driving needs and priorities.'
-            : 'Describe your ideal car, then refine your search.'}{' '}
-          Conversations expire after 30 minutes of inactivity.
-        </Text>
-      )}
-      {mode !== 'regular' && !verified ? (
-        <View>
-          <Text>
-            {pending
-              ? 'Checking your account…'
-              : 'AI features require a registered account with a verified email. Regular filters are available to everyone.'}
+      viewabilityConfig={cardViewability}
+      onViewableItemsChanged={trackVisibleCards}
+      ListHeaderComponent={
+        <View style={rnStyle({ gap: 16 })}>
+          <Text accessibilityRole="header">
+            {mode === 'finder' ? 'AI Car Finder' : mode === 'search' ? 'AI Search' : 'Search cars'}
           </Text>
-          <Link href="/login">Log in</Link>
-          <Link href="/register">Register</Link>
-        </View>
-      ) : (
-        <>
-          {mode !== 'regular' && history.map((text, i) => <Text key={i}>{text}</Text>)}
-          {mode === 'regular' ? (
-            <>
-              <Text>Model or derivative</Text>
-              <Input
-                accessibilityLabel="Model or derivative"
-                value={filters.query ?? ''}
-                onChangeText={(query) => setFilters({ ...filters, query: query || undefined })}
-              />
-              <Text>Maximum price (£)</Text>
-              <Input
-                accessibilityLabel="Maximum price in pounds"
-                keyboardType="numeric"
-                value={
-                  filters.maxPricePence === undefined ? '' : String(filters.maxPricePence / 100)
-                }
-                onChangeText={(value) =>
-                  setFilters({
-                    ...filters,
-                    maxPricePence: value ? Math.round(Number(value) * 100) : undefined,
-                  })
-                }
-              />
-              <Text>Earliest year</Text>
-              <Input
-                accessibilityLabel="Earliest year"
-                keyboardType="numeric"
-                value={filters.minYear === undefined ? '' : String(filters.minYear)}
-                onChangeText={(value) =>
-                  setFilters({ ...filters, minYear: value ? Number(value) : undefined })
-                }
-              />
-              <Text>Maximum mileage</Text>
-              <Input
-                accessibilityLabel="Maximum mileage"
-                keyboardType="numeric"
-                value={filters.maxMileage === undefined ? '' : String(filters.maxMileage)}
-                onChangeText={(value) =>
-                  setFilters({ ...filters, maxMileage: value ? Number(value) : undefined })
-                }
-              />
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onPress={() => {
-                  setFilters({});
-                  setRegularResults(undefined);
-                }}
-              >
-                Clear all filters
-              </Button>
-            </>
-          ) : (
-            <Input
-              accessibilityLabel="Your message"
-              value={message}
-              maxLength={2000}
-              onChangeText={setMessage}
-              placeholder="A petrol estate under £30,000…"
-              multiline
-            />
-          )}
+          <Button variant="secondary" disabled={busy} onPress={() => reset('search')}>
+            AI Search
+          </Button>
+          <Button variant="secondary" disabled={busy} onPress={() => reset('finder')}>
+            Help me choose
+          </Button>
           <Button
-            disabled={busy || (mode !== 'regular' && !message.trim())}
-            onPress={() => void submit()}
+            variant="secondary"
+            disabled={busy}
+            onPress={() => {
+              setMode('regular');
+              setRegularResults(undefined);
+            }}
           >
-            {busy ? 'Searching…' : mode === 'regular' ? 'Search' : 'Send'}
+            Use regular filters
           </Button>
           {mode !== 'regular' && (
-            <Button variant="secondary" disabled={busy} onPress={() => reset(mode)}>
-              Start a new conversation
-            </Button>
+            <Text>
+              {mode === 'finder'
+                ? 'Tell us your budget, everyday driving needs and priorities.'
+                : 'Describe your ideal car, then refine your search.'}{' '}
+              Conversations expire after 30 minutes of inactivity.
+            </Text>
           )}
-        </>
-      )}
-      {searchFilterSummary(filters).map((text) => (
-        <Text key={text}>{text}</Text>
-      ))}
-      {mode === 'finder' && answer?.recommendations && (
-        <Text>
-          Ranked {answer.candidateCount} of {answer.totalMatches} matching listings (up to 100
-          recent matches). Scores reflect stated priorities, not vehicle condition or guaranteed
-          suitability.
-        </Text>
-      )}
-      {(results || (mode === 'finder' && answer?.recommendations)) && (
-        <Text accessibilityLiveRegion="polite">
-          {cards.length
-            ? `${results?.total ?? cards.length} results`
-            : 'No matching listings. Try changing your requirements.'}
-        </Text>
-      )}
-      {results &&
-        (authenticated ? (
-          <>
-            <Input
-              accessibilityLabel="Saved search name"
-              placeholder="Name this search"
-              maxLength={80}
-              value={savedSearchName}
-              onChangeText={setSavedSearchName}
-            />
-            <Button disabled={!savedSearchName.trim()} onPress={() => void saveSearch()}>
-              Save search
-            </Button>
-          </>
-        ) : (
-          <View>
-            <Text>Log in to save this search and enable alerts.</Text>
-            <Link href="/login">Log in</Link>
-          </View>
-        ))}
-      <CompareLink />
-      {cards.map((car) => (
+          {mode !== 'regular' && !verified ? (
+            <View>
+              <Text>
+                {pending
+                  ? 'Checking your account…'
+                  : 'AI features require a registered account with a verified email. Regular filters are available to everyone.'}
+              </Text>
+              <Link href="/login">Log in</Link>
+              <Link href="/register">Register</Link>
+            </View>
+          ) : (
+            <>
+              {mode !== 'regular' && history.map((text, i) => <Text key={i}>{text}</Text>)}
+              {mode === 'regular' ? (
+                <>
+                  <Text>Model or derivative</Text>
+                  <Input
+                    accessibilityLabel="Model or derivative"
+                    value={filters.query ?? ''}
+                    onChangeText={(query) => setFilters({ ...filters, query: query || undefined })}
+                  />
+                  <Text>Maximum price (£)</Text>
+                  <Input
+                    accessibilityLabel="Maximum price in pounds"
+                    keyboardType="numeric"
+                    value={
+                      filters.maxPricePence === undefined ? '' : String(filters.maxPricePence / 100)
+                    }
+                    onChangeText={(value) =>
+                      setFilters({
+                        ...filters,
+                        maxPricePence: value ? Math.round(Number(value) * 100) : undefined,
+                      })
+                    }
+                  />
+                  <Text>Earliest year</Text>
+                  <Input
+                    accessibilityLabel="Earliest year"
+                    keyboardType="numeric"
+                    value={filters.minYear === undefined ? '' : String(filters.minYear)}
+                    onChangeText={(value) =>
+                      setFilters({ ...filters, minYear: value ? Number(value) : undefined })
+                    }
+                  />
+                  <Text>Maximum mileage</Text>
+                  <Input
+                    accessibilityLabel="Maximum mileage"
+                    keyboardType="numeric"
+                    value={filters.maxMileage === undefined ? '' : String(filters.maxMileage)}
+                    onChangeText={(value) =>
+                      setFilters({ ...filters, maxMileage: value ? Number(value) : undefined })
+                    }
+                  />
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onPress={() => {
+                      setFilters({});
+                      setRegularResults(undefined);
+                    }}
+                  >
+                    Clear all filters
+                  </Button>
+                </>
+              ) : (
+                <Input
+                  accessibilityLabel="Your message"
+                  value={message}
+                  maxLength={2000}
+                  onChangeText={setMessage}
+                  placeholder="A petrol estate under £30,000…"
+                  multiline
+                />
+              )}
+              <Button
+                disabled={busy || (mode !== 'regular' && !message.trim())}
+                onPress={() => void submit()}
+              >
+                {busy ? 'Searching…' : mode === 'regular' ? 'Search' : 'Send'}
+              </Button>
+              {mode !== 'regular' && (
+                <Button variant="secondary" disabled={busy} onPress={() => reset(mode)}>
+                  Start a new conversation
+                </Button>
+              )}
+            </>
+          )}
+          {searchFilterSummary(filters).map((text) => (
+            <Text key={text}>{text}</Text>
+          ))}
+          {mode === 'finder' && answer?.recommendations && (
+            <Text>
+              Ranked {answer.candidateCount} of {answer.totalMatches} matching listings (up to 100
+              recent matches). Scores reflect stated priorities, not vehicle condition or guaranteed
+              suitability.
+            </Text>
+          )}
+          {(results || (mode === 'finder' && answer?.recommendations)) && (
+            <Text accessibilityLiveRegion="polite">
+              {cards.length
+                ? `${results?.total ?? cards.length} results`
+                : 'No matching listings. Try changing your requirements.'}
+            </Text>
+          )}
+          {results &&
+            (authenticated ? (
+              <>
+                <Input
+                  accessibilityLabel="Saved search name"
+                  placeholder="Name this search"
+                  maxLength={80}
+                  value={savedSearchName}
+                  onChangeText={setSavedSearchName}
+                />
+                <Button disabled={!savedSearchName.trim()} onPress={() => void saveSearch()}>
+                  Save search
+                </Button>
+              </>
+            ) : (
+              <View>
+                <Text>Log in to save this search and enable alerts.</Text>
+                <Link href="/login">Log in</Link>
+              </View>
+            ))}
+          <CompareLink />
+        </View>
+      }
+      renderItem={({ item: car }) => (
         <View
           key={car.listingId}
           style={rnStyle({ padding: 12, borderWidth: 1, borderRadius: 8, gap: 6 })}
@@ -326,29 +345,33 @@ function SearchForm({
                 </Text>
               ))}
         </View>
-      ))}
-      {results && mode === 'regular' && (
-        <>
-          <Button
-            disabled={busy || results.page <= 1}
-            onPress={() => void submit(results.page - 1)}
-          >
-            Previous
-          </Button>
-          <Text>
-            Page {results.page} of {results.totalPages}
-          </Text>
-          <Button
-            disabled={busy || results.page >= results.totalPages}
-            onPress={() => void submit(results.page + 1)}
-          >
-            Next
-          </Button>
-        </>
       )}
-      {results && mode !== 'regular' && results.totalPages > 1 && (
-        <Text>Use regular filters to browse all matching listings.</Text>
-      )}
-    </ScrollView>
+      ListFooterComponent={
+        <View style={rnStyle({ gap: 16 })}>
+          {results && mode === 'regular' && (
+            <>
+              <Button
+                disabled={busy || results.page <= 1}
+                onPress={() => void submit(results.page - 1)}
+              >
+                Previous
+              </Button>
+              <Text>
+                Page {results.page} of {results.totalPages}
+              </Text>
+              <Button
+                disabled={busy || results.page >= results.totalPages}
+                onPress={() => void submit(results.page + 1)}
+              >
+                Next
+              </Button>
+            </>
+          )}
+          {results && mode !== 'regular' && results.totalPages > 1 && (
+            <Text>Use regular filters to browse all matching listings.</Text>
+          )}
+        </View>
+      }
+    />
   );
 }

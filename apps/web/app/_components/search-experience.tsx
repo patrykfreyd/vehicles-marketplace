@@ -15,6 +15,7 @@ import {
 } from '@vehicles-marketplace/validation';
 import { apiClient } from '../_lib/api-client';
 import { useSession } from '../_lib/auth-client';
+import { useSearchImpressions } from '../_lib/use-search-impressions';
 
 type Mode = 'search' | 'finder' | 'regular';
 export function SearchExperience({ initialMode }: { initialMode: Mode }) {
@@ -148,6 +149,7 @@ function SearchForm({
     results?.items ??
     (mode === 'finder' ? answer?.recommendations?.map((r) => r.listing) : undefined) ??
     [];
+  const searchCards = useSearchImpressions(cards.map(({ listingId }) => listingId).join(','));
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-6 p-6">
       <Link href="/">Vehicles Marketplace</Link>
@@ -356,9 +358,13 @@ function SearchForm({
             to save this search and enable alerts.
           </p>
         ))}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2" ref={searchCards}>
         {cards.map((car) => (
-          <article key={car.listingId} className="rounded-lg border p-4">
+          <article
+            key={car.listingId}
+            data-listing-id={car.listingId}
+            className="rounded-lg border p-4"
+          >
             <h2 className="text-xl font-semibold">
               <Link href={`/listings/${car.listingId}`}>
                 {car.makeName} {car.modelName} {car.derivativeName}

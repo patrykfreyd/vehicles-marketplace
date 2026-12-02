@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { View } from 'react-native';
@@ -47,7 +47,22 @@ export function PhotosForm({
   proceed,
   exit,
 }: StepProps) {
+  return <ListingPhotos id={id} navigation={{ proceed, exit }} />;
+}
+
+export function ListingPhotos({
+  id,
+  navigation,
+  onPhotosChanged,
+}: {
+  id: string;
+  navigation?: Pick<StepProps, 'proceed' | 'exit'>;
+  onPhotosChanged?: () => void;
+}) {
   const photos = useDraftPhotos(apiClient, id);
+  useEffect(() => {
+    if (photos.data) onPhotosChanged?.();
+  }, [photos.data, onPhotosChanged]);
   const action = useWizardAction();
   const [target, setTarget] = useState<Media>();
   const rows = photos.data?.media ?? [];
@@ -209,16 +224,18 @@ export function PhotosForm({
           </View>
         </Panel>
       ))}
-      {!ready && (
+      {navigation && !ready && (
         <Copy kind="muted">At least one photo must finish processing before you can continue.</Copy>
       )}
       <Alert>{action.error}</Alert>
-      <Actions
-        busy={action.busy}
-        valid={ready}
-        next={() => void action.run(proceed)}
-        save={() => void action.run(exit)}
-      />
+      {navigation && (
+        <Actions
+          busy={action.busy}
+          valid={ready}
+          next={() => void action.run(navigation.proceed)}
+          save={() => void action.run(navigation.exit)}
+        />
+      )}
       <ConfirmDialog
         open={Boolean(target)}
         onOpenChange={(open) => {
@@ -226,7 +243,7 @@ export function PhotosForm({
         }}
         title="Remove this photo?"
         confirmLabel="Remove photo"
-        description={action.error || 'The photo will be removed from your draft.'}
+        description={action.error || 'The photo will be removed from your advert.'}
         loading={action.busy}
         onConfirm={() => {
           if (target)

@@ -19,6 +19,7 @@ import type { Auth } from './auth-instance';
 import { AUTH } from './auth.tokens';
 import { toCurrentUser } from './current-user.mapper';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import { OPTIONAL_AUTH_KEY } from './optional-auth.decorator';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -40,6 +41,8 @@ export class AuthGuard implements CanActivate {
     });
 
     if (!session) {
+      if (this.reflector.getAllAndOverride<boolean>(OPTIONAL_AUTH_KEY, [context.getHandler()]))
+        return true;
       throw new UnauthorizedException('Authentication required');
     }
 

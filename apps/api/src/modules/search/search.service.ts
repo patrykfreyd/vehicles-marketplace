@@ -76,7 +76,7 @@ export interface ComparableListing {
 }
 
 type SearchFilters = Omit<SearchRequest, 'sort' | 'page' | 'pageSize'>;
-type ComparableFilters = Pick<
+export type ComparableFilters = Pick<
   SearchFilters,
   | 'derivativeIds'
   | 'generationIds'

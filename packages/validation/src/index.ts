@@ -90,3 +90,4 @@ export * from './compare';
 export * from './public-pages';
 export * from './advert-wizard';
 export * from './advert-assistance';
+export * from './seller-performance';

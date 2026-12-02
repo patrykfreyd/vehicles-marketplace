@@ -18,7 +18,7 @@ import {
   useDraftPhotos,
   useWizardAction,
 } from '@vehicles-marketplace/advert-wizard';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiClient } from '../../_lib/api-client';
 import { Alert, type StepProps } from './shared';
 
@@ -29,7 +29,22 @@ export function PhotosForm({
   proceed,
   exit,
 }: StepProps) {
+  return <ListingPhotos id={id} navigation={{ proceed, exit }} />;
+}
+
+export function ListingPhotos({
+  id,
+  navigation,
+  onPhotosChanged,
+}: {
+  id: string;
+  navigation?: Pick<StepProps, 'proceed' | 'exit'>;
+  onPhotosChanged?: () => void;
+}) {
   const photos = useDraftPhotos(apiClient, id);
+  useEffect(() => {
+    if (photos.data) onPhotosChanged?.();
+  }, [photos.data, onPhotosChanged]);
   const action = useWizardAction();
   const [deleteTarget, setDeleteTarget] = useState<Media>();
   const rows = photos.data?.media ?? [];
@@ -221,20 +236,29 @@ export function PhotosForm({
           </li>
         ))}
       </ul>
-      {!ready && (
+      {navigation && !ready && (
         <p className="text-sm text-textMuted">
           At least one photo must finish processing before you can continue.
         </p>
       )}
       <Alert>{action.error}</Alert>
-      <div className="flex flex-wrap gap-3">
-        <Button disabled={action.busy || !ready} onClick={() => void action.run(proceed)}>
-          Continue
-        </Button>
-        <Button disabled={action.busy} variant="secondary" onClick={() => void action.run(exit)}>
-          Save draft
-        </Button>
-      </div>
+      {navigation && (
+        <div className="flex flex-wrap gap-3">
+          <Button
+            disabled={action.busy || !ready}
+            onClick={() => void action.run(navigation.proceed)}
+          >
+            Continue
+          </Button>
+          <Button
+            disabled={action.busy}
+            variant="secondary"
+            onClick={() => void action.run(navigation.exit)}
+          >
+            Save draft
+          </Button>
+        </div>
+      )}
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => {
@@ -250,7 +274,7 @@ export function PhotosForm({
               setDeleteTarget(undefined);
             });
         }}
-        description={action.error || 'The photo will be removed from your draft.'}
+        description={action.error || 'The photo will be removed from your advert.'}
       />
     </section>
   );

@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { db, Prisma } from '@vehicles-marketplace/db';
+import { dailyMetricsId, db, Prisma, utcDay, utcHour } from '@vehicles-marketplace/db';
 import { createId } from '@vehicles-marketplace/utils';
 import {
   SearchRequestSchema,
@@ -67,16 +67,48 @@ export class SavedService {
     return { items: await this.summaries(rows.map((row) => row.listingId)) };
   }
 
-  async recordView(userId: string, listingId: string) {
-    const listing = await db.listing.findUnique({ where: { id: listingId }, select: { id: true } });
-    if (!listing) throw new NotFoundException('Listing not found');
+  async recordView(userId: string | undefined, listingId: string) {
     const viewedAt = new Date();
-    const row = await db.recentlyViewed.upsert({
-      where: { userId_listingId: { userId, listingId } },
-      create: { id: createId('rvw'), userId, listingId, viewedAt },
-      update: { viewedAt },
+    const day = utcDay(viewedAt.getTime());
+    const date = new Date(day);
+    const hour = new Date(utcHour(viewedAt.getTime()));
+    await db.$transaction(async (tx) => {
+      const listing = await tx.listing.findUnique({
+        where: { id: listingId },
+        select: { sellerId: true, status: true },
+      });
+      if (
+        !listing ||
+        (!['LIVE', 'RESERVED'].includes(listing.status) && listing.sellerId !== userId)
+      )
+        throw new NotFoundException('Listing not found');
+
+      // Record views without touching Listing.updatedAt, which guards seller edits and detail caching.
+      if (listing.sellerId !== userId) {
+        const counted = await tx.$executeRaw`
+          UPDATE listings SET view_count = view_count + 1
+          WHERE id = ${listingId} AND status IN ('LIVE', 'RESERVED')
+        `;
+        if (!counted) throw new NotFoundException('Listing not found');
+        await tx.listingMetricsDaily.upsert({
+          where: { listingId_date: { listingId, date } },
+          create: { id: dailyMetricsId(listingId, day), listingId, date, views: 1 },
+          update: { views: { increment: 1 } },
+        });
+        await tx.listingMetricsHourly.upsert({
+          where: { listingId_hour: { listingId, hour } },
+          create: { listingId, hour, views: 1 },
+          update: { views: { increment: 1 } },
+        });
+      }
+      if (userId)
+        await tx.recentlyViewed.upsert({
+          where: { userId_listingId: { userId, listingId } },
+          create: { id: createId('rvw'), userId, listingId, viewedAt },
+          update: { viewedAt },
+        });
     });
-    return { listingId: row.listingId, viewedAt: row.viewedAt.toISOString() };
+    return { listingId, viewedAt: viewedAt.toISOString() };
   }
 
   async collections(userId: string) {

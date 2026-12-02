@@ -18,7 +18,8 @@ import {
   UpdateSavedSearchSchema,
   type CurrentUser as User,
 } from '@vehicles-marketplace/validation';
-import { CurrentUser } from '../auth/current-user.decorator';
+import { CurrentUser, OptionalCurrentUser } from '../auth/current-user.decorator';
+import { OptionalAuth } from '../auth/optional-auth.decorator';
 import { SavedService } from './saved.service';
 
 class SavedListQueryDto extends createZodDto(SavedListQuerySchema) {}
@@ -60,10 +61,11 @@ export class SavedController {
   }
 
   @Post('listings/:id/view')
+  @OptionalAuth()
   @HttpCode(200)
   @ZodResponse({ status: 200, type: RecentlyViewedRecordDto })
-  recordView(@CurrentUser() user: User, @Param('id') id: string) {
-    return this.service.recordView(user.id, id);
+  recordView(@OptionalCurrentUser() user: User | undefined, @Param('id') id: string) {
+    return this.service.recordView(user?.id, id);
   }
 
   @Get('collections')
