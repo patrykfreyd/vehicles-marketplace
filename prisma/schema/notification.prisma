@@ -10,6 +10,15 @@ enum NotificationType {
   COMPETITOR_PRICE_DROP
   NEW_ENQUIRY
   NEW_MESSAGE
+  OFFER_RECEIVED
+  OFFER_ACCEPTED
+  OFFER_DECLINED
+  OFFER_COUNTERED
+  VIEWING_REQUESTED
+  VIEWING_ACCEPTED
+  VIEWING_ALTERNATIVE_SUGGESTED
+  VIEWING_REMINDER
+  VIEWING_FOLLOWUP
 }
 
 enum NotificationCadence {
@@ -23,18 +32,18 @@ enum NotificationChannel {
 }
 
 model Notification {
-  id         String           @id @default(cuid())
-  userId     String           @map("user_id")
-  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String                 @id @default(cuid())
+  userId     String                 @map("user_id")
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   type       NotificationType
-  eventKey   String?          @map("event_key")
-  listingId  String?          @map("listing_id")
+  eventKey   String?                @map("event_key")
+  listingId  String?                @map("listing_id")
   title      String
   body       String
   payload    Json?
-  inApp      Boolean          @map("in_app")
-  readAt     DateTime?        @map("read_at")
-  createdAt  DateTime         @default(now()) @map("created_at")
+  inApp      Boolean                @map("in_app")
+  readAt     DateTime?              @map("read_at")
+  createdAt  DateTime               @default(now()) @map("created_at")
   deliveries NotificationDelivery[]
 
   @@unique([userId, type, eventKey])

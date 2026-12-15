@@ -19,15 +19,17 @@ export function useMessagingVisible() {
 
 export function MessagingSession({
   children,
+  loginLabel = 'Log in to view messages',
 }: {
   children: (user: { id: string; emailVerified: boolean }) => React.ReactNode;
+  loginLabel?: string;
 }) {
   const { data: session, isPending } = useSession();
   if (isPending) return <p role="status">Loading account…</p>;
   if (!session)
     return (
       <Link href="/login" className="underline">
-        Log in to view messages
+        {loginLabel}
       </Link>
     );
   return children(session.user);

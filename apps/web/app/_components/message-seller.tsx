@@ -10,25 +10,32 @@ export function MessageSeller({ listingId }: { listingId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  async function open(intent?: 'offer' | 'viewing') {
+    setBusy(true);
+    setError('');
+    try {
+      const conversation = await startConversation(apiClient, listingId);
+      const suffix = intent ? `?intent=${intent}` : '';
+      router.push(`/messages/${encodeURIComponent(conversation.id)}${suffix}`);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Unable to open the conversation.');
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div>
-      <Button
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          setError('');
-          try {
-            const conversation = await startConversation(apiClient, listingId);
-            router.push(`/messages/${encodeURIComponent(conversation.id)}`);
-          } catch (failure) {
-            setError(failure instanceof Error ? failure.message : 'Unable to message the seller.');
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {busy ? 'Opening…' : 'Message seller'}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={busy} onClick={() => void open()}>
+          {busy ? 'Opening…' : 'Message seller'}
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void open('offer')}>
+          Make an offer
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void open('viewing')}>
+          Request a viewing
+        </Button>
+      </div>
       {error && (
         <p role="alert" className="mt-2 text-sm">
           {error}

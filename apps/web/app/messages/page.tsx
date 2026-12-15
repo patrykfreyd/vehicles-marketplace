@@ -13,7 +13,21 @@ export default function MessagesPage() {
         Home
       </Link>
       <h1 className="text-3xl font-semibold">Messages</h1>
-      <MessagingSession>{(user) => <Inbox key={user.id} />}</MessagingSession>
+      <MessagingSession>
+        {(user) => (
+          <>
+            <nav className="flex flex-wrap gap-4" aria-label="Viewings">
+              <Link href="/viewings" className="underline">
+                My Viewings
+              </Link>
+              <Link href="/viewings?role=seller" className="underline">
+                Viewing Calendar
+              </Link>
+            </nav>
+            <Inbox key={user.id} />
+          </>
+        )}
+      </MessagingSession>
     </main>
   );
 }

@@ -85,6 +85,22 @@ function Detail({ id, userId, verified }: { id: string; userId: string; verified
     })();
     return () => controller.abort();
   }, [id, attempt]);
+
+  async function openConversation(intent?: 'offer' | 'viewing') {
+    setOpening(true);
+    setMessageError('');
+    try {
+      const conversation = await startConversation(apiClient, id);
+      router.push({ pathname: '/messages/[id]', params: { id: conversation.id, intent } });
+    } catch (failure) {
+      setMessageError(
+        failure instanceof Error ? failure.message : 'Unable to open the conversation.',
+      );
+    } finally {
+      setOpening(false);
+    }
+  }
+
   return (
     <ScrollView
       style={rnStyle({ backgroundColor: tokens.background })}
@@ -125,29 +141,22 @@ function Detail({ id, userId, verified }: { id: string; userId: string; verified
               detail.listing.sellerId !== userId &&
               ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
                 <View style={rnStyle({ gap: 8 })}>
-                  <Button
-                    disabled={opening}
-                    onPress={async () => {
-                      setOpening(true);
-                      setMessageError('');
-                      try {
-                        const conversation = await startConversation(apiClient, id);
-                        router.push({
-                          pathname: '/messages/[id]',
-                          params: { id: conversation.id },
-                        });
-                      } catch (failure) {
-                        setMessageError(
-                          failure instanceof Error
-                            ? failure.message
-                            : 'Unable to message the seller.',
-                        );
-                      } finally {
-                        setOpening(false);
-                      }
-                    }}
-                  >
+                  <Button disabled={opening} onPress={() => openConversation()}>
                     {opening ? 'Opening…' : 'Message seller'}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={opening}
+                    onPress={() => openConversation('offer')}
+                  >
+                    Make an offer
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={opening}
+                    onPress={() => openConversation('viewing')}
+                  >
+                    Request a viewing
                   </Button>
                   {messageError && (
                     <Text accessibilityRole="alert" style={rnStyle({ color: tokens.text })}>

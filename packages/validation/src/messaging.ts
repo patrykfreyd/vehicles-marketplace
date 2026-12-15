@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ConversationRoleSchema, OfferSchema, ViewingRequestSchema } from './arrangements';
 
 export const MAX_MESSAGE_LENGTH = 4000;
 export const MAX_MESSAGE_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -19,17 +20,24 @@ export const MessageSchema = z.object({
   id,
   conversationId: id,
   senderId: id,
-  type: z.enum(['TEXT', 'SYSTEM']),
+  type: z.enum(['TEXT', 'SYSTEM', 'OFFER', 'VIEWING_REQUEST']),
   body: z.string(),
   readAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   attachments: z.array(z.object({ id, mimeType: z.string() })),
+  offer: OfferSchema.nullable().optional(),
+  viewingRequest: ViewingRequestSchema.nullable().optional(),
+  revision: z.number().int().nonnegative().optional(),
+});
+export const OfferCreatedSchema = z.object({
+  message: MessageSchema,
+  withdrawn: z.array(MessageSchema),
 });
 export const ConversationSchema = z.object({
   id,
   listingId: id,
   listingTitle: z.string(),
-  role: z.enum(['buyer', 'seller']),
+  role: ConversationRoleSchema,
   participantName: z.string(),
   lastMessage: MessageSchema.nullable(),
   unreadCount: z.number().int().nonnegative(),
@@ -51,6 +59,7 @@ export type MessagesRead = z.infer<typeof MessagesReadSchema>;
 
 export interface ConversationServerEvents {
   'message:new': (message: ConversationMessage) => void;
+  'message:updated': (message: ConversationMessage) => void;
   'message:read': (receipt: MessagesRead) => void;
   typing: () => void;
 }

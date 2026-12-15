@@ -2,12 +2,13 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { ConfigService } from '@nestjs/config';
+import { Queue, Worker } from 'bullmq';
 import Redis from 'ioredis';
 import sharp from 'sharp';
 import { Server } from 'socket.io';
 import { io, type Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { loadEnv, type Env } from '@vehicles-marketplace/config';
+import { loadEnv, redisConnectionOptions, type Env } from '@vehicles-marketplace/config';
 import { db } from '@vehicles-marketplace/db';
 import type { StorageService } from '@vehicles-marketplace/storage';
 import type {
@@ -17,6 +18,11 @@ import type {
 import { VehicleAi } from '@vehicles-marketplace/vehicle-intelligence';
 import type { Auth } from '../auth/auth-instance';
 import { NotificationsService } from '../notifications/notifications.service';
+import {
+  ViewingNotifications,
+  type ViewingNotificationJob,
+} from '../notifications/viewing-notifications';
+import { ArrangementsService } from './arrangements.service';
 import { ConversationsGateway, type ConversationSocketData } from './conversations.gateway';
 import { ConversationsService } from './conversations.service';
 import { DraftReplyService } from './draft-reply.service';
@@ -42,6 +48,9 @@ describe.skipIf(!enabled)('Messaging with Postgres, Redis and Socket.IO', () => 
   let redis: Redis;
   let chats: ConversationsService;
   let drafts: DraftReplyService;
+  let arrangements: ArrangementsService;
+  let viewingNotifications: ViewingNotifications;
+  let queue: Queue<ViewingNotificationJob>;
   let baseUrl: string;
 
   beforeAll(async () => {
@@ -76,7 +85,14 @@ describe.skipIf(!enabled)('Messaging with Postgres, Redis and Socket.IO', () => 
       download: async (path) => files.get(path)!,
       getUrl: (path) => path,
     };
-    chats = new ConversationsService(storage, new NotificationsService(), gateway);
+    const notifications = new NotificationsService();
+    queue = new Queue('viewings', {
+      prefix: fixture,
+      connection: redisConnectionOptions(process.env.REDIS_URL!),
+    });
+    viewingNotifications = new ViewingNotifications(queue, notifications);
+    arrangements = new ArrangementsService(notifications, viewingNotifications, gateway);
+    chats = new ConversationsService(storage, notifications, gateway);
     drafts = new DraftReplyService(redis, config);
     http.listen(0, '127.0.0.1');
     await once(http, 'listening');
@@ -138,11 +154,17 @@ describe.skipIf(!enabled)('Messaging with Postgres, Redis and Socket.IO', () => 
       await redis.del(`MESSAGE_DRAFT:${seller}`);
       redis.disconnect();
     }
+    if (queue) {
+      await queue.obliterate({ force: true });
+      await queue.close();
+    }
     await db.notification.deleteMany({ where: { listingId: fixture } });
     await db.messageAttachment.deleteMany({
       where: { message: { conversation: { listingId: fixture } } },
     });
     await db.message.deleteMany({ where: { conversation: { listingId: fixture } } });
+    await db.offer.deleteMany({ where: { conversation: { listingId: fixture } } });
+    await db.viewingRequest.deleteMany({ where: { conversation: { listingId: fixture } } });
     await db.conversation.deleteMany({ where: { listingId: fixture } });
     await db.listing.deleteMany({ where: { id: fixture } });
     await db.vehicle.deleteMany({ where: { id: fixture } });
@@ -316,4 +338,265 @@ describe.skipIf(!enabled)('Messaging with Postgres, Redis and Socket.IO', () => 
     await expect(drafts.suggest(seller, id)).rejects.toMatchObject({ status: 429 });
     expect(ai).toHaveBeenCalledTimes(2);
   }, 30_000);
+
+  it('serializes replacement offers, caps counters, and reserves the listing when the buyer accepts the counter', async () => {
+    const { id } = await chats.start(buyer, fixture);
+    await expect(arrangements.createOffer(seller, id, 850_000)).rejects.toThrow('Only the buyer');
+    await expect(arrangements.createOffer(outsider, id, 850_000)).rejects.toThrow(
+      'Conversation not found',
+    );
+
+    const { message: first } = await arrangements.createOffer(buyer, id, 850_000);
+    const replacements = await Promise.all([
+      arrangements.createOffer(buyer, id, 875_000),
+      arrangements.createOffer(buyer, id, 900_000),
+    ]);
+    expect(replacements.flatMap(({ withdrawn }) => withdrawn)).toContainEqual(
+      expect.objectContaining({
+        id: first.id,
+        offer: expect.objectContaining({ status: 'WITHDRAWN' }),
+      }),
+    );
+    const open = await db.offer.findMany({ where: { conversationId: id, status: 'PENDING' } });
+    expect(open).toHaveLength(1);
+    const offerId = open[0]!.id;
+    const original = replacements.find(({ message }) => message.offer?.id === offerId)!.message;
+    const counter = { action: 'counter', counterAmountPence: 950_000 } as const;
+    for (const response of [{ action: 'accept' }, { action: 'decline' }, counter] as const) {
+      await expect(arrangements.respondToOffer(buyer, offerId, response)).rejects.toThrow(
+        'Only the seller',
+      );
+    }
+    await expect(
+      arrangements.respondToOffer(outsider, offerId, { action: 'accept' }),
+    ).rejects.toThrow('Offer not found');
+
+    const socket = openSocket(id, buyer);
+    await new Promise<void>((resolve, reject) => {
+      socket.once('connect', resolve);
+      socket.once('connect_error', reject);
+    });
+    const liveUpdate = new Promise<unknown>((resolve) => socket.once('message:updated', resolve));
+    const updated = await arrangements.respondToOffer(seller, offerId, counter);
+    expect(updated).toMatchObject({
+      id: original.id,
+      offer: { status: 'COUNTERED', counterAmountPence: 950_000 },
+    });
+    await expect(liveUpdate).resolves.toEqual(updated);
+    expect(await db.listing.findUnique({ where: { id: fixture } })).toMatchObject({
+      status: 'LIVE',
+      reservedAt: null,
+    });
+    await expect(arrangements.respondToOffer(seller, offerId, counter)).rejects.toThrow(
+      'already made a counteroffer',
+    );
+    await expect(
+      arrangements.respondToOffer(seller, offerId, { action: 'accept-counter' }),
+    ).rejects.toThrow('Only the buyer');
+    const accepted = await arrangements.respondToOffer(buyer, offerId, {
+      action: 'accept-counter',
+    });
+    expect(accepted).toMatchObject({
+      id: original.id,
+      offer: { status: 'ACCEPTED', respondedAt: expect.any(String) },
+    });
+    expect(await db.listing.findUnique({ where: { id: fixture } })).toMatchObject({
+      status: 'RESERVED',
+      reservedAt: new Date(accepted.offer!.respondedAt!),
+    });
+    expect(
+      (await chats.history(seller, id)).items.filter((message) => message.offer?.id === offerId),
+    ).toMatchObject([{ id: original.id, offer: { status: 'ACCEPTED' } }]);
+  }, 30_000);
+
+  it('reserves an eligible listing on seller acceptance and rejects acceptance once sold', async () => {
+    const { id } = await chats.start(buyer, fixture);
+    const { message: direct } = await arrangements.createOffer(buyer, id, 875_000);
+    const offerId = direct.offer!.id;
+    await db.listing.update({ where: { id: fixture }, data: { status: 'SOLD' } });
+    await expect(
+      arrangements.respondToOffer(seller, offerId, { action: 'accept' }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await db.offer.findUnique({ where: { id: offerId } })).toMatchObject({
+      status: 'PENDING',
+      respondedAt: null,
+    });
+    expect(await db.listing.findUnique({ where: { id: fixture } })).toMatchObject({
+      status: 'SOLD',
+    });
+
+    await db.listing.update({ where: { id: fixture }, data: { status: 'PAUSED' } });
+    const accepted = await arrangements.respondToOffer(seller, offerId, { action: 'accept' });
+    expect(accepted).toMatchObject({
+      id: direct.id,
+      offer: { status: 'ACCEPTED', respondedAt: expect.any(String) },
+    });
+    const reservedAt = new Date(accepted.offer!.respondedAt!);
+    expect(await db.listing.findUnique({ where: { id: fixture } })).toMatchObject({
+      status: 'RESERVED',
+      reservedAt,
+    });
+
+    const { message: subsequent } = await arrangements.createOffer(buyer, id, 890_000);
+    await arrangements.respondToOffer(seller, subsequent.offer!.id, { action: 'accept' });
+    expect(await db.listing.findUnique({ where: { id: fixture } })).toMatchObject({
+      status: 'RESERVED',
+      reservedAt,
+    });
+  }, 30_000);
+
+  it('confirms the suggested time and schedules exactly three deduplicated jobs', async () => {
+    const { id } = await chats.start(buyer, fixture);
+    const day = 24 * 60 * 60_000;
+    const proposedAt = new Date(Date.now() + 2 * day).toISOString();
+    const alternativeAt = new Date(Date.now() + 3 * day).toISOString();
+    await expect(arrangements.createViewing(seller, id, proposedAt)).rejects.toThrow(
+      'Only the buyer',
+    );
+    await expect(arrangements.createViewing(buyer, id, new Date(0).toISOString())).rejects.toThrow(
+      'future',
+    );
+    const message = await arrangements.createViewing(buyer, id, proposedAt);
+    const viewingId = message.viewingRequest!.id;
+    const alternative = { action: 'suggest-alternative', alternativeAt } as const;
+    for (const response of [{ action: 'accept' }, { action: 'decline' }, alternative] as const) {
+      await expect(arrangements.respondToViewing(buyer, viewingId, response)).rejects.toThrow(
+        'Only the seller',
+      );
+    }
+    await expect(
+      arrangements.respondToViewing(seller, viewingId, alternative),
+    ).resolves.toMatchObject({
+      id: message.id,
+      viewingRequest: { status: 'RESCHEDULED', alternativeAt },
+    });
+    await expect(arrangements.respondToViewing(seller, viewingId, alternative)).rejects.toThrow(
+      'already suggested',
+    );
+    await expect(
+      arrangements.respondToViewing(seller, viewingId, { action: 'accept-alternative' }),
+    ).rejects.toThrow('Only the buyer');
+    await expect(
+      arrangements.respondToViewing(buyer, viewingId, { action: 'accept-alternative' }),
+    ).resolves.toMatchObject({
+      id: message.id,
+      viewingRequest: { confirmedAt: alternativeAt, status: 'ACCEPTED' },
+    });
+    await expect(
+      arrangements.respondToViewing(buyer, viewingId, { action: 'accept-alternative' }),
+    ).rejects.toThrow('no longer awaiting');
+    await expect(
+      arrangements.respondToViewing(buyer, viewingId, { action: 'outcome', outcome: 'VIEWED' }),
+    ).rejects.toThrow('two hours');
+
+    await vi.waitFor(async () => {
+      const row = await db.viewingRequest.findUniqueOrThrow({ where: { id: viewingId } });
+      expect(row.jobsScheduledAt).toBeTruthy();
+    });
+    await db.viewingRequest.update({ where: { id: viewingId }, data: { jobsScheduledAt: null } });
+    await viewingNotifications.schedulePending();
+    const jobs = (await queue.getDelayed()).filter((job) => job.data.viewingId === viewingId);
+    expect(jobs).toHaveLength(3);
+    expect(jobs.map((job) => job.data.targetAt).sort()).toEqual([
+      Date.parse(alternativeAt) - day,
+      Date.parse(alternativeAt) - day / 24,
+      Date.parse(alternativeAt) + day / 12,
+    ]);
+    for (const job of jobs) expect(job.timestamp + job.delay).toBe(job.data.targetAt);
+    await expect(arrangements.viewings(buyer, 'buyer')).resolves.toContainEqual(
+      expect.objectContaining({ viewing: expect.objectContaining({ id: viewingId }) }),
+    );
+    await expect(arrangements.viewings(seller, 'seller')).resolves.toContainEqual(
+      expect.objectContaining({ viewing: expect.objectContaining({ id: viewingId }) }),
+    );
+    await expect(arrangements.viewings(buyer, 'seller')).resolves.toEqual([]);
+    await expect(arrangements.viewings(outsider, 'buyer')).resolves.toEqual([]);
+
+    const other = await arrangements.createViewing(buyer, id, proposedAt);
+    await expect(
+      arrangements.respondToViewing(seller, other.viewingRequest!.id, { action: 'decline' }),
+    ).resolves.toMatchObject({
+      id: other.id,
+      viewingRequest: { status: 'DECLINED', confirmedAt: null },
+    });
+  }, 30_000);
+
+  it('delivers the one-hour reminder to both participants through a real delayed BullMQ job', async () => {
+    const { id } = await chats.start(buyer, fixture);
+    const proposedAt = new Date(Date.now() + 60 * 60_000 + 2_000).toISOString();
+    const message = await arrangements.createViewing(buyer, id, proposedAt);
+    const viewingId = message.viewingRequest!.id;
+    const worker = new Worker<ViewingNotificationJob>(
+      'viewings',
+      (job) => viewingNotifications.deliver(job.data),
+      {
+        prefix: fixture,
+        connection: redisConnectionOptions(process.env.REDIS_URL!),
+      },
+    );
+    try {
+      await arrangements.respondToViewing(seller, viewingId, { action: 'accept' });
+      await vi.waitFor(
+        async () => {
+          const reminders = await db.notification.findMany({
+            where: { eventKey: `viewing-${viewingId}-1h` },
+          });
+          expect(reminders.map(({ userId }) => userId).sort()).toEqual([buyer, seller].sort());
+          expect(
+            reminders.every(
+              ({ type, createdAt }) =>
+                type === 'VIEWING_REMINDER' && createdAt.getTime() < Date.parse(proposedAt),
+            ),
+          ).toBe(true);
+        },
+        { timeout: 10_000, interval: 100 },
+      );
+      expect(await db.notification.count({ where: { eventKey: `viewing-${viewingId}-24h` } })).toBe(
+        0,
+      );
+    } finally {
+      await worker.close();
+    }
+  }, 30_000);
+
+  it.each(['VIEWED', 'NO_SHOW', 'CANCELLED'] as const)(
+    'links the buyer follow-up and records %s on the correct viewing',
+    async (outcome) => {
+      const { id } = await chats.start(buyer, fixture);
+      const proposedAt = new Date(Date.now() + 48 * 60 * 60_000).toISOString();
+      const message = await arrangements.createViewing(buyer, id, proposedAt);
+      const viewingId = message.viewingRequest!.id;
+      await arrangements.respondToViewing(seller, viewingId, { action: 'accept' });
+      await expect(
+        arrangements.respondToViewing(seller, viewingId, { action: 'outcome', outcome }),
+      ).rejects.toThrow('Only the buyer');
+      await expect(
+        arrangements.respondToViewing(outsider, viewingId, { action: 'outcome', outcome }),
+      ).rejects.toThrow('Viewing request not found');
+      const confirmedAt = new Date(Date.now() - 3 * 60 * 60_000);
+      await db.viewingRequest.update({ where: { id: viewingId }, data: { confirmedAt } });
+      await viewingNotifications.deliver({
+        viewingId,
+        key: 'followup',
+        targetAt: confirmedAt.getTime() + 2 * 60 * 60_000,
+      });
+      expect(
+        await db.notification.findMany({
+          where: { type: 'VIEWING_FOLLOWUP', eventKey: `viewing-${viewingId}-followup` },
+        }),
+      ).toMatchObject([
+        { userId: buyer, payload: { viewingRequestId: viewingId, conversationId: id } },
+      ]);
+      const response = { action: 'outcome', outcome } as const;
+      const recorded = await arrangements.respondToViewing(buyer, viewingId, response);
+      expect(recorded).toMatchObject({ id: message.id, viewingRequest: { outcome } });
+      await expect(arrangements.respondToViewing(buyer, viewingId, response)).resolves.toEqual(
+        recorded,
+      );
+      expect(await db.viewingRequest.findUnique({ where: { id: viewingId } })).toMatchObject({
+        outcome,
+      });
+    },
+    30_000,
+  );
 });

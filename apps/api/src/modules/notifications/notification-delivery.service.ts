@@ -78,13 +78,15 @@ export class NotificationDeliveryService {
         if (preference.emailEnabled && notification.user.emailVerified) {
           const destination = notificationDestination(payload);
           const path =
-            destination?.kind === 'advert'
-              ? `/my-adverts/${encodeURIComponent(destination.id)}`
-              : destination?.kind === 'listing'
-                ? `/listings/${encodeURIComponent(destination.id)}`
-                : destination?.kind === 'conversation'
-                  ? `/messages/${encodeURIComponent(destination.id)}`
-                  : '/notifications';
+            destination?.kind === 'viewing'
+              ? `/viewings?viewingRequestId=${encodeURIComponent(destination.id)}`
+              : destination?.kind === 'advert'
+                ? `/my-adverts/${encodeURIComponent(destination.id)}`
+                : destination?.kind === 'listing'
+                  ? `/listings/${encodeURIComponent(destination.id)}`
+                  : destination?.kind === 'conversation'
+                    ? `/messages/${encodeURIComponent(destination.id)}`
+                    : '/notifications';
           await this.email.sendNotificationEmail(
             notification.user.email,
             notification.title,

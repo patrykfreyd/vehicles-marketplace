@@ -1,0 +1,105 @@
+import { NotFoundException } from '@nestjs/common';
+import {
+  dailyMetricsId,
+  utcDay,
+  type Offer,
+  type Prisma,
+  type ViewingRequest,
+} from '@vehicles-marketplace/db';
+import { createId } from '@vehicles-marketplace/utils';
+import type {
+  ConversationMessage,
+  Offer as OfferDto,
+  ViewingRequest as ViewingDto,
+} from '@vehicles-marketplace/validation';
+
+export const MESSAGE_INCLUDE = {
+  attachments: { select: { id: true, mimeType: true } },
+  offer: true,
+  viewingRequest: true,
+} satisfies Prisma.MessageInclude;
+
+function toOffer({ createdAt, respondedAt, ...offer }: Offer): OfferDto {
+  return {
+    ...offer,
+    createdAt: createdAt.toISOString(),
+    respondedAt: respondedAt?.toISOString() ?? null,
+  };
+}
+
+export function toViewing({
+  proposedAt,
+  alternativeAt,
+  confirmedAt,
+  createdAt,
+  respondedAt,
+  jobsScheduledAt: _,
+  ...viewing
+}: ViewingRequest): ViewingDto {
+  return {
+    ...viewing,
+    proposedAt: proposedAt.toISOString(),
+    alternativeAt: alternativeAt?.toISOString() ?? null,
+    confirmedAt: confirmedAt?.toISOString() ?? null,
+    createdAt: createdAt.toISOString(),
+    respondedAt: respondedAt?.toISOString() ?? null,
+  };
+}
+
+export function toMessage({
+  offer,
+  viewingRequest,
+  createdAt,
+  readAt,
+  ...message
+}: Prisma.MessageGetPayload<{ include: typeof MESSAGE_INCLUDE }>): ConversationMessage {
+  return {
+    ...message,
+    createdAt: createdAt.toISOString(),
+    readAt: readAt?.toISOString() ?? null,
+    ...(offer ? { offer: toOffer(offer) } : {}),
+    ...(viewingRequest ? { viewingRequest: toViewing(viewingRequest) } : {}),
+  };
+}
+
+export async function lockConversation(tx: Prisma.TransactionClient, id: string) {
+  const [conversation] = await tx.$queryRaw<
+    { lastMessageAt: Date | null; listingTitle: string | null }[]
+  >`
+    SELECT c.last_message_at AS "lastMessageAt", l.title AS "listingTitle"
+    FROM conversations c
+    JOIN listings l ON l.id = c.listing_id
+    WHERE c.id = ${id}
+    FOR UPDATE OF c
+  `;
+  if (!conversation) throw new NotFoundException('Conversation not found');
+  return conversation;
+}
+
+export async function appendMessage(
+  tx: Prisma.TransactionClient,
+  data: Omit<Prisma.MessageUncheckedCreateInput, 'id' | 'createdAt'>,
+  lastMessageAt: Date | null,
+  buyerListingId?: string,
+) {
+  const createdAt = new Date(Math.max(Date.now(), (lastMessageAt?.getTime() ?? 0) + 1));
+  const message = await tx.message.create({
+    data: { ...data, id: createId('msg'), createdAt },
+    include: MESSAGE_INCLUDE,
+  });
+  await tx.conversation.update({
+    where: { id: data.conversationId },
+    data: { lastMessageAt: createdAt },
+  });
+
+  if (buyerListingId) {
+    const dayStart = utcDay(createdAt.getTime());
+    const id = dailyMetricsId(buyerListingId, dayStart);
+    await tx.listingMetricsDaily.upsert({
+      where: { id },
+      create: { id, listingId: buyerListingId, date: new Date(dayStart), messages: 1 },
+      update: { messages: { increment: 1 } },
+    });
+  }
+  return toMessage(message);
+}

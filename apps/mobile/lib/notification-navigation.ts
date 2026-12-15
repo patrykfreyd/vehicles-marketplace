@@ -6,6 +6,8 @@ import {
 
 export function notificationHref(payload: NotificationPayload | null): Href | undefined {
   const destination = notificationDestination(payload);
+  if (destination?.kind === 'viewing')
+    return { pathname: '/viewings', params: { viewingRequestId: destination.id } };
   if (destination?.kind === 'listing')
     return { pathname: '/listings/[id]', params: { id: destination.id } };
   if (destination?.kind === 'advert')
