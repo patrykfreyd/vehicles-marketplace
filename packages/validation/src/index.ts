@@ -92,3 +92,4 @@ export * from './advert-wizard';
 export * from './advert-assistance';
 export * from './seller-performance';
 export * from './notifications';
+export * from './messaging';

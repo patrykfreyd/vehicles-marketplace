@@ -14,6 +14,7 @@ import { apiClient } from '../_lib/api-client';
 import { useSession } from '../_lib/auth-client';
 import { CollectionPicker } from './collection-picker';
 import { CompareLink, CompareToggle } from './compare-selection';
+import { MessageSeller } from './message-seller';
 
 export function VehicleDetailPage({
   id,
@@ -47,6 +48,7 @@ export function VehicleDetailPage({
     <Detail
       key={`${id}:${session.user.id}`}
       id={id}
+      userId={session.user.id}
       verified={Boolean(session.user.emailVerified)}
       publicPreview={publicPreview}
     />
@@ -54,10 +56,12 @@ export function VehicleDetailPage({
 }
 function Detail({
   id,
+  userId,
   verified,
   publicPreview,
 }: {
   id: string;
+  userId: string;
   verified: boolean;
   publicPreview?: ReactNode;
 }) {
@@ -137,6 +141,12 @@ function Detail({
                   <CompareToggle listingId={id} />
                   <CompareLink />
                 </>
+              )
+            }
+            messageAction={
+              detail.listing.sellerId !== userId &&
+              ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
+                <MessageSeller listingId={id} />
               )
             }
             onAsk={async (question) => {

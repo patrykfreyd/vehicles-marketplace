@@ -2,8 +2,9 @@ import { createApiClient } from '@vehicles-marketplace/api-client';
 import { Platform } from 'react-native';
 import { authClient } from './auth-client';
 
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3001';
 export const apiClient = createApiClient({
-  baseUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3001',
+  baseUrl: API_URL,
   credentials: 'include',
 });
 apiClient.use({

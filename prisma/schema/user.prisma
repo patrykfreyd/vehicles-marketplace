@@ -36,6 +36,8 @@ model User {
   recentlyViewed RecentlyViewed[]
   listings       Listing[]
   messages       Message[]
+  buyerConversations  Conversation[] @relation("BuyerConversations")
+  sellerConversations Conversation[] @relation("SellerConversations")
   vehicleLookups VehicleLookup[]
   articles       Article[]
   notifications Notification[]

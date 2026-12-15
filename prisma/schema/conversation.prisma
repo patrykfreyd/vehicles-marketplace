@@ -1,10 +1,17 @@
-// Stub; full fields (conversation_members, read receipts, attachments)
-// land in Plan 25 — see
-// plans/06-database-schema-migrations-baseline.md §4/§7.
 model Conversation {
-  id        String    @id
-  createdAt DateTime  @default(now()) @map("created_at")
-  messages  Message[]
+  id            String    @id
+  listingId     String    @map("listing_id")
+  listing       Listing   @relation(fields: [listingId], references: [id])
+  buyerId       String    @map("buyer_id")
+  buyer         User      @relation("BuyerConversations", fields: [buyerId], references: [id])
+  sellerId      String    @map("seller_id")
+  seller        User      @relation("SellerConversations", fields: [sellerId], references: [id])
+  createdAt     DateTime  @default(now()) @map("created_at")
+  lastMessageAt DateTime? @map("last_message_at")
+  messages      Message[]
 
+  @@unique([listingId, buyerId])
+  @@index([buyerId, lastMessageAt])
+  @@index([sellerId, lastMessageAt])
   @@map("conversations")
 }

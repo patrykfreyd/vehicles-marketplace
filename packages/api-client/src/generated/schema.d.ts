@@ -884,6 +884,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/conversations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ConversationsController_list'];
+    put?: never;
+    post: operations['ConversationsController_start'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/conversations/{id}/messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ConversationsController_history'];
+    put?: never;
+    post: operations['ConversationsController_send'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/conversations/{id}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ConversationsController_read'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/conversations/{id}/draft-reply': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ConversationsController_draft'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/conversations/{id}/attachments/{attachmentId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ConversationsController_attachment'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/discover/feed': {
     parameters: {
       query?: never;
@@ -2746,7 +2826,8 @@ export interface components {
           | 'TRAFFIC_SPIKE'
           | 'NO_ENQUIRY_REMINDER'
           | 'COMPETITOR_PRICE_DROP'
-          | 'NEW_ENQUIRY';
+          | 'NEW_ENQUIRY'
+          | 'NEW_MESSAGE';
         title: string;
         body: string;
         payload: {
@@ -2785,7 +2866,8 @@ export interface components {
           | 'TRAFFIC_SPIKE'
           | 'NO_ENQUIRY_REMINDER'
           | 'COMPETITOR_PRICE_DROP'
-          | 'NEW_ENQUIRY';
+          | 'NEW_ENQUIRY'
+          | 'NEW_MESSAGE';
         inAppEnabled: boolean;
         pushEnabled: boolean;
         emailEnabled: boolean;
@@ -2803,7 +2885,8 @@ export interface components {
         | 'TRAFFIC_SPIKE'
         | 'NO_ENQUIRY_REMINDER'
         | 'COMPETITOR_PRICE_DROP'
-        | 'NEW_ENQUIRY';
+        | 'NEW_ENQUIRY'
+        | 'NEW_MESSAGE';
       inAppEnabled: boolean;
       pushEnabled: boolean;
       emailEnabled: boolean;
@@ -2820,7 +2903,8 @@ export interface components {
         | 'TRAFFIC_SPIKE'
         | 'NO_ENQUIRY_REMINDER'
         | 'COMPETITOR_PRICE_DROP'
-        | 'NEW_ENQUIRY';
+        | 'NEW_ENQUIRY'
+        | 'NEW_MESSAGE';
       inAppEnabled: boolean;
       pushEnabled: boolean;
       emailEnabled: boolean;
@@ -2997,6 +3081,101 @@ export interface components {
           path: string;
         };
       }[];
+    };
+    StartConversationDto: {
+      listingId: string;
+    };
+    ConversationDto_Output: {
+      id: string;
+      listingId: string;
+      listingTitle: string;
+      /** @enum {string} */
+      role: 'buyer' | 'seller';
+      participantName: string;
+      lastMessage: {
+        id: string;
+        conversationId: string;
+        senderId: string;
+        /** @enum {string} */
+        type: 'TEXT' | 'SYSTEM';
+        body: string;
+        readAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+        attachments: {
+          id: string;
+          mimeType: string;
+        }[];
+      } | null;
+      unreadCount: number;
+    };
+    MessageHistoryDto_Output: {
+      conversation: {
+        id: string;
+        listingId: string;
+        listingTitle: string;
+        /** @enum {string} */
+        role: 'buyer' | 'seller';
+        participantName: string;
+        lastMessage: {
+          id: string;
+          conversationId: string;
+          senderId: string;
+          /** @enum {string} */
+          type: 'TEXT' | 'SYSTEM';
+          body: string;
+          readAt: string | null;
+          /** Format: date-time */
+          createdAt: string;
+          attachments: {
+            id: string;
+            mimeType: string;
+          }[];
+        } | null;
+        unreadCount: number;
+      };
+      items: {
+        id: string;
+        conversationId: string;
+        senderId: string;
+        /** @enum {string} */
+        type: 'TEXT' | 'SYSTEM';
+        body: string;
+        readAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+        attachments: {
+          id: string;
+          mimeType: string;
+        }[];
+      }[];
+      nextCursor?: string;
+    };
+    MessageDto_Output: {
+      id: string;
+      conversationId: string;
+      senderId: string;
+      /** @enum {string} */
+      type: 'TEXT' | 'SYSTEM';
+      body: string;
+      readAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      attachments: {
+        id: string;
+        mimeType: string;
+      }[];
+    };
+    MarkMessagesReadDto: {
+      through?: string;
+    };
+    MessagesReadDto_Output: {
+      messageIds: string[];
+      /** Format: date-time */
+      readAt: string;
+    };
+    DraftReplyDto_Output: {
+      suggestedReply: string;
     };
     FeedDto_Output: {
       items: {
@@ -5562,6 +5741,179 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['SellerCoachDto_Output'];
+        };
+      };
+    };
+  };
+  ConversationsController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConversationDto_Output'][];
+        };
+      };
+    };
+  };
+  ConversationsController_start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StartConversationDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConversationDto_Output'];
+        };
+      };
+    };
+  };
+  ConversationsController_history: {
+    parameters: {
+      query?: {
+        before?: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MessageHistoryDto_Output'];
+        };
+      };
+    };
+  };
+  ConversationsController_send: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          body?: string;
+          /**
+           * Format: binary
+           * @description One photo, multipart uploads only.
+           */
+          attachments?: string;
+        };
+        'multipart/form-data': {
+          body?: string;
+          /**
+           * Format: binary
+           * @description One photo, multipart uploads only.
+           */
+          attachments?: string;
+        };
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MessageDto_Output'];
+        };
+      };
+    };
+  };
+  ConversationsController_read: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MarkMessagesReadDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MessagesReadDto_Output'];
+        };
+      };
+    };
+  };
+  ConversationsController_draft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DraftReplyDto_Output'];
+        };
+      };
+    };
+  };
+  ConversationsController_attachment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        attachmentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'image/jpeg': string;
         };
       };
     };

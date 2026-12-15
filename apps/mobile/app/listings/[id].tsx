@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { VehicleDetail, Button, useTheme, rnStyle } from '@vehicles-marketplace/ui-mobile';
 import {
@@ -10,6 +10,7 @@ import {
   type SearchResult,
 } from '@vehicles-marketplace/validation';
 import { money } from '@vehicles-marketplace/utils';
+import { startConversation } from '@vehicles-marketplace/api-client/messaging';
 import { apiClient } from '../../lib/api-client';
 import { useSession } from '../../lib/auth-client';
 import { CollectionPicker } from '../../components/collection-picker';
@@ -30,17 +31,21 @@ export default function Page() {
     <Detail
       key={`${id}:${session.user.id}`}
       id={id}
+      userId={session.user.id}
       verified={Boolean(session.user.emailVerified)}
     />
   );
 }
-function Detail({ id, verified }: { id: string; verified: boolean }) {
+function Detail({ id, userId, verified }: { id: string; userId: string; verified: boolean }) {
+  const router = useRouter();
   const { tokens } = useTheme();
   const [detail, setDetail] = useState<VehicleDetailResponse>();
   const [similar, setSimilar] = useState<SearchResult[]>([]);
   const [similarError, setSimilarError] = useState('');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [opening, setOpening] = useState(false);
+  const [messageError, setMessageError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
@@ -114,6 +119,42 @@ function Detail({ id, verified }: { id: string; verified: boolean }) {
                   <CompareToggle listingId={id} />
                   <CompareLink />
                 </>
+              )
+            }
+            messageAction={
+              detail.listing.sellerId !== userId &&
+              ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
+                <View style={rnStyle({ gap: 8 })}>
+                  <Button
+                    disabled={opening}
+                    onPress={async () => {
+                      setOpening(true);
+                      setMessageError('');
+                      try {
+                        const conversation = await startConversation(apiClient, id);
+                        router.push({
+                          pathname: '/messages/[id]',
+                          params: { id: conversation.id },
+                        });
+                      } catch (failure) {
+                        setMessageError(
+                          failure instanceof Error
+                            ? failure.message
+                            : 'Unable to message the seller.',
+                        );
+                      } finally {
+                        setOpening(false);
+                      }
+                    }}
+                  >
+                    {opening ? 'Opening…' : 'Message seller'}
+                  </Button>
+                  {messageError && (
+                    <Text accessibilityRole="alert" style={rnStyle({ color: tokens.text })}>
+                      {messageError}
+                    </Text>
+                  )}
+                </View>
               )
             }
             onAsk={async (question) => {

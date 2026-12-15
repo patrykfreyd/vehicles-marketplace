@@ -19,12 +19,14 @@ export function VehicleDetail({
   verified,
   onAsk,
   compareAction,
+  messageAction,
   preview = false,
 }: {
   detail: VehicleDetailResponse;
   verified: boolean;
   onAsk?: (question: string) => Promise<string>;
   compareAction?: ReactNode;
+  messageAction?: ReactNode;
   preview?: boolean;
 }) {
   const [question, setQuestion] = useState('');
@@ -75,6 +77,7 @@ export function VehicleDetail({
             </Button>
             {compareAction}
           </div>
+          {messageAction}
         </aside>
       </div>
       <Tabs defaultValue="Overview">

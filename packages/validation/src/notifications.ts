@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = [
   'NO_ENQUIRY_REMINDER',
   'COMPETITOR_PRICE_DROP',
   'NEW_ENQUIRY',
+  'NEW_MESSAGE',
 ] as const;
 export const NotificationTypeSchema = z.enum(NOTIFICATION_TYPES);
 export type NotificationType = z.infer<typeof NotificationTypeSchema>;
@@ -26,6 +27,7 @@ export const NOTIFICATION_LABELS: Record<NotificationType, string> = {
   NO_ENQUIRY_REMINDER: 'No-enquiry reminders',
   COMPETITOR_PRICE_DROP: 'Competitor price drops',
   NEW_ENQUIRY: 'New enquiries',
+  NEW_MESSAGE: 'New messages',
 };
 
 export const DIGEST_TYPES: ReadonlySet<NotificationType> = new Set([

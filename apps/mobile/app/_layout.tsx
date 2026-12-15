@@ -1,6 +1,12 @@
-import { ThemeProvider, ToastHost, Spinner, useTheme } from '@vehicles-marketplace/ui-mobile';
-import { Stack } from 'expo-router';
-import { View } from 'react-native';
+import {
+  ThemeProvider,
+  ToastHost,
+  Spinner,
+  rnStyle,
+  useTheme,
+} from '@vehicles-marketplace/ui-mobile';
+import { Link, Stack, usePathname } from 'expo-router';
+import { Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSession } from '../lib/auth-client';
 import { CompareProvider } from '../components/compare-selection';
@@ -38,13 +44,38 @@ function SessionGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function HeaderLinks() {
+  const { data: session } = useSession();
+  const pathname = usePathname();
+  const { tokens } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      {session && !pathname.startsWith('/messages') && (
+        <Link href="/messages">
+          <Text style={rnStyle({ color: tokens.text, fontWeight: '600' })}>Messages</Text>
+        </Link>
+      )}
+      <MobileNotificationLink />
+    </View>
+  );
+}
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
         <CompareProvider>
           <SessionGate>
-            <Stack screenOptions={{ headerRight: () => <MobileNotificationLink /> }} />
+            <Stack screenOptions={{ headerRight: () => <HeaderLinks /> }}>
+              <Stack.Screen
+                name="messages/index"
+                options={{ title: 'Messages', headerRight: undefined }}
+              />
+              <Stack.Screen
+                name="messages/[id]"
+                options={{ title: 'Conversation', headerRight: undefined }}
+              />
+            </Stack>
             <MobilePushNotifications />
           </SessionGate>
         </CompareProvider>

@@ -11,6 +11,6 @@
  */
 import { createApiClient } from '@vehicles-marketplace/api-client';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 export const apiClient = createApiClient({ baseUrl: API_URL, credentials: 'include' });

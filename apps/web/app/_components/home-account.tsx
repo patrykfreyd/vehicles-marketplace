@@ -17,6 +17,9 @@ export function HomeAccount() {
       {session ? (
         <>
           <NotificationLink key={session.user.id} userId={session.user.id} />
+          <Link href="/messages" className="underline">
+            Messages
+          </Link>
           <Link href="/saved" className="underline">
             My Garage
           </Link>
