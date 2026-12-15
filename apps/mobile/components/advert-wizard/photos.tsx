@@ -20,23 +20,12 @@ import {
   useWizardAction,
 } from '@vehicles-marketplace/advert-wizard';
 import { apiClient } from '../../lib/api-client';
+import { appendPickedImage } from '../../lib/image-form';
 import { Actions, Alert, Copy, Panel, type StepProps } from './shared';
 
 function photoForm(asset: ImagePicker.ImagePickerAsset) {
   const body = new FormData();
-  if (asset.file) {
-    body.append('file', asset.file);
-    return body;
-  }
-  const extension = (asset.fileName ?? asset.uri).split('.').pop()?.toLowerCase();
-  const type =
-    asset.mimeType ??
-    (extension === 'heic' || extension === 'heif' || extension === 'png'
-      ? `image/${extension}`
-      : 'image/jpeg');
-  const name = asset.fileName ?? `advert-photo.${type.split('/')[1]}`;
-  // React Native FormData accepts a URI part instead of a browser File.
-  body.append('file', { uri: asset.uri, type, name } as unknown as Blob);
+  appendPickedImage(body, 'file', asset, 'advert-photo');
   return body;
 }
 

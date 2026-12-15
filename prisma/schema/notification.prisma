@@ -9,6 +9,7 @@ enum NotificationType {
   NO_ENQUIRY_REMINDER
   COMPETITOR_PRICE_DROP
   NEW_ENQUIRY
+  NEW_MESSAGE
 }
 
 enum NotificationCadence {

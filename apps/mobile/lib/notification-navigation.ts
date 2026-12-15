@@ -11,5 +11,5 @@ export function notificationHref(payload: NotificationPayload | null): Href | un
   if (destination?.kind === 'advert')
     return { pathname: '/my-adverts/[listingId]', params: { listingId: destination.id } };
   if (destination?.kind === 'conversation')
-    return `/messages/${encodeURIComponent(destination.id)}` as Href;
+    return { pathname: '/messages/[id]', params: { id: destination.id } };
 }

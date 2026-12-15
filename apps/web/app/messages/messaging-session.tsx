@@ -1,0 +1,34 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+import Link from 'next/link';
+import { useSession } from '../_lib/auth-client';
+
+function subscribe(listener: () => void) {
+  document.addEventListener('visibilitychange', listener);
+  return () => document.removeEventListener('visibilitychange', listener);
+}
+
+export function useMessagingVisible() {
+  return useSyncExternalStore(
+    subscribe,
+    () => !document.hidden,
+    () => false,
+  );
+}
+
+export function MessagingSession({
+  children,
+}: {
+  children: (user: { id: string; emailVerified: boolean }) => React.ReactNode;
+}) {
+  const { data: session, isPending } = useSession();
+  if (isPending) return <p role="status">Loading account…</p>;
+  if (!session)
+    return (
+      <Link href="/login" className="underline">
+        Log in to view messages
+      </Link>
+    );
+  return children(session.user);
+}

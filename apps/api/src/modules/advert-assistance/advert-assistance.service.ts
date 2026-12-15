@@ -8,7 +8,6 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'node:crypto';
 import type Redis from 'ioredis';
 import type { Env } from '@vehicles-marketplace/config';
 import { db } from '@vehicles-marketplace/db';
@@ -20,6 +19,7 @@ import {
 } from '@vehicles-marketplace/vehicle-intelligence';
 import type { CurrentUser } from '@vehicles-marketplace/validation';
 import { REDIS } from '../../common/redis/redis.module';
+import { consumeRollingLimit } from '../../common/redis/rolling-limit';
 import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 import { ListingsService } from '../listings/listings.service';
 import { MediaService } from '../media/media.service';
@@ -28,14 +28,6 @@ import { advertCompleteness } from './advert-completeness';
 
 const LIMIT = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const CONSUME_ADVERT_GENERATION = `
-local now = tonumber(ARGV[1])
-local window = tonumber(ARGV[2])
-redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now - window)
-if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[3]) then return 0 end
-redis.call('ZADD', KEYS[1], now, ARGV[4])
-redis.call('PEXPIRE', KEYS[1], window)
-return 1`;
 
 @Injectable()
 export class AdvertAssistanceService {
@@ -76,16 +68,9 @@ export class AdvertAssistanceService {
     if (!options)
       throw new ConflictException('Confirm the vehicle specification before generating an advert.');
 
-    const allowed = await this.redis.eval(
-      CONSUME_ADVERT_GENERATION,
-      1,
-      `ADVERT_GENERATION:${user.id}:${id}`,
-      Date.now(),
-      DAY_MS,
-      LIMIT,
-      randomUUID(),
-    );
-    if (allowed !== 1) {
+    if (
+      !(await consumeRollingLimit(this.redis, `ADVERT_GENERATION:${user.id}:${id}`, DAY_MS, LIMIT))
+    ) {
       throw new HttpException(
         'You have reached 20 advert generations for this listing in 24 hours. Try again later or edit the advert manually.',
         429,

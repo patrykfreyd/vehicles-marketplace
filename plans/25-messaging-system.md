@@ -1,6 +1,6 @@
 # Plan 25 — Messaging System
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 06 (`Conversation`/`Message` stubs this plan extends),
 Plan 11 (`Listing` — every conversation is scoped to one), Plan 24
 (calls `NotificationsService.notify()` on a new message, using the exact
@@ -61,10 +61,13 @@ model Conversation {
   sellerId   String   @map("seller_id")
   seller     User     @relation("SellerConversations", fields: [sellerId], references: [id])
   createdAt  DateTime @default(now()) @map("created_at")
+  lastMessageAt DateTime? @map("last_message_at")
 
   messages Message[]
 
   @@unique([listingId, buyerId])
+  @@index([buyerId, lastMessageAt])
+  @@index([sellerId, lastMessageAt])
   @@map("conversations")
 }
 
@@ -81,7 +84,8 @@ model Message {
 
   attachments MessageAttachment[]
 
-  @@index([conversationId, createdAt])
+  @@index([conversationId, createdAt, id])
+  @@index([senderId])
   @@map("messages")
 }
 
@@ -92,6 +96,7 @@ model MessageAttachment {
   path      String
   mimeType  String  @map("mime_type")
 
+  @@index([messageId])
   @@map("message_attachments")
 }
 ```
@@ -100,10 +105,11 @@ model MessageAttachment {
 
 ```text
 POST   /api/v1/conversations                  { listingId } → finds or creates, per §3's uniqueness rule
-GET    /api/v1/conversations                   list for currentUser (as buyer or seller)
+GET    /api/v1/conversations                   buyer threads and seller threads that have received a message
 GET    /api/v1/conversations/:id/messages      paginated history
-POST   /api/v1/conversations/:id/messages      { body, attachments? } → also marks delivered via WS if recipient connected
-POST   /api/v1/conversations/:id/read          marks messages read
+POST   /api/v1/conversations/:id/messages      JSON { body } or multipart body + one attachments photo
+GET    /api/v1/conversations/:id/attachments/:attachmentId  participant-only photo download
+POST   /api/v1/conversations/:id/read          marks received messages read, optionally through a message ID
 POST   /api/v1/conversations/:id/draft-reply   → { suggestedReply }, seller-only, grounded per §6
 ```
 
@@ -116,8 +122,11 @@ WebSocket namespace: /conversations
 
 If both participants aren't connected to the same room when a message is
 sent, `NotificationsService.notify()` (Plan 24) is called for a
-`NEW_ENQUIRY` (first message) or a generic new-message alert, per the
+`NEW_ENQUIRY` (first message) or `NEW_MESSAGE` (later messages), per the
 call-site pattern Plan 24 §5 already defined for this exact case.
+
+One photo up to 10 MiB can accompany a message. The API resizes it to a
+maximum dimension of 1600 pixels and serves it only to thread participants.
 
 ## 6. AI-assisted reply drafts
 
@@ -125,12 +134,12 @@ call-site pattern Plan 24 §5 already defined for this exact case.
 POST /api/v1/conversations/:id/draft-reply
   → builds context from the listing's real Vehicle/Derivative/Equipment
     data (same source Plan 21 uses) plus the buyer's actual message
-  → single grounded Claude call (same provider/setup as Plan 14/15/21),
-    instructed to answer using ONLY the supplied facts
+  → single call to the existing vehicle AI provider (OpenAI), returning
+    relevant fact IDs that the API resolves against the supplied facts
   → { suggestedReply }
 ```
 
-Rate-limited per user (proposed: 30 draft requests/day) since, like every
+Rate-limited to 30 draft requests per user in a rolling 24 hours since, like every
 other AI call in this project, it costs real money. Uses the same
 grounding test pattern as Plans 14/15/18/21/23: a fixture buyer question
 about a feature the vehicle doesn't have must produce a reply that
@@ -162,30 +171,24 @@ message.
 
 ## 9. Acceptance criteria
 
-- [ ] Starting "Message seller" twice from the same listing as the same
+- [x] Starting "Message seller" twice from the same listing as the same
       buyer resumes the same conversation, never creates a second one.
-- [ ] A message sent while both parties are connected arrives via
+- [x] A message sent while both parties are connected arrives via
       WebSocket in under a second in a local test; a message sent while
       the recipient is disconnected triggers Plan 24's notification path
       instead.
-- [ ] An image attachment uploads, resizes synchronously, and displays
+- [x] An image attachment uploads, resizes synchronously, and displays
       correctly without going through Plan 12's async pipeline.
-- [ ] `draft-reply` never suggests a reply claiming a feature/condition
+- [x] `draft-reply` never suggests a reply claiming a feature/condition
       absent from the listing's real data (fixture-tested).
-- [ ] The seller must explicitly send a drafted reply — no code path
+- [x] The seller must explicitly send a drafted reply — no code path
       exists that sends an AI-drafted message without that explicit
       action.
-- [ ] The 30/day draft-reply rate limit is enforced with a clear error.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] The 30/day draft-reply rate limit is enforced with a clear error.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 10. Open questions for you
+## 10. Confirmed decisions
 
-1. Confirm the simplified two-party `Conversation` model (§3) rather than
-   the stack doc's more generic multi-member design — any near-term plan
-   (e.g. dealer staff inboxes) that would need multi-party threads sooner
-   than expected?
-2. Confirm the 30 draft-replies/day per-user rate limit.
-3. Confirm synchronous single-image resize for attachments is sufficient,
-   or do you want attachment photos to go through the same categorized
-   pipeline as advert photos (unlikely to be needed, but worth ruling
-   out explicitly)?
+1. Use one two-party conversation per buyer per listing.
+2. Allow 30 draft requests per user in a rolling 24 hours.
+3. Resize one attached photo synchronously during message send.
