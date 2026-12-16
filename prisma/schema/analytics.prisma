@@ -23,6 +23,7 @@ model AnalyticsEvent {
   @@index([eventName, occurredAt])
   @@index([occurredAt])
   @@index([userId])
+  @@index([userId, occurredAt])
   @@index([anonymousId])
   @@index([sessionId])
   @@index([listingId])

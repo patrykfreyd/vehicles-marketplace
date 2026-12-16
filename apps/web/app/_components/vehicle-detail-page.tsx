@@ -6,6 +6,7 @@ import {
   VehicleDetailResponseSchema,
   SearchResponseSchema,
   AskVehicleAiResponseSchema,
+  type RecommendationContext,
   type VehicleDetailResponse,
   type SearchResult,
 } from '@vehicles-marketplace/validation';
@@ -14,6 +15,7 @@ import { apiClient } from '../_lib/api-client';
 import { track } from '../_lib/analytics';
 import {
   detailDimensions,
+  startListingDwell,
   trackDetailPhoto,
   trackDetailSection,
   useListingSaves,
@@ -27,10 +29,12 @@ export function VehicleDetailPage({
   id,
   publicPreview,
   derivativeId,
+  recommendation,
 }: {
   id: string;
   publicPreview?: ReactNode;
   derivativeId?: string;
+  recommendation?: RecommendationContext;
 }) {
   const { data: session, isPending } = useSession();
   const showingPublicPreview = Boolean(publicPreview) && !session && !isPending;
@@ -61,6 +65,7 @@ export function VehicleDetailPage({
       userId={session.user.id}
       verified={Boolean(session.user.emailVerified)}
       publicPreview={publicPreview}
+      recommendation={recommendation}
     />
   );
 }
@@ -69,11 +74,13 @@ function Detail({
   userId,
   verified,
   publicPreview,
+  recommendation,
 }: {
   id: string;
   userId: string;
   verified: boolean;
   publicPreview?: ReactNode;
+  recommendation?: RecommendationContext;
 }) {
   const [detail, setDetail] = useState<VehicleDetailResponse>();
   const [similar, setSimilar] = useState<SearchResult[]>([]);
@@ -121,6 +128,21 @@ function Detail({
     })();
     return () => controller.abort();
   }, [id, attempt]);
+  useEffect(() => {
+    if (!detail) return;
+    let stop: (() => void) | undefined;
+    const update = () => {
+      stop?.();
+      if (document.visibilityState === 'visible')
+        stop = startListingDwell(track, detailDimensions(detail));
+    };
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      stop?.();
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [detail]);
   if (!detail && !error && publicPreview) return publicPreview;
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8">
@@ -155,7 +177,7 @@ function Detail({
             }
             savedAction={
               ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
-                <ListingSaves detail={detail} />
+                <ListingSaves detail={detail} recommendation={recommendation} />
               )
             }
             compareAction={
@@ -169,7 +191,7 @@ function Detail({
             messageAction={
               detail.listing.sellerId !== userId &&
               ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
-                <MessageSeller listingId={id} />
+                <MessageSeller listingId={id} recommendation={recommendation} />
               )
             }
             onAsk={async (question) => {
@@ -223,12 +245,19 @@ function Detail({
   );
 }
 
-function ListingSaves({ detail }: { detail: VehicleDetailResponse }) {
+function ListingSaves({
+  detail,
+  recommendation,
+}: {
+  detail: VehicleDetailResponse;
+  recommendation?: RecommendationContext;
+}) {
   const { state, busy, error, toggle } = useListingSaves(
     apiClient,
     detail.listing.id,
     detailDimensions(detail),
     track,
+    recommendation,
   );
   return (
     <>

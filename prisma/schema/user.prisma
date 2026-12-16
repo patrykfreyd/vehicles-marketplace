@@ -12,6 +12,8 @@
 // (populated by Google's profile picture on social sign-in); nothing in this
 // repo writes it otherwise.
 model User {
+  interestProfile UserInterestProfile?
+  buyerIntentScores BuyerIntentScore[]
   id            String   @id
   email         String   @unique
   emailVerified Boolean  @default(false) @map("email_verified")

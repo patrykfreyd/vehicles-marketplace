@@ -53,6 +53,43 @@ describe.skipIf(process.env.API_TEST_HAS_REAL_DB !== 'true')('analytics with Pos
     await db.userAcquisition.deleteMany({ where: { anonymousId } });
   });
 
+  it('joins a recommendation impression and click to a later enquiry on its listing', async () => {
+    const placement = {
+      recommendationId: `${createId('rec')}_5`,
+      listingId: createId('lst'),
+      properties: { algorithmVersion: 'weighted-v1', position: 5, surface: 'web_home' },
+    };
+    const events = AnalyticsBatchSchema.parse({
+      events: [
+        event('RECOMMENDATION_IMPRESSION', 0, placement),
+        event('RECOMMENDATION_CLICK', 1, placement),
+        event('RECOMMENDATION_LIKE', 2, placement),
+        event('RECOMMENDATION_WATCH', 3, placement),
+        event('RECOMMENDATION_ENQUIRY', 4, { ...placement, sessionId: createId('as') }),
+      ],
+    }).events;
+    await service.ingest(events, userId);
+    const journey = await db.analyticsEvent.findMany({
+      where: { recommendationId: placement.recommendationId },
+      orderBy: { occurredAt: 'asc' },
+    });
+    expect(journey.map(({ eventName }) => eventName)).toEqual(
+      events.map(({ eventName }) => eventName),
+    );
+    for (const step of journey) expect(step).toMatchObject({ ...placement, userId });
+    await expect(
+      service.ingest(
+        [
+          event('RECOMMENDATION_ENQUIRY', 5, {
+            ...placement,
+            properties: { ...placement.properties, position: 2 },
+          }),
+        ],
+        userId,
+      ),
+    ).rejects.toThrow('placement context');
+  });
+
   it('stitches a batched journey without rewriting history and preserves first-touch attribution', async () => {
     const firstTouch = {
       marketingConsent: true,

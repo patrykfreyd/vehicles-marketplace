@@ -17,10 +17,13 @@ import {
   useConversation,
 } from '@vehicles-marketplace/api-client/messaging';
 import { Button, rnStyle, showToast, useTheme } from '@vehicles-marketplace/ui-mobile';
+import { trackRecommendation } from '@vehicles-marketplace/api-client';
 import {
   MAX_MESSAGE_IMAGE_BYTES,
   MAX_MESSAGE_LENGTH,
   MESSAGE_TEMPLATES,
+  RecommendationQuerySchema,
+  type RecommendationContext,
 } from '@vehicles-marketplace/validation';
 import { API_URL, apiClient } from '../../lib/api-client';
 import { track } from '../../lib/analytics';
@@ -30,12 +33,19 @@ import { appendPickedImage } from '../../lib/image-form';
 import { chatConnection, useChatActive } from '../../lib/messaging';
 
 export default function ConversationPage() {
-  const { id, intent } = useLocalSearchParams<{ id: string; intent?: string }>();
+  const params = useLocalSearchParams<{ id: string; intent?: string }>();
+  const { id, intent } = params;
   const { data: session, isPending } = useSession();
   if (isPending) return <Text>Loading account…</Text>;
   if (!session) return <Link href="/login">Log in to view messages</Link>;
   return (
-    <Conversation key={`${id}:${session.user.id}`} id={id} intent={intent} user={session.user} />
+    <Conversation
+      key={`${id}:${session.user.id}`}
+      id={id}
+      intent={intent}
+      recommendation={RecommendationQuerySchema.safeParse(params).data}
+      user={session.user}
+    />
   );
 }
 
@@ -77,10 +87,12 @@ function MessagePhoto({
 function Conversation({
   id,
   intent,
+  recommendation,
   user,
 }: {
   id: string;
   intent?: string;
+  recommendation?: RecommendationContext;
   user: { id: string; emailVerified: boolean };
 }) {
   const { tokens } = useTheme();
@@ -127,6 +139,14 @@ function Conversation({
         appendPickedImage(form, 'attachments', photo, 'message-photo');
       }
       await chat.send(body, form);
+      if (chat.thread?.conversation.role === 'buyer')
+        trackRecommendation(
+          track,
+          'RECOMMENDATION_ENQUIRY',
+          recommendation,
+          { listingId: chat.thread.conversation.listingId },
+          { conversationId: id, action: 'message' },
+        );
       setBody('');
       setPhoto(undefined);
     } catch (failure) {
@@ -276,6 +296,14 @@ function Conversation({
                 listingId: conversation.listingId,
                 properties: { conversationId: id },
               });
+            if (command.type === 'viewing' || command.type === 'offer')
+              trackRecommendation(
+                track,
+                'RECOMMENDATION_ENQUIRY',
+                recommendation,
+                { listingId: conversation.listingId },
+                { conversationId: id, action: command.type },
+              );
             return result;
           }}
           initialInput={intent === 'offer' ? 'price' : intent === 'viewing' ? 'time' : undefined}

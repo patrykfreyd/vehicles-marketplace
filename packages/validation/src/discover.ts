@@ -4,6 +4,7 @@ import { SearchResultSchema } from './search/search-result';
 import { MediaSchema } from './media/media';
 import { PriceAssessmentSchema } from './vehicle-detail';
 import { SellerTypeSchema } from './enums/seller-type';
+import { RecommendationContextSchema } from './recommendations';
 
 export const DiscoverTabSchema = z.enum(['FOR_YOU', 'NEARBY', 'LATEST', 'PRICE_DROPS']);
 export const DiscoverRequestSchema = z
@@ -33,6 +34,7 @@ export const DiscoverResponseSchema = PageResponseSchema(SearchResultSchema).ext
   nextCursor: z.string().min(1).nullable(),
   // SearchResult remains the shared card identity; gallery data is separate.
   cards: z.record(z.string(), DiscoverCardSchema),
+  recommendations: z.record(z.string(), RecommendationContextSchema).optional(),
 });
 export const SavedStateSchema = z.object({ liked: z.boolean(), watched: z.boolean() });
 export const SavedStatesRequestSchema = z.object({

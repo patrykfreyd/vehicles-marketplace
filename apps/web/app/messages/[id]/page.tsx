@@ -9,10 +9,12 @@ import {
   useConversation,
 } from '@vehicles-marketplace/api-client/messaging';
 import { Button, showToast } from '@vehicles-marketplace/ui-web';
+import { trackRecommendation } from '@vehicles-marketplace/api-client';
 import {
   MAX_MESSAGE_IMAGE_BYTES,
   MAX_MESSAGE_LENGTH,
   MESSAGE_TEMPLATES,
+  RecommendationQuerySchema,
 } from '@vehicles-marketplace/validation';
 import { API_URL, apiClient } from '../../_lib/api-client';
 import { track } from '../../_lib/analytics';
@@ -41,7 +43,9 @@ export default function ConversationPage() {
 
 function Conversation({ id, user }: { id: string; user: { id: string; emailVerified: boolean } }) {
   const active = useMessagingVisible();
-  const intent = useSearchParams().get('intent');
+  const params = useSearchParams();
+  const intent = params.get('intent');
+  const recommendation = RecommendationQuerySchema.safeParse(Object.fromEntries(params)).data;
   const chat = useConversation(apiClient, connection, id, user.id, active);
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<File>();
@@ -62,6 +66,14 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
       form?.append('body', body);
       if (photo) form?.append('attachments', photo);
       await chat.send(body, form);
+      if (chat.thread?.conversation.role === 'buyer')
+        trackRecommendation(
+          track,
+          'RECOMMENDATION_ENQUIRY',
+          recommendation,
+          { listingId: chat.thread.conversation.listingId },
+          { conversationId: id, action: 'message' },
+        );
       setBody('');
       setPhoto(undefined);
     } catch (failure) {
@@ -187,6 +199,14 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
                 listingId: conversation.listingId,
                 properties: { conversationId: id },
               });
+            if (command.type === 'viewing' || command.type === 'offer')
+              trackRecommendation(
+                track,
+                'RECOMMENDATION_ENQUIRY',
+                recommendation,
+                { listingId: conversation.listingId },
+                { conversationId: id, action: command.type },
+              );
             return result;
           }}
           initialInput={intent === 'offer' ? 'price' : intent === 'viewing' ? 'time' : undefined}

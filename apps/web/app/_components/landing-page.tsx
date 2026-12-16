@@ -21,12 +21,14 @@ export function LandingPage({
   type = 'HOME',
   path,
   links = [],
+  belowHero,
   children,
 }: {
   title: string;
   type?: 'HOME' | 'SEARCH';
   path: string;
   links?: LandingLink[];
+  belowHero?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -72,6 +74,7 @@ export function LandingPage({
         )}
         {children}
       </Card>
+      {belowHero}
       <footer className="mt-auto border-t border-border pt-4">
         <nav
           className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-textMuted"

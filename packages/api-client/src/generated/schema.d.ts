@@ -1172,6 +1172,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/recommendations/home': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DiscoverController_homeRecommendations'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/discover/saved-state': {
     parameters: {
       query?: never;
@@ -3843,6 +3859,73 @@ export interface components {
           } | null;
         };
       };
+      recommendations?: {
+        [key: string]: {
+          recommendationId: string;
+          algorithmVersion: string;
+          /** @enum {string} */
+          surface: 'discover_for_you' | 'web_home';
+          position: number;
+        };
+      };
+    };
+    HomeRecommendationsDto_Output: {
+      items: {
+        listingId: string;
+        vehicleId: string;
+        pricePence: number;
+        title: string | null;
+        thumbnailUrl: string | null;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        publishedAt: string | null;
+        makeId: string;
+        makeName: string;
+        modelId: string;
+        modelName: string;
+        generationId: string;
+        generationCode: string;
+        derivativeId: string;
+        derivativeName: string;
+        /** @enum {string} */
+        bodyStyle:
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP';
+        /** @enum {string} */
+        fuel: 'PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN';
+        transmissions: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        /** @enum {string} */
+        drivetrain: 'FWD' | 'RWD' | 'AWD';
+        powerBhp: number | null;
+        mileageMiles: number;
+        firstRegisteredAt: string | null;
+        colourFamily:
+          | (
+              | 'BLACK'
+              | 'WHITE'
+              | 'BLUE'
+              | 'RED'
+              | 'GREEN'
+              | 'GREY'
+              | 'SILVER'
+              | 'YELLOW'
+              | 'ORANGE'
+              | 'PURPLE'
+              | 'BROWN'
+              | 'BEIGE'
+            )
+          | null;
+        locationPostcodeArea: string | null;
+        distanceMiles: number | null;
+      }[];
+      recommendations: {
+        [key: string]: {
+          recommendationId: string;
+          algorithmVersion: string;
+          /** @enum {string} */
+          surface: 'discover_for_you' | 'web_home';
+          position: number;
+        };
+      };
     };
     SavedQueryDto: {
       listingIds: string[];
@@ -4901,6 +4984,7 @@ export interface components {
           | 'SEARCH_SAVED'
           | 'LISTING_IMPRESSION'
           | 'LISTING_VIEW'
+          | 'LISTING_DWELL'
           | 'PHOTO_EXTERIOR_VIEW'
           | 'PHOTO_INTERIOR_VIEW'
           | 'SPECIFICATIONS_VIEWED'
@@ -4932,7 +5016,12 @@ export interface components {
           | 'AI_SEARCH_FAILED'
           | 'DISCOVER_SESSION_ENDED'
           | 'COMPARE_VIEW'
-          | 'AI_ADVERT_REGENERATED';
+          | 'AI_ADVERT_REGENERATED'
+          | 'RECOMMENDATION_IMPRESSION'
+          | 'RECOMMENDATION_CLICK'
+          | 'RECOMMENDATION_LIKE'
+          | 'RECOMMENDATION_WATCH'
+          | 'RECOMMENDATION_ENQUIRY';
         /** Format: date-time */
         occurredAt: string;
         anonymousId?: string;
@@ -6937,6 +7026,25 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['FeedDto_Output'];
+        };
+      };
+    };
+  };
+  DiscoverController_homeRecommendations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HomeRecommendationsDto_Output'];
         };
       };
     };

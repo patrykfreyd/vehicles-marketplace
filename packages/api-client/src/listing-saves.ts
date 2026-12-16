@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import {
   SavedStateSchema,
   SavedStatesResponseSchema,
+  type RecommendationContext,
   type SavedState,
 } from '@vehicles-marketplace/validation';
 import type { AnalyticsDimensions } from '@vehicles-marketplace/analytics-types';
 import type { createApiClient } from './index';
-import type { Track } from './analytics';
+import { trackRecommendation, type Track } from './analytics';
 
 export function useListingSaves(
   api: ReturnType<typeof createApiClient>,
   listingId: string,
   dimensions: AnalyticsDimensions,
   track: Track,
+  recommendation?: RecommendationContext,
 ) {
   const [state, setState] = useState<SavedState>();
   const [error, setError] = useState('');
@@ -57,6 +59,12 @@ export function useListingSaves(
       setState(saved);
       if (enable && (kind === 'like' ? saved.liked : saved.watched)) {
         track(kind === 'like' ? 'LIKE' : 'WATCHLIST_ADD', dimensions);
+        trackRecommendation(
+          track,
+          kind === 'like' ? 'RECOMMENDATION_LIKE' : 'RECOMMENDATION_WATCH',
+          recommendation,
+          dimensions,
+        );
       }
     } catch {
       setError('Could not update saved status. Please try again.');

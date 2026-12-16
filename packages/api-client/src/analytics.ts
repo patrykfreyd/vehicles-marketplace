@@ -7,12 +7,40 @@ import {
   type MarketingAttribution,
 } from '@vehicles-marketplace/analytics-types';
 import { createId } from '@vehicles-marketplace/utils';
-import { normalizeAnalyticsSearch, type SearchRequest } from '@vehicles-marketplace/validation';
+import {
+  normalizeAnalyticsSearch,
+  type RecommendationContext,
+  type SearchRequest,
+} from '@vehicles-marketplace/validation';
 
 export type AnalyticsDetails = AnalyticsDimensions & {
   properties?: AnalyticsEventInput['properties'];
 };
 export type Track = (name: AnalyticsEventName, details?: AnalyticsDetails) => void;
+
+export function recommendationParams(context?: RecommendationContext) {
+  return context ? { ...context, position: String(context.position) } : undefined;
+}
+
+export function trackRecommendation(
+  track: Track,
+  event: Extract<AnalyticsEventName, `RECOMMENDATION_${string}`>,
+  context: RecommendationContext | undefined,
+  dimensions: AnalyticsDimensions,
+  properties?: AnalyticsDetails['properties'],
+) {
+  if (!context) return;
+  const { recommendationId, ...metadata } = context;
+  track(event, { ...dimensions, recommendationId, properties: { ...properties, ...metadata } });
+}
+
+export function startListingDwell(track: Track, dimensions: AnalyticsDimensions) {
+  const start = Date.now();
+  const timer = setTimeout(() => {
+    track('LISTING_DWELL', { ...dimensions, properties: { durationMs: Date.now() - start } });
+  }, 60_001);
+  return () => clearTimeout(timer);
+}
 
 export function detailDimensions(detail: {
   listing: { id: string };

@@ -8,3 +8,4 @@ export { db } from './client';
 export * from '@prisma/client';
 export * from './listing-metrics';
 export * from './analytics-reporting';
+export * from './personalization';

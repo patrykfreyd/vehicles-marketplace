@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Link, useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { AppState, ScrollView, Text, View } from 'react-native';
 import { VehicleDetail, Button, useTheme, rnStyle } from '@vehicles-marketplace/ui-mobile';
 import {
   VehicleDetailResponseSchema,
   SearchResponseSchema,
   AskVehicleAiResponseSchema,
+  RecommendationQuerySchema,
+  type RecommendationContext,
   type VehicleDetailResponse,
   type SearchResult,
 } from '@vehicles-marketplace/validation';
@@ -15,6 +17,8 @@ import { apiClient } from '../../lib/api-client';
 import { track } from '../../lib/analytics';
 import {
   detailDimensions,
+  recommendationParams,
+  startListingDwell,
   trackDetailPhoto,
   trackDetailSection,
   useListingSaves,
@@ -24,7 +28,8 @@ import { CollectionPicker } from '../../components/collection-picker';
 import { CompareLink, CompareToggle } from '../../components/compare-selection';
 
 export default function Page() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string }>();
+  const { id } = params;
   const { data: session, isPending } = useSession();
   if (isPending) return <Text>Loading account…</Text>;
   if (!session)
@@ -40,10 +45,21 @@ export default function Page() {
       id={id}
       userId={session.user.id}
       verified={Boolean(session.user.emailVerified)}
+      recommendation={RecommendationQuerySchema.safeParse(params).data}
     />
   );
 }
-function Detail({ id, userId, verified }: { id: string; userId: string; verified: boolean }) {
+function Detail({
+  id,
+  userId,
+  verified,
+  recommendation,
+}: {
+  id: string;
+  userId: string;
+  verified: boolean;
+  recommendation?: RecommendationContext;
+}) {
   const router = useRouter();
   const { tokens } = useTheme();
   const [detail, setDetail] = useState<VehicleDetailResponse>();
@@ -95,6 +111,25 @@ function Detail({ id, userId, verified }: { id: string; userId: string; verified
     return () => controller.abort();
   }, [id, attempt]);
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!detail) return;
+      let stop: (() => void) | undefined;
+      const update = (active: boolean) => {
+        stop?.();
+        if (active) stop = startListingDwell(track, detailDimensions(detail));
+      };
+      update(AppState.currentState === 'active' || AppState.currentState === null);
+      const subscription = AppState.addEventListener('change', (state) =>
+        update(state === 'active'),
+      );
+      return () => {
+        subscription.remove();
+        stop?.();
+      };
+    }, [detail]),
+  );
+
   async function openConversation(intent?: 'offer' | 'viewing') {
     setOpening(true);
     setMessageError('');
@@ -105,7 +140,10 @@ function Detail({ id, userId, verified }: { id: string; userId: string; verified
           ...(detail ? detailDimensions(detail) : { listingId: id }),
           properties: { conversationId: conversation.id },
         });
-      router.push({ pathname: '/messages/[id]', params: { id: conversation.id, intent } });
+      router.push({
+        pathname: '/messages/[id]',
+        params: { id: conversation.id, intent, ...recommendationParams(recommendation) },
+      });
     } catch (failure) {
       setMessageError(
         failure instanceof Error ? failure.message : 'Unable to open the conversation.',
@@ -151,7 +189,7 @@ function Detail({ id, userId, verified }: { id: string; userId: string; verified
             }
             savedAction={
               ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
-                <ListingSaves detail={detail} />
+                <ListingSaves detail={detail} recommendation={recommendation} />
               )
             }
             compareAction={
@@ -231,12 +269,19 @@ function Detail({ id, userId, verified }: { id: string; userId: string; verified
   );
 }
 
-function ListingSaves({ detail }: { detail: VehicleDetailResponse }) {
+function ListingSaves({
+  detail,
+  recommendation,
+}: {
+  detail: VehicleDetailResponse;
+  recommendation?: RecommendationContext;
+}) {
   const { state, busy, error, toggle } = useListingSaves(
     apiClient,
     detail.listing.id,
     detailDimensions(detail),
     track,
+    recommendation,
   );
   return (
     <>

@@ -15,6 +15,11 @@ import { Bookmark, Heart } from 'lucide-react-native';
 import { Button, PhotoViewer, rnStyle, showToast, useTheme } from '@vehicles-marketplace/ui-mobile';
 import { money, priceAssessmentLabels } from '@vehicles-marketplace/utils';
 import {
+  recommendationParams,
+  trackDetailPhoto,
+  trackRecommendation,
+} from '@vehicles-marketplace/api-client';
+import {
   ApiErrorSchema,
   DiscoverResponseSchema,
   SavedStateSchema,
@@ -178,6 +183,7 @@ function Feed({
     () => `discover-${Date.now()}-${Math.random().toString(36).slice(2)}`,
   );
   const seen = useRef<string | undefined>(undefined);
+  const seenRecommendations = useRef(new Set<string>());
   const heightRef = useRef(height);
   useEffect(() => {
     heightRef.current = height;
@@ -307,7 +313,19 @@ function Feed({
   const onViewable = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<FeedEntry>[] }) => {
       const visible = viewableItems.find((item) => item.isViewable);
-      if (visible) impressions.add(visible.item.item.listingId);
+      if (visible) {
+        const { item, recommendation } = visible.item;
+        impressions.add(item.listingId);
+        if (recommendation && !seenRecommendations.current.has(recommendation.recommendationId)) {
+          seenRecommendations.current.add(recommendation.recommendationId);
+          trackRecommendation(
+            track,
+            'RECOMMENDATION_IMPRESSION',
+            recommendation,
+            listingDimensions(item),
+          );
+        }
+      }
       const next = visible?.index;
       if (next !== null && next !== undefined) {
         indexRef.current = next;
@@ -350,6 +368,7 @@ function Feed({
                 <DiscoverCard
                   key={item.item.listingId}
                   entry={item}
+                  active={cardIndex === index}
                   height={height - 16}
                   userId={userId}
                   onSaved={updateSaved}
@@ -403,6 +422,7 @@ function Feed({
 
 function DiscoverCard({
   entry,
+  active,
   height,
   userId,
   onSaved,
@@ -412,6 +432,7 @@ function DiscoverCard({
   endSave,
 }: {
   entry: FeedEntry;
+  active: boolean;
   height: number;
   userId?: string;
   onSaved: (id: string, state: SavedState) => void;
@@ -420,7 +441,7 @@ function DiscoverCard({
   beginSave: (id: string) => boolean;
   endSave: (id: string) => void;
 }) {
-  const { item, card } = entry;
+  const { item, card, recommendation } = entry;
   const saved = entry.saved ?? { liked: false, watched: false };
   const router = useRouter();
   const scale = useSharedValue(1);
@@ -452,8 +473,15 @@ function DiscoverCard({
                 'Could not save this car. Please try again.',
             );
           const updated = SavedStateSchema.parse(response.data);
-          if (enabled && (kind === 'like' ? updated.liked : updated.watched))
+          if (enabled && (kind === 'like' ? updated.liked : updated.watched)) {
             track(kind === 'like' ? 'LIKE' : 'WATCHLIST_ADD', listingDimensions(item));
+            trackRecommendation(
+              track,
+              kind === 'like' ? 'RECOMMENDATION_LIKE' : 'RECOMMENDATION_WATCH',
+              recommendation,
+              listingDimensions(item),
+            );
+          }
           return updated;
         },
         (state) => onSaved(item.listingId, state),
@@ -467,7 +495,16 @@ function DiscoverCard({
   }
   return (
     <View style={{ flex: 1 }}>
-      <PhotoViewer media={card.media} height={height} onZoomChange={onZoomChange} />
+      <PhotoViewer
+        media={card.media}
+        height={height}
+        onZoomChange={onZoomChange}
+        onPhotoView={
+          active
+            ? (group, position) => trackDetailPhoto(track, listingDimensions(item), group, position)
+            : undefined
+        }
+      />
       <View
         style={rnStyle({
           position: 'absolute',
@@ -489,13 +526,22 @@ function DiscoverCard({
           </Text>
         )}
         <Link
-          href={`/listings/${item.listingId}`}
-          onPress={() =>
+          href={{
+            pathname: '/listings/[id]',
+            params: { id: item.listingId, ...recommendationParams(recommendation) },
+          }}
+          onPress={() => {
             track('DETAIL_OPENED', {
               ...listingDimensions(item),
-              properties: { surface: 'discover' },
-            })
-          }
+              properties: { surface: 'discover', distanceMiles: item.distanceMiles },
+            });
+            trackRecommendation(
+              track,
+              'RECOMMENDATION_CLICK',
+              recommendation,
+              listingDimensions(item),
+            );
+          }}
           accessibilityLabel={`View ${item.makeName} ${item.modelName}`}
           style={rnStyle({ color: '#fff', fontSize: 18, fontWeight: '600' })}
         >

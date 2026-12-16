@@ -12,6 +12,7 @@ import {
   type DiscoverRequest,
   type DiscoverResponse,
   type DiscoverCard,
+  type RecommendationContext,
   type SavedState,
 } from '@vehicles-marketplace/validation';
 import type { StorageService } from '@vehicles-marketplace/storage';
@@ -21,7 +22,7 @@ import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 import { SearchService } from '../search/search.service';
 import { PricingService } from '../pricing/pricing.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { diversify } from './ranking';
+import { discoverVisibility as visible, PersonalizationService } from './personalization.service';
 
 const PAGE_SIZE = 20;
 const CANDIDATE_LIMIT = 500;
@@ -29,11 +30,29 @@ interface Cursor {
   query: string;
   page: number;
   ids?: string[];
+  userId?: string;
+  batchId?: string;
+  algorithmVersion?: string;
 }
-const visible = {
-  status: { in: ['LIVE', 'RESERVED'] as ('LIVE' | 'RESERVED')[] },
-  vehicle: { derivative: { status: 'APPROVED' as const } },
-};
+
+function recommendationContexts(
+  items: { listingId: string }[],
+  ids: string[],
+  batchId: string,
+  algorithmVersion: string,
+  surface: RecommendationContext['surface'],
+  offset = 0,
+) {
+  return Object.fromEntries(
+    items.map(({ listingId }) => {
+      const position = offset + ids.indexOf(listingId) + 1;
+      return [
+        listingId,
+        { recommendationId: `${batchId}_${position}`, algorithmVersion, surface, position },
+      ];
+    }),
+  );
+}
 
 @Injectable()
 export class DiscoverService {
@@ -42,10 +61,11 @@ export class DiscoverService {
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
     private readonly pricing: PricingService,
+    private readonly personalization: PersonalizationService,
     @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
-  async feed(input: DiscoverRequest): Promise<DiscoverResponse> {
+  async feed(input: DiscoverRequest, userId?: string): Promise<DiscoverResponse> {
     const query = JSON.stringify([input.tab, input.originLatitude, input.originLongitude]);
     let cursor: Cursor = { query, page: 1 };
     if (input.cursor) {
@@ -54,16 +74,15 @@ export class DiscoverService {
       cursor = JSON.parse(stored) as Cursor;
       if (cursor.query !== query)
         throw new BadRequestException('Refresh after changing feed or location.');
+      if (input.tab === 'FOR_YOU' && cursor.userId !== userId)
+        throw new BadRequestException('Refresh after changing accounts.');
     } else if (input.tab === 'FOR_YOU') {
-      const candidates = await db.listing.findMany({
-        where: visible,
-        orderBy: [{ publishedAt: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }],
-        take: CANDIDATE_LIMIT,
-        select: { id: true, vehicle: { select: { derivativeId: true } } },
-      });
-      cursor.ids = diversify(
-        candidates.map((c) => ({ id: c.id, derivativeId: c.vehicle.derivativeId! })),
-      ).map((c) => c.id);
+      cursor = {
+        ...cursor,
+        ...(await this.personalization.rank(userId, input)),
+        userId,
+        batchId: createId('rec'),
+      };
     } else if (input.tab === 'PRICE_DROPS') {
       // LAG must see the complete history, including the price before the 14-day window.
       // Rank each listing once by its largest recent decrease, then the decrease's recency.
@@ -85,20 +104,7 @@ export class DiscoverService {
       cursor.ids = rows.map((r) => r.id);
     }
     const ids = cursor.ids?.slice((cursor.page - 1) * PAGE_SIZE, cursor.page * PAGE_SIZE);
-    const response = await this.search.search(
-      SearchRequestSchema.parse({
-        sort: input.tab === 'NEARBY' ? 'DISTANCE_ASC' : 'NEWEST',
-        originLatitude: input.originLatitude,
-        originLongitude: input.originLongitude,
-        page: ids ? 1 : cursor.page,
-        pageSize: PAGE_SIZE,
-      }),
-      undefined,
-      ids,
-    );
-    const items = ids
-      ? response.items.sort((a, b) => ids.indexOf(a.listingId) - ids.indexOf(b.listingId))
-      : response.items;
+    const response = await this.results(input, cursor.page, ids);
     const total = cursor.ids?.length ?? response.total;
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     let nextCursor: string | null = null;
@@ -111,16 +117,61 @@ export class DiscoverService {
         1800,
       );
     }
-    const cards = await this.cards(items.map((i) => i.listingId));
+    const cards = await this.cards(response.items.map((i) => i.listingId));
+    const items = response.items.filter((i) => cards[i.listingId]);
     return {
-      items: items.filter((i) => cards[i.listingId]),
+      items,
       page: cursor.page,
       pageSize: PAGE_SIZE,
       total,
       totalPages,
       nextCursor,
       cards,
+      ...(ids && cursor.batchId && cursor.algorithmVersion
+        ? {
+            recommendations: recommendationContexts(
+              items,
+              ids,
+              cursor.batchId,
+              cursor.algorithmVersion,
+              'discover_for_you',
+              (cursor.page - 1) * PAGE_SIZE,
+            ),
+          }
+        : {}),
     };
+  }
+
+  async homeRecommendations(userId?: string) {
+    const { ids, algorithmVersion } = await this.personalization.rank(userId);
+    const page = ids.slice(0, PAGE_SIZE);
+    const { items } = await this.results({ tab: 'FOR_YOU' }, 1, page);
+    return {
+      items,
+      recommendations: recommendationContexts(
+        items,
+        page,
+        createId('rec'),
+        algorithmVersion,
+        'web_home',
+      ),
+    };
+  }
+
+  private async results(input: DiscoverRequest, page: number, ids?: string[]) {
+    const response = await this.search.search(
+      SearchRequestSchema.parse({
+        sort: input.tab === 'NEARBY' ? 'DISTANCE_ASC' : 'NEWEST',
+        originLatitude: input.originLatitude,
+        originLongitude: input.originLongitude,
+        page: ids ? 1 : page,
+        pageSize: PAGE_SIZE,
+      }),
+      undefined,
+      ids,
+    );
+    if (ids) response.items.sort((a, b) => ids.indexOf(a.listingId) - ids.indexOf(b.listingId));
+    return response;
   }
 
   private async cards(ids: string[]): Promise<Record<string, DiscoverCard>> {

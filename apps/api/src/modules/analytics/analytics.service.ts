@@ -2,7 +2,10 @@ import { BadRequestException, ForbiddenException, Inject, Injectable } from '@ne
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type { AnalyticsEventInput } from '@vehicles-marketplace/analytics-types';
 import { createId } from '@vehicles-marketplace/utils';
-import { normalizeAnalyticsSearch } from '@vehicles-marketplace/validation';
+import {
+  normalizeAnalyticsSearch,
+  RecommendationContextSchema,
+} from '@vehicles-marketplace/validation';
 import { DB } from '../../common/db/db.module';
 
 function acquisition(event: Prisma.AnalyticsEventCreateManyInput) {
@@ -38,6 +41,16 @@ export class AnalyticsService {
           marketingConsent: marketingConsent === true,
         };
         delete safeProperties.referrer;
+        if (event.eventName.startsWith('RECOMMENDATION_')) {
+          const context = RecommendationContextSchema.safeParse({
+            ...safeProperties,
+            recommendationId: event.recommendationId,
+          });
+          if (!event.listingId || !context.success)
+            throw new BadRequestException(
+              'Recommendation events require listing and placement context',
+            );
+        }
         if (event.eventName === 'SEARCH_PERFORMED' || event.eventName === 'SEARCH_ZERO_RESULTS') {
           const criteria = normalizeAnalyticsSearch(safeProperties.criteria);
           if (criteria) safeProperties.criteria = criteria;

@@ -3,7 +3,8 @@
  * (`APP_GUARD` in app.module.ts): every route requires a valid session by
  * default, verified by wrapping Better Auth's own `getSession` call rather
  * than re-implementing cookie/bearer-token parsing. `@Public()` opts a
- * route out explicitly (public.decorator.ts).
+ * route out explicitly (public.decorator.ts). Pair it with `@OptionalAuth()`
+ * to read the session on a public route.
  */
 import {
   Inject,
@@ -29,11 +30,10 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    if (isPublic) return true;
+    const targets = [context.getHandler(), context.getClass()];
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets);
+    const optional = this.reflector.getAllAndOverride<boolean>(OPTIONAL_AUTH_KEY, targets);
+    if (isPublic && !optional) return true;
 
     const request = context.switchToHttp().getRequest<Request>();
     const session = await this.auth.api.getSession({
@@ -41,8 +41,7 @@ export class AuthGuard implements CanActivate {
     });
 
     if (!session) {
-      if (this.reflector.getAllAndOverride<boolean>(OPTIONAL_AUTH_KEY, [context.getHandler()]))
-        return true;
+      if (optional) return true;
       throw new UnauthorizedException('Authentication required');
     }
 
