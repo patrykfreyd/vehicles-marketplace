@@ -18,6 +18,7 @@ import { VehicleDetailModule } from './modules/vehicle-detail/vehicle-detail.mod
 import { AdvertDraftModule } from './modules/advert-drafts/advert-drafts.module';
 import { ListingMetricsModule } from './modules/listing-metrics/listing-metrics.module';
 import { AnalyticsRetentionModule } from './modules/analytics/analytics-retention.module';
+import { AnalyticsReportingModule } from './modules/analytics/analytics-reporting.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { AnalyticsRetentionModule } from './modules/analytics/analytics-retentio
     AdvertDraftModule,
     ListingMetricsModule,
     AnalyticsRetentionModule,
+    AnalyticsReportingModule,
   ],
 })
 export class WorkerModule {}

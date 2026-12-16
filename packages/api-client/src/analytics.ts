@@ -7,6 +7,7 @@ import {
   type MarketingAttribution,
 } from '@vehicles-marketplace/analytics-types';
 import { createId } from '@vehicles-marketplace/utils';
+import { normalizeAnalyticsSearch, type SearchRequest } from '@vehicles-marketplace/validation';
 
 export type AnalyticsDetails = AnalyticsDimensions & {
   properties?: AnalyticsEventInput['properties'];
@@ -229,10 +230,26 @@ export function trackSearch(
   track: Track,
   results: { searchId: string; total: number; page: number; pageSize: number },
   mode: string,
+  filters?: Partial<SearchRequest>,
 ) {
+  // Loading another page continues the same search.
+  if (results.page !== 1) return;
+  const criteria = filters && normalizeAnalyticsSearch(filters);
+  const fits = criteria && encodeURIComponent(JSON.stringify(criteria)).length <= 1800;
+  const advanced = criteria && Object.keys(criteria).some((key) => key !== 'query');
   const details = {
     searchId: results.searchId,
-    properties: { total: results.total, page: results.page, mode },
+    makeId: criteria?.makeIds?.length === 1 ? criteria.makeIds[0] : undefined,
+    modelId: criteria?.modelIds?.length === 1 ? criteria.modelIds[0] : undefined,
+    generationId: criteria?.generationIds?.length === 1 ? criteria.generationIds[0] : undefined,
+    derivativeId: criteria?.derivativeIds?.length === 1 ? criteria.derivativeIds[0] : undefined,
+    properties: {
+      total: results.total,
+      page: results.page,
+      mode,
+      searchType: mode === 'regular' ? (advanced ? 'ADVANCED' : 'STANDARD') : 'AI_SEARCH',
+      ...(fits && { criteria }),
+    },
   };
   track('SEARCH_PERFORMED', details);
   if (!results.total) track('SEARCH_ZERO_RESULTS', details);

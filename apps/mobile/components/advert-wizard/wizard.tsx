@@ -341,6 +341,7 @@ function MarkSold({ id, onSold }: { id: string; onSold: () => void }) {
             onPress={() =>
               void action.run(async () => {
                 await markListingSold(apiClient, id, price);
+                track('ADVERT_MARKED_SOLD', { listingId: id });
                 close();
                 onSold();
               })

@@ -58,3 +58,105 @@ model UserAcquisition {
 
   @@map("user_acquisitions")
 }
+
+model MarketplaceMetricsDaily {
+  id                     String   @id
+  date                   DateTime @db.Date
+  dimension              String   @default("all")
+  value                  String   @default("")
+  dailyActiveUsers       Int      @map("daily_active_users")
+  weeklyActiveUsers      Int      @map("weekly_active_users")
+  monthlyActiveUsers     Int      @map("monthly_active_users")
+  newVisitors            Int      @map("new_visitors")
+  returningVisitors      Int      @map("returning_visitors")
+  registrations          Int
+  searchesPerformed      Int      @map("searches_performed")
+  searchZeroResultRate   Float    @map("search_zero_result_rate")
+  liveListings           Int?     @map("live_listings")
+  newListings            Int      @map("new_listings")
+  listingsSold           Int      @map("listings_sold")
+  totalImpressions       Int      @map("total_impressions")
+  totalViews             Int      @map("total_views")
+  totalLikes             Int      @map("total_likes")
+  totalWatchlists        Int      @map("total_watchlists")
+  totalEnquiries         Int      @map("total_enquiries")
+  totalViewingRequests   Int      @map("total_viewing_requests")
+  avgDaysToSale          Float?   @map("avg_days_to_sale")
+  avgHoursToFirstEnquiry Float?   @map("avg_hours_to_first_enquiry")
+
+  @@unique([dimension, value, date])
+  @@map("marketplace_metrics_daily")
+}
+
+model SearchMetricsDaily {
+  id              String   @id
+  date            DateTime @db.Date
+  dimension       String   @default("all")
+  value           String   @default("")
+  searchType      String   @map("search_type")
+  searchCount     Int      @map("search_count")
+  zeroResultCount Int      @map("zero_result_count")
+  avgResultCount  Float?   @map("avg_result_count")
+  resultSamples   Int      @map("result_samples")
+
+  @@unique([dimension, value, date, searchType])
+  @@map("search_metrics_daily")
+}
+
+model CatalogueMetricsDaily {
+  id                String   @id
+  date              DateTime @db.Date
+  dimension         String   @default("all")
+  value             String   @default("")
+  hierarchyKey      String   @map("hierarchy_key")
+  makeId            String?  @map("make_id")
+  modelId           String?  @map("model_id")
+  generationId      String?  @map("generation_id")
+  pageViews         Int      @map("page_views")
+  searchAppearances Int      @map("search_appearances")
+
+  @@unique([dimension, value, date, hierarchyKey], map: "catalogue_metrics_daily_hierarchy_key")
+  @@map("catalogue_metrics_daily")
+}
+
+model TrafficMetricsDaily {
+  id                String   @id
+  date              DateTime @unique @db.Date
+  visitors          Int
+  newVisitors       Int      @map("new_visitors")
+  returningVisitors Int      @map("returning_visitors")
+  sessions          Int
+  pageViews         Int      @map("page_views")
+
+  @@map("traffic_metrics_daily")
+}
+
+model SellerMetricsDaily {
+  id                String   @id
+  date              DateTime @unique @db.Date
+  activeSellers     Int      @map("active_sellers")
+  advertsStarted    Int      @map("adverts_started")
+  vehiclesConfirmed Int      @map("vehicles_confirmed")
+  advertsAbandoned  Int      @map("adverts_abandoned")
+  advertsPublished  Int      @map("adverts_published")
+  advertsSold       Int      @map("adverts_sold")
+
+  @@map("seller_metrics_daily")
+}
+
+model AiMetricsDaily {
+  id               String   @id
+  date             DateTime @db.Date
+  feature          String
+  started          Int
+  completed        Int
+  failed           Int
+  accepted         Int
+  avgLatencyMs     Float?   @map("avg_latency_ms")
+  inputTokens      Int      @map("input_tokens")
+  outputTokens     Int      @map("output_tokens")
+  estimatedCostUsd Float    @map("estimated_cost_usd")
+
+  @@unique([date, feature])
+  @@map("ai_metrics_daily")
+}

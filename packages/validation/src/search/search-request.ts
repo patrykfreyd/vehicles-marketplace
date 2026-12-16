@@ -64,6 +64,7 @@ export const SearchRequestSchema = z
     drivetrain: z.array(DrivetrainSchema).optional(),
     bodyStyle: z.array(BodyStyleSchema).optional(),
     colourFamily: z.array(ColourFamilySchema).optional(),
+    manufacturerColourIds: z.array(z.string().min(1)).optional(),
 
     minPowerBhp: z.number().int().nonnegative().optional(),
     minTorqueNm: z.number().int().nonnegative().optional(),
