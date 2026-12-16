@@ -6,9 +6,11 @@ import {
   useTheme,
 } from '@vehicles-marketplace/ui-mobile';
 import { Link, Stack, usePathname } from 'expo-router';
-import { Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { AppState, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSession } from '../lib/auth-client';
+import { analytics } from '../lib/analytics';
 import { CompareProvider } from '../components/compare-selection';
 import {
   MobileNotificationLink,
@@ -24,7 +26,17 @@ import {
  */
 function SessionGate({ children }: { children: React.ReactNode }) {
   const { tokens } = useTheme();
-  const { isPending } = useSession();
+  const { data, isPending } = useSession();
+  const userId = data?.user.id ?? null;
+  useEffect(() => {
+    if (!isPending) void analytics.identify(userId);
+  }, [isPending, userId]);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') void analytics.flush();
+    });
+    return () => subscription.remove();
+  }, []);
 
   if (isPending) {
     return (

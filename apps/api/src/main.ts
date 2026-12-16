@@ -32,6 +32,7 @@ export async function createApiApp() {
   app.use(helmet());
   app.enableCors({
     origin: buildCorsOrigins({ APP_URL: config.get('APP_URL', { infer: true }) }),
+    exposedHeaders: ['X-AI-Usage'],
     // Better Auth's session cookie must round-trip on cross-origin requests
     // between web (`{domain}`) and api (`api.{domain}`) — see Plan 07 §3.
     credentials: true,

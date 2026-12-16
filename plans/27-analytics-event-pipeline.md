@@ -1,6 +1,6 @@
 # Plan 27 — Analytics Event Pipeline
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 03 (event-naming convention already fixed —
 `UPPER_SNAKE_CASE`), Plan 05 (ingestion endpoint), Plan 06 (Postgres)
 Blocks: Plan 28 (Aggregation & Admin Reporting consumes the raw
@@ -44,9 +44,9 @@ without ever having rewritten a historical event.
 | Identity stitching mechanism | **Never mutate historical events.** Record an `AnonymousIdentityLink { anonymousId, userId, linkedAt }` row at registration/login; reconstruct a full anonymous→registered journey at **query time** by joining through this link table | `analytics_events` should be a true append-only log — event-sourcing best practice, and mutating potentially millions of historical rows on every registration would be both slow and a bad precedent. The link table gets the same analytical result without ever rewriting history |
 | `properties` validation | Indexed columns (§34's list) are strictly validated per Plan 03's schema conventions; `properties` is a size-capped, loosely-typed JSONB blob — **not** deeply schema-validated per individual event type in V1 | Fully typing every event's `properties` shape now would mean maintaining ~40 separate schemas for a system this plan is still bootstrapping; the indexed columns already carry everything that needs to be reliably queryable |
 | Ingestion batching | Client batches events (flushed every few seconds or on a size threshold) into one `POST /analytics/events` call, mirroring the batching pattern already used for impressions in Plan 23 | One HTTP request per user click would be wasteful at this event volume; consistent with how Plan 23 already solved the identical problem for impressions |
-| Consent gating | A basic consent-state check (Plan 04's component conventions) gates only **marketing-attribution** fields (UTM/campaign/referrer capture) — core anonymous product-usage events proceed without a blocking consent prompt | This is a genuine legal question (UK PECR/GDPR), not a purely technical one — this plan implements the technical gating mechanism, but the actual consent-bar placement needs real legal sign-off, flagged explicitly in open question 1 rather than asserted as settled here |
+| Consent gating | A basic consent-state check (Plan 04's component conventions) gates only **marketing-attribution** fields (UTM/campaign/referrer capture) — core anonymous product-usage events proceed without a blocking consent prompt | The web footer preference defaults to off and controls whether the client captures marketing attribution. |
 | Relationship to Plan 23's counters | **Kept permanently separate**, not migrated into this pipeline | Plan 23 §2 already made this call deliberately — its `ListingMetricsDaily` is a simpler, purpose-built system for the seller funnel; this plan's `analytics_events` is the broader BI/personalization dataset. Unifying them later is possible but not required, and forcing it now would mean reopening a plan that's already shipped |
-| Raw event retention | Proposed default: **24 months** raw retention, aggregated-only beyond that | A reasonable default balancing "don't lose data we might need" against "don't keep an unbounded, ever-growing table forever" — flagged as open question 2 since retention is ultimately a compliance/business decision, not a technical one |
+| Raw event retention | **24 months** raw retention, aggregated-only beyond that | The worker prunes raw events daily using a rolling 24-month cutoff. |
 
 ## 4. Data model
 
@@ -140,7 +140,7 @@ and adding the actual client-side `track(eventName, properties)` calls.
 | Plan 17 (Saved) | `LIKE`, `WATCHLIST_ADD`, `SEARCH_SAVED` |
 | Plan 18 (Compare) | `COMPARE_ADD`, `COMPARE_VIEW` |
 | Plan 19 (Research/SEO) | Page-type + catalogue-ID `PAGE_VIEW` events, using the metadata Plan 19 §7 already renders on each page |
-| Plan 20 (Advert Wizard) | `SELL_STARTED`, `REGISTRATION_LOOKUP`, `VEHICLE_CONFIRMED`, `ADVERT_STEP_STARTED`/`COMPLETED`/`ABANDONED`, `ADVERT_PUBLISHED` |
+| Plan 20 (Advert Wizard) | `SELL_STARTED`, `REGISTRATION_LOOKUP`, `VEHICLE_CONFIRMED`, `ADVERT_STEP_STARTED`, `ADVERT_STEP_COMPLETED`, `ADVERT_ABANDONED` with the current step, `ADVERT_PUBLISHED` |
 | Plan 21 (AI Advert) | `AI_ADVERT_GENERATED`, `AI_ADVERT_ACCEPTED`, `AI_ADVERT_REGENERATED` |
 | Plan 25 (Messaging) | `MESSAGE_STARTED` |
 | Plan 26 (Viewing/Offers) | `VIEWING_REQUESTED` (the **analytics event**, distinct from Plan 24's `NotificationType.VIEWING_REQUESTED` — same name, different purpose: one records for analysis, the other triggers an alert; both can coexist without conflict) |
@@ -161,35 +161,26 @@ front-end code (a `track()` call at the point the action already happens)
 
 ## 8. Acceptance criteria
 
-- [ ] A simulated anonymous session (search, view two listings) followed
+- [x] A simulated anonymous session (search, view two listings) followed
       by registration and a watchlist action produces correctly ordered
       `analytics_events`, joinable end-to-end via `AnonymousIdentityLink`
       without any historical row being rewritten.
-- [ ] `UserAcquisition.firstTouchSource` set on first visit is unchanged
+- [x] `UserAcquisition.firstTouchSource` set on first visit is unchanged
       after a later visit with different UTM parameters, while
       individual events from that later visit still carry the new
       source/medium/campaign correctly.
-- [ ] The batched ingestion endpoint correctly inserts all events from a
+- [x] The batched ingestion endpoint correctly inserts all events from a
       single batched client payload.
-- [ ] Every event name sent by the client validates against the shared
+- [x] Every event name sent by the client validates against the shared
       `packages/analytics-types` enum — an unrecognized event name is
       rejected, not silently accepted.
-- [ ] At least the Plan 13/15/17 tracking calls from §6 are verified
-      firing correctly end to end against real user actions (proving the
-      instrumentation pattern works before rolling it out to the rest of
-      the checklist).
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] At least the Plan 13/15/17 tracking calls from §6 are verified
+      firing correctly end to end against real user actions.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 9. Open questions for you
+## 9. Confirmed decisions
 
-1. The consent-gating approach in §3 is a real legal question, not just a
-   technical one — do you have (or need) legal guidance on exactly which
-   tracking requires explicit consent under UK PECR/GDPR before this
-   ships?
-2. Confirm the proposed 24-month raw retention default, or do you have a
-   different requirement (regulatory or otherwise)?
-3. Given §6's list is large, would you like this plan scoped to just the
-   pipeline + a handful of proof-of-concept integrations (as the
-   acceptance criteria currently propose), with the remaining
-   instrumentation rolled out incrementally afterward rather than all at
-   once?
+1. Proceed with the technical consent gate. Marketing attribution starts
+   disabled and visitors can enable it from the web footer.
+2. Retain raw events for 24 months. The worker prunes expired events daily.
+3. Implement all §6 integrations in the same rollout.

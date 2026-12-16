@@ -12,6 +12,15 @@ export const NOTIFICATION_TYPES = [
   'COMPETITOR_PRICE_DROP',
   'NEW_ENQUIRY',
   'NEW_MESSAGE',
+  'OFFER_RECEIVED',
+  'OFFER_ACCEPTED',
+  'OFFER_DECLINED',
+  'OFFER_COUNTERED',
+  'VIEWING_REQUESTED',
+  'VIEWING_ACCEPTED',
+  'VIEWING_ALTERNATIVE_SUGGESTED',
+  'VIEWING_REMINDER',
+  'VIEWING_FOLLOWUP',
 ] as const;
 export const NotificationTypeSchema = z.enum(NOTIFICATION_TYPES);
 export type NotificationType = z.infer<typeof NotificationTypeSchema>;
@@ -28,6 +37,15 @@ export const NOTIFICATION_LABELS: Record<NotificationType, string> = {
   COMPETITOR_PRICE_DROP: 'Competitor price drops',
   NEW_ENQUIRY: 'New enquiries',
   NEW_MESSAGE: 'New messages',
+  OFFER_RECEIVED: 'New offers',
+  OFFER_ACCEPTED: 'Accepted offers',
+  OFFER_DECLINED: 'Declined offers',
+  OFFER_COUNTERED: 'Counteroffers',
+  VIEWING_REQUESTED: 'Viewing requests',
+  VIEWING_ACCEPTED: 'Confirmed viewings',
+  VIEWING_ALTERNATIVE_SUGGESTED: 'Alternative viewing times',
+  VIEWING_REMINDER: 'Viewing reminders',
+  VIEWING_FOLLOWUP: 'Viewing follow-ups',
 };
 
 export const DIGEST_TYPES: ReadonlySet<NotificationType> = new Set([
@@ -87,6 +105,7 @@ export type NotificationSettings = z.infer<typeof NotificationSettingsSchema>;
 export const NotificationPayloadSchema = z.object({
   listingId: z.string().optional(),
   conversationId: z.string().optional(),
+  viewingRequestId: z.string().optional(),
   savedSearchId: z.string().optional(),
   listingTitle: z.string().optional(),
   sellerAdvert: z.boolean().optional(),
@@ -123,6 +142,7 @@ export const RegisterDeviceTokenSchema = z.object({
 export const RemoveDeviceTokenSchema = z.object({ token: expoPushToken });
 
 export function notificationDestination(payload: NotificationPayload | null) {
+  if (payload?.viewingRequestId) return { kind: 'viewing' as const, id: payload.viewingRequestId };
   if (payload?.conversationId) return { kind: 'conversation' as const, id: payload.conversationId };
   if (payload?.listingId)
     return {

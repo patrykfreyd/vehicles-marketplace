@@ -31,12 +31,14 @@ import {
   startDraft,
   stepLabel,
   useAdvertWizard,
+  useAdvertStepTracking,
   useDraftDetail,
   useWizardAction,
   useWizardResource,
 } from '@vehicles-marketplace/advert-wizard';
 import { createId, money } from '@vehicles-marketplace/utils';
 import { apiClient } from '../../_lib/api-client';
+import { track } from '../../_lib/analytics';
 import { useSession } from '../../_lib/auth-client';
 import { VehicleLookupFlow } from '../vehicle-lookup/vehicle-lookup-flow';
 import { AdvertForm, Completeness, DetailsForm, PriceForm, VehicleForm } from './forms';
@@ -89,6 +91,13 @@ function StartVehicle() {
   const attempt = useRef<string | null>(null);
   const retry = useRef<(() => void) | undefined>(undefined);
   const action = useWizardAction();
+  const started = useRef(false);
+  useEffect(() => {
+    if (!started.current) {
+      started.current = true;
+      track('SELL_STARTED');
+    }
+  }, []);
   function start(lookupId?: string) {
     retry.current = () => start(lookupId);
     void action.run(async () => {
@@ -108,7 +117,14 @@ function StartVehicle() {
       ) : (
         <VehicleLookupFlow
           apiClient={apiClient}
-          onConfirmed={(result) => start(result.id)}
+          onLookup={(status) => track('REGISTRATION_LOOKUP', { properties: { status } })}
+          onConfirmed={(result) => {
+            track('VEHICLE_CONFIRMED', {
+              derivativeId: result.selectedDerivativeId,
+              properties: { matchedManually: result.matchedManually },
+            });
+            start(result.id);
+          }}
           onManualFallback={({ lookupId }) => start(lookupId)}
         />
       )}
@@ -129,6 +145,12 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
   const wizard = useAdvertWizard(apiClient, id, segment, storage);
   const { step, data, ready, remember } = wizard;
   const [published, setPublished] = useState(false);
+  const { begin: beginTracking, complete: completeTracking } = useAdvertStepTracking(
+    track,
+    id,
+    data && ready && step === segment && !published ? step : undefined,
+  );
+  useEffect(beginTracking, [beginTracking]);
   useEffect(() => {
     if (ready && step && segment !== step) router.replace(stepUrl(id, step));
   }, [id, ready, router, segment, step]);
@@ -158,9 +180,11 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
   const available = ADVERT_STEPS.indexOf(data.step);
   const props: StepProps = {
     draft: data,
+    track,
     async proceed() {
       if (step === 'publish') return;
       await wizard.complete(step);
+      completeTracking();
       const next = nextStep(step);
       await wizard.remember(next);
       router.push(stepUrl(id, next));
@@ -213,6 +237,8 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
           {...props}
           publish={async () => {
             await wizard.publish();
+            completeTracking();
+            track('ADVERT_PUBLISHED', { listingId: id, vehicleId: data.listing.vehicleId });
             setPublished(true);
           }}
         />

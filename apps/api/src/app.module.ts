@@ -31,6 +31,7 @@ import { ResearchModule } from './modules/research/research.module';
 import { SellerPerformanceModule } from './modules/seller-performance/seller-performance.module';
 import { NotificationJobsModule } from './modules/notifications/notification-jobs.module';
 import { ConversationsModule } from './modules/conversations/conversations.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 
 // This is the module template every future module-owning plan copies (see
 // plans/05-backend-api-foundation.md §5) — `HealthModule` below is the one
@@ -84,6 +85,7 @@ import { ConversationsModule } from './modules/conversations/conversations.modul
     AiSearchModule,
     VehicleLookupModule,
     VehiclesModule,
+    AnalyticsModule,
     // Wildcard fallback — must stay last so every real module's routes are
     // matched first (see NotFoundFallbackController for why it exists).
     NotFoundFallbackModule,

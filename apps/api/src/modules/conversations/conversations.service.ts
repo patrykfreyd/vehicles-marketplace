@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import heicConvert from 'heic-convert';
 import sharp from 'sharp';
-import { dailyMetricsId, db, utcDay, type Prisma } from '@vehicles-marketplace/db';
+import { db, type Prisma } from '@vehicles-marketplace/db';
 import type { StorageService } from '@vehicles-marketplace/storage';
 import { createId } from '@vehicles-marketplace/utils';
 import type { ConversationMessage, ConversationSummary } from '@vehicles-marketplace/validation';
@@ -17,6 +17,12 @@ import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 import { isHeicMimeType } from '../media/media.constants';
 import { NotificationsService } from '../notifications/notifications.service';
 import { conversationParticipant, requireConversation } from './conversation-access';
+import {
+  appendMessage,
+  lockConversation,
+  MESSAGE_INCLUDE,
+  toMessage,
+} from './conversation-message';
 import { ConversationsGateway } from './conversations.gateway';
 
 const PAGE_SIZE = 25;
@@ -27,9 +33,6 @@ const MESSAGE_ORDER = [
   { createdAt: 'desc' },
   { id: 'desc' },
 ] satisfies Prisma.MessageOrderByWithRelationInput[];
-const MESSAGE_INCLUDE = {
-  attachments: { select: { id: true, mimeType: true } },
-} satisfies Prisma.MessageInclude;
 
 function conversationInclude(userId: string) {
   return {
@@ -41,16 +44,6 @@ function conversationInclude(userId: string) {
     messages: { take: 1, orderBy: MESSAGE_ORDER, include: MESSAGE_INCLUDE },
     _count: { select: { messages: { where: { senderId: { not: userId }, readAt: null } } } },
   } satisfies Prisma.ConversationInclude;
-}
-
-function toMessage(
-  message: Prisma.MessageGetPayload<{ include: typeof MESSAGE_INCLUDE }>,
-): ConversationMessage {
-  return {
-    ...message,
-    createdAt: message.createdAt.toISOString(),
-    readAt: message.readAt?.toISOString() ?? null,
-  };
 }
 
 function toConversation(
@@ -181,54 +174,25 @@ export class ConversationsService {
       message = await db.$transaction(
         async (tx) => {
           // Serialize sends so the first enquiry and the inbox's last activity agree.
-          const [current] = await tx.$queryRaw<
-            { lastMessageAt: Date | null; listingTitle: string | null }[]
-          >`
-          SELECT c.last_message_at AS "lastMessageAt", l.title AS "listingTitle"
-          FROM conversations c
-          JOIN listings l ON l.id = c.listing_id
-          WHERE c.id = ${id}
-          FOR UPDATE OF c
-        `;
-          if (!current) throw new NotFoundException('Conversation not found');
+          const current = await lockConversation(tx, id);
           const first = current.lastMessageAt === null;
           const fromBuyer = conversation.buyerId === userId;
           if (first && !fromBuyer)
             throw new ConflictException('Wait for the buyer to send a message.');
 
-          // Keep cursor ordering stable even when two sends commit within one millisecond.
-          const createdAt = new Date(
-            Math.max(Date.now(), (current.lastMessageAt?.getTime() ?? 0) + 1),
-          );
-          const row = await tx.message.create({
-            data: {
-              id: createId('msg'),
+          const row = await appendMessage(
+            tx,
+            {
               conversationId: id,
               senderId: userId,
               body,
-              createdAt,
               ...(attachmentId && path
                 ? { attachments: { create: { id: attachmentId, path, mimeType: IMAGE_MIME } } }
                 : {}),
             },
-            include: MESSAGE_INCLUDE,
-          });
-          await tx.conversation.update({ where: { id }, data: { lastMessageAt: createdAt } });
-
-          if (fromBuyer) {
-            const dayStart = utcDay(createdAt.getTime());
-            const metricsId = dailyMetricsId(conversation.listingId, dayStart);
-            await tx.listingMetricsDaily.upsert({
-              where: { id: metricsId },
-              create: {
-                id: metricsId,
-                listingId: conversation.listingId,
-                date: new Date(dayStart),
-                messages: 1,
-              },
-              update: { messages: { increment: 1 } },
-            });
-          }
+            current.lastMessageAt,
+            fromBuyer ? conversation.listingId : undefined,
+          );
 
           if (!this.gateway.bothConnected(id, conversation.buyerId, conversation.sellerId)) {
             await this.notifications.notify(
@@ -246,7 +210,7 @@ export class ConversationsService {
               { tx, eventKey: row.id },
             );
           }
-          return toMessage(row);
+          return row;
         },
         { timeout: 15_000 },
       );

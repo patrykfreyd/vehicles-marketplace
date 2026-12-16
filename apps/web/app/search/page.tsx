@@ -10,7 +10,9 @@ export const metadata = publicMetadata(
 export default function SearchPage() {
   return (
     <div data-page-type="SEARCH">
+      <PageView pageType="SEARCH" />
       <SearchExperience initialMode="regular" />
     </div>
   );
 }
+import { PageView } from '../_components/analytics';

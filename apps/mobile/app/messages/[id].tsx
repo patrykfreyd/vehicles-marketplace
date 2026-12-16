@@ -11,7 +11,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { messageAttachmentUrl, useConversation } from '@vehicles-marketplace/api-client/messaging';
+import {
+  createArrangementActions,
+  messageAttachmentUrl,
+  useConversation,
+} from '@vehicles-marketplace/api-client/messaging';
 import { Button, rnStyle, showToast, useTheme } from '@vehicles-marketplace/ui-mobile';
 import {
   MAX_MESSAGE_IMAGE_BYTES,
@@ -19,16 +23,20 @@ import {
   MESSAGE_TEMPLATES,
 } from '@vehicles-marketplace/validation';
 import { API_URL, apiClient } from '../../lib/api-client';
+import { track } from '../../lib/analytics';
+import { ArrangementControls, OfferCard, ViewingCard } from '../../components/arrangements';
 import { useSession } from '../../lib/auth-client';
 import { appendPickedImage } from '../../lib/image-form';
 import { chatConnection, useChatActive } from '../../lib/messaging';
 
 export default function ConversationPage() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, intent } = useLocalSearchParams<{ id: string; intent?: string }>();
   const { data: session, isPending } = useSession();
   if (isPending) return <Text>Loading account…</Text>;
   if (!session) return <Link href="/login">Log in to view messages</Link>;
-  return <Conversation key={`${id}:${session.user.id}`} id={id} user={session.user} />;
+  return (
+    <Conversation key={`${id}:${session.user.id}`} id={id} intent={intent} user={session.user} />
+  );
 }
 
 function MessagePhoto({
@@ -66,7 +74,15 @@ function MessagePhoto({
   );
 }
 
-function Conversation({ id, user }: { id: string; user: { id: string; emailVerified: boolean } }) {
+function Conversation({
+  id,
+  intent,
+  user,
+}: {
+  id: string;
+  intent?: string;
+  user: { id: string; emailVerified: boolean };
+}) {
   const { tokens } = useTheme();
   const active = useChatActive();
   const chat = useConversation(apiClient, chatConnection, id, user.id, active);
@@ -148,6 +164,7 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
   }
 
   const { conversation, items, nextCursor } = chat.thread;
+  const arrange = user.emailVerified ? chat.arrange : undefined;
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -191,6 +208,24 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
         )}
         {items.map((message) => {
           const own = message.senderId === user.id;
+          if (message.offer || message.viewingRequest)
+            return (
+              <View
+                key={message.id}
+                style={rnStyle({ alignSelf: own ? 'flex-end' : 'flex-start', maxWidth: '96%' })}
+              >
+                {message.offer && (
+                  <OfferCard offer={message.offer} role={conversation.role} submit={arrange} />
+                )}
+                {message.viewingRequest && (
+                  <ViewingCard
+                    viewing={message.viewingRequest}
+                    role={conversation.role}
+                    submit={arrange}
+                  />
+                )}
+              </View>
+            );
           return (
             <View
               key={message.id}
@@ -231,6 +266,21 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
           );
         })}
       </ScrollView>
+      {conversation.role === 'buyer' && arrange && (
+        <ArrangementControls
+          actions={createArrangementActions(id)}
+          submit={async (command) => {
+            const result = await arrange(command);
+            if (command.type === 'viewing')
+              track('VIEWING_REQUESTED', {
+                listingId: conversation.listingId,
+                properties: { conversationId: id },
+              });
+            return result;
+          }}
+          initialInput={intent === 'offer' ? 'price' : intent === 'viewing' ? 'time' : undefined}
+        />
+      )}
       {chat.typing && (
         <Text accessibilityLiveRegion="polite" style={rnStyle({ color: tokens.textMuted })}>
           {conversation.participantName} is typing…

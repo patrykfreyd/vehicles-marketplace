@@ -7,6 +7,7 @@ import {
   priceAssessmentBasis,
   priceAssessmentLabels,
   priceAssessmentRange,
+  type PhotoGroup,
 } from '@vehicles-marketplace/utils';
 import { PhotoViewer } from './photo-viewer';
 import { Button } from './button';
@@ -19,6 +20,9 @@ export function VehicleDetail({
   verified,
   onAsk,
   compareAction,
+  savedAction,
+  onPhotoView,
+  onSectionView,
   messageAction,
   preview = false,
 }: {
@@ -26,6 +30,9 @@ export function VehicleDetail({
   verified: boolean;
   onAsk?: (question: string) => Promise<string>;
   compareAction?: ReactNode;
+  savedAction?: ReactNode;
+  onPhotoView?: (group: PhotoGroup, position: number) => void;
+  onSectionView?: (section: string) => void;
   messageAction?: ReactNode;
   preview?: boolean;
 }) {
@@ -44,7 +51,7 @@ export function VehicleDetail({
   const range = priceAssessmentRange(assessment);
   return (
     <View style={rnStyle({ gap: 18 })}>
-      <PhotoViewer key={d.listing.id} media={d.media} />
+      <PhotoViewer key={d.listing.id} media={d.media} onPhotoView={onPhotoView} />
       <Text accessibilityRole="header" style={heading}>
         {d.listing.title ?? `${d.make?.name ?? ''} ${d.derivative?.name ?? 'Vehicle'}`}
       </Text>
@@ -61,12 +68,16 @@ export function VehicleDetail({
       <View
         style={rnStyle({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 })}
       >
-        <Button disabled variant="secondary">
-          Like
-        </Button>
-        <Button disabled variant="secondary">
-          Watch
-        </Button>
+        {savedAction ?? (
+          <>
+            <Button disabled variant="secondary">
+              Like
+            </Button>
+            <Button disabled variant="secondary">
+              Watch
+            </Button>
+          </>
+        )}
         {compareAction}
       </View>
       {messageAction}
@@ -82,7 +93,10 @@ export function VehicleDetail({
               variant={tab === t ? 'primary' : 'secondary'}
               accessibilityRole="tab"
               accessibilityState={{ selected: tab === t }}
-              onPress={() => setTab(t)}
+              onPress={() => {
+                if (t !== tab) onSectionView?.(t);
+                setTab(t);
+              }}
             >
               {t}
             </Button>

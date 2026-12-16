@@ -1,4 +1,4 @@
-import { BullModule, Processor, WorkerHost } from '@nestjs/bullmq';
+import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { NOTIFICATIONS_QUEUE } from '@vehicles-marketplace/config';
 import type { Job } from 'bullmq';
@@ -9,6 +9,12 @@ import { NotificationAlertsService } from './notification-alerts.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationsModule } from './notifications.module';
 import { NotificationsService } from './notifications.service';
+import {
+  VIEWING_NOTIFICATION_JOB,
+  ViewingNotifications,
+  ViewingNotificationsModule,
+  type ViewingNotificationJob,
+} from './viewing-notifications';
 
 // The worker schedules these jobs. The API consumes them so search, the
 // seller coach and SMTP use their existing providers.
@@ -18,6 +24,7 @@ export class NotificationProcessor extends WorkerHost {
     private readonly notifications: NotificationsService,
     private readonly alerts: NotificationAlertsService,
     private readonly delivery: NotificationDeliveryService,
+    private readonly viewings: ViewingNotifications,
   ) {
     super();
   }
@@ -25,6 +32,7 @@ export class NotificationProcessor extends WorkerHost {
   async process(job: Job<{ day?: string }>) {
     switch (job.name) {
       case 'deliver':
+        await this.viewings.schedulePending();
         await this.notifications.flushDigests();
         return this.delivery.dispatch();
       case 'saved-searches':
@@ -32,6 +40,8 @@ export class NotificationProcessor extends WorkerHost {
       case 'nightly-alerts':
         if (!job.data.day) throw new Error('Nightly alerts need an aggregation date');
         return this.alerts.nightly(new Date(job.data.day));
+      case VIEWING_NOTIFICATION_JOB:
+        return this.viewings.deliver(job.data as ViewingNotificationJob);
       default:
         throw new Error(`Unknown notification job ${job.name}`);
     }
@@ -40,7 +50,7 @@ export class NotificationProcessor extends WorkerHost {
 
 @Module({
   imports: [
-    BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
+    ViewingNotificationsModule,
     NotificationsModule,
     SearchModule,
     PricingModule,

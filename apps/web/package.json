@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@vehicles-marketplace/analytics-types": "workspace:*",
     "@hookform/resolvers": "5.9.1",
     "@vehicles-marketplace/advert-wizard": "workspace:*",
     "@vehicles-marketplace/api-client": "workspace:*",

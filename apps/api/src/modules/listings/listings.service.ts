@@ -26,21 +26,9 @@ import { VehiclesService } from '../vehicles/vehicles.service';
 import { PostcodeNotFoundError, type PostcodeGeocoder } from './geocoding/postcode-geocoder';
 import { POSTCODE_GEOCODER } from './geocoding/postcode-geocoder.tokens';
 import { DetailJobsService } from './detail-jobs.service';
+import { canTransitionListing } from './listing-status';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PricingService } from '../pricing/pricing.service';
-
-/**
- * §7's allowed-transition table. `SOLD`/`ARCHIVED` have no outgoing
- * transitions — both are terminal for this plan's lifecycle.
- */
-const ALLOWED_TRANSITIONS: Record<string, string[]> = {
-  DRAFT: ['LIVE', 'ARCHIVED'],
-  LIVE: ['PAUSED', 'RESERVED', 'SOLD', 'ARCHIVED'],
-  PAUSED: ['LIVE', 'RESERVED', 'ARCHIVED'],
-  RESERVED: ['LIVE', 'SOLD', 'ARCHIVED'],
-  SOLD: [],
-  ARCHIVED: [],
-};
 
 /** §3's public-visibility rule: only these statuses are ever shown to anyone other than the owning seller or an admin. */
 const PUBLICLY_VISIBLE_STATUSES = new Set(['LIVE', 'RESERVED']);
@@ -212,8 +200,7 @@ export class ListingsService {
   ): Promise<Listing> {
     const listing = await this.requireOwnedListingForMutation(listingId, currentUser);
 
-    const allowed = ALLOWED_TRANSITIONS[listing.status] ?? [];
-    if (!allowed.includes(targetStatus)) {
+    if (!canTransitionListing(listing.status, targetStatus)) {
       throw new ConflictException(
         `Cannot transition listing from ${listing.status} to ${targetStatus}.`,
       );

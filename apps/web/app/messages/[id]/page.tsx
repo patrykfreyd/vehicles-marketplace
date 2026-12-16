@@ -1,9 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { messageAttachmentUrl, useConversation } from '@vehicles-marketplace/api-client/messaging';
+import { useParams, useSearchParams } from 'next/navigation';
+import {
+  createArrangementActions,
+  messageAttachmentUrl,
+  useConversation,
+} from '@vehicles-marketplace/api-client/messaging';
 import { Button, showToast } from '@vehicles-marketplace/ui-web';
 import {
   MAX_MESSAGE_IMAGE_BYTES,
@@ -11,6 +15,8 @@ import {
   MESSAGE_TEMPLATES,
 } from '@vehicles-marketplace/validation';
 import { API_URL, apiClient } from '../../_lib/api-client';
+import { track } from '../../_lib/analytics';
+import { ArrangementControls, OfferCard, ViewingCard } from '../../_components/arrangements';
 import { MessagingSession, useMessagingVisible } from '../messaging-session';
 
 const connection = { apiUrl: API_URL };
@@ -23,7 +29,11 @@ export default function ConversationPage() {
         Messages
       </Link>
       <MessagingSession>
-        {(user) => <Conversation key={`${id}:${user.id}`} id={id} user={user} />}
+        {(user) => (
+          <Suspense fallback={<p role="status">Loading conversation…</p>}>
+            <Conversation key={`${id}:${user.id}`} id={id} user={user} />
+          </Suspense>
+        )}
       </MessagingSession>
     </main>
   );
@@ -31,6 +41,7 @@ export default function ConversationPage() {
 
 function Conversation({ id, user }: { id: string; user: { id: string; emailVerified: boolean } }) {
   const active = useMessagingVisible();
+  const intent = useSearchParams().get('intent');
   const chat = useConversation(apiClient, connection, id, user.id, active);
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<File>();
@@ -87,6 +98,7 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
       <p role="status">Loading conversation…</p>
     );
   const { conversation, items, nextCursor } = chat.thread;
+  const arrange = user.emailVerified ? chat.arrange : undefined;
   return (
     <>
       <header>
@@ -113,6 +125,21 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
         <ol className="space-y-3">
           {items.map((message) => {
             const own = message.senderId === user.id;
+            if (message.offer || message.viewingRequest)
+              return (
+                <li key={message.id} className={`flex ${own ? 'justify-end' : 'justify-start'}`}>
+                  {message.offer && (
+                    <OfferCard offer={message.offer} role={conversation.role} submit={arrange} />
+                  )}
+                  {message.viewingRequest && (
+                    <ViewingCard
+                      viewing={message.viewingRequest}
+                      role={conversation.role}
+                      submit={arrange}
+                    />
+                  )}
+                </li>
+              );
             return (
               <li key={message.id} className={`flex ${own ? 'justify-end' : 'justify-start'}`}>
                 <div
@@ -150,6 +177,21 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
           <li ref={end} aria-hidden="true" />
         </ol>
       </section>
+      {conversation.role === 'buyer' && arrange && (
+        <ArrangementControls
+          actions={createArrangementActions(id)}
+          submit={async (command) => {
+            const result = await arrange(command);
+            if (command.type === 'viewing')
+              track('VIEWING_REQUESTED', {
+                listingId: conversation.listingId,
+                properties: { conversationId: id },
+              });
+            return result;
+          }}
+          initialInput={intent === 'offer' ? 'price' : intent === 'viewing' ? 'time' : undefined}
+        />
+      )}
       {chat.typing && (
         <p role="status" className="text-sm text-textMuted">
           {conversation.participantName} is typing…

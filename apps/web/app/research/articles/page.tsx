@@ -15,6 +15,7 @@ export default async function ArticlesPage() {
   const articles = await readPublicPage('articles', z.array(ArticleSummarySchema));
   return (
     <main className="space-y-6" data-page-type="RESEARCH">
+      <PageView pageType="RESEARCH" />
       <Link href="/research" className="text-primary underline">
         Car research
       </Link>
@@ -40,3 +41,4 @@ export default async function ArticlesPage() {
     </main>
   );
 }
+import { PageView } from '../../_components/analytics';

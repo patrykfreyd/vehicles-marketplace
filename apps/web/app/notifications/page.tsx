@@ -101,7 +101,9 @@ function NotificationList() {
         window.dispatchEvent(new Event('notifications-read'));
       }
       const destination = notificationDestination(item.payload);
-      if (destination) {
+      if (destination?.kind === 'viewing') {
+        router.push(`/viewings?viewingRequestId=${encodeURIComponent(destination.id)}`);
+      } else if (destination) {
         const pages = { listing: '/listings', advert: '/my-adverts', conversation: '/messages' };
         router.push(`${pages[destination.kind]}/${encodeURIComponent(destination.id)}`);
       }

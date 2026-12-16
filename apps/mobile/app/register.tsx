@@ -22,6 +22,7 @@ import {
   useTheme,
 } from '@vehicles-marketplace/ui-mobile';
 import { authClient } from '../lib/auth-client';
+import { analytics } from '../lib/analytics';
 
 export default function RegisterScreen() {
   const { tokens } = useTheme();
@@ -34,7 +35,7 @@ export default function RegisterScreen() {
   });
 
   const onSubmit = form.handleSubmit(async ({ email, password }) => {
-    const { error } = await authClient.signUp.email({
+    const { data, error } = await authClient.signUp.email({
       email,
       password,
       name: deriveDisplayNameFromEmail(email),
@@ -52,6 +53,7 @@ export default function RegisterScreen() {
       return;
     }
 
+    if (data?.token) void analytics.identify(data.user.id, 'REGISTER');
     showToast('success', 'Verification email sent — check your inbox.');
     router.replace('/login');
   });

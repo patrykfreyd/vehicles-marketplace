@@ -1,19 +1,26 @@
 enum MessageType {
   TEXT
   SYSTEM
+  OFFER
+  VIEWING_REQUEST
 }
 
 model Message {
-  id             String       @id
-  conversationId String       @map("conversation_id")
-  conversation   Conversation @relation(fields: [conversationId], references: [id])
-  senderId       String       @map("sender_id")
-  sender         User         @relation(fields: [senderId], references: [id])
-  type           MessageType  @default(TEXT)
-  body           String
-  readAt         DateTime?    @map("read_at")
-  createdAt      DateTime     @default(now()) @map("created_at")
-  attachments    MessageAttachment[]
+  id               String              @id
+  conversationId   String              @map("conversation_id")
+  conversation     Conversation        @relation(fields: [conversationId], references: [id])
+  senderId         String              @map("sender_id")
+  sender           User                @relation(fields: [senderId], references: [id])
+  type             MessageType         @default(TEXT)
+  body             String
+  readAt           DateTime?           @map("read_at")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  attachments      MessageAttachment[]
+  offerId          String?             @unique @map("offer_id")
+  offer            Offer?              @relation(fields: [offerId], references: [id])
+  viewingRequestId String?             @unique @map("viewing_request_id")
+  viewingRequest   ViewingRequest?     @relation(fields: [viewingRequestId], references: [id])
+  revision         Int                 @default(0)
 
   @@index([conversationId, createdAt, id])
   @@index([senderId])
@@ -21,11 +28,11 @@ model Message {
 }
 
 model MessageAttachment {
-  id       String  @id
-  messageId String @map("message_id")
-  message  Message @relation(fields: [messageId], references: [id])
-  path     String
-  mimeType String  @map("mime_type")
+  id        String  @id
+  messageId String  @map("message_id")
+  message   Message @relation(fields: [messageId], references: [id])
+  path      String
+  mimeType  String  @map("mime_type")
 
   @@index([messageId])
   @@map("message_attachments")

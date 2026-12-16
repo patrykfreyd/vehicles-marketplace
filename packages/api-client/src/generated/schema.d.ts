@@ -964,6 +964,198 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/conversations/{id}/offers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_createOffer'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/offers/{id}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_acceptOffer'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/offers/{id}/decline': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_declineOffer'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/offers/{id}/counter': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_counterOffer'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/offers/{id}/accept-counter': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_acceptCounter'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/conversations/{id}/viewing-requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_createViewing'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/viewing-requests/{id}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_acceptViewing'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/viewing-requests/{id}/decline': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_declineViewing'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/viewing-requests/{id}/suggest-alternative': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_suggestAlternative'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/viewing-requests/{id}/accept-alternative': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_acceptAlternative'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/viewing-requests/{id}/outcome': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArrangementsController_viewingOutcome'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/viewings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ArrangementsController_viewings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/discover/feed': {
     parameters: {
       query?: never;
@@ -1438,6 +1630,22 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['VehicleLookupController_confirm'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/analytics/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['AnalyticsController_ingest'];
     delete?: never;
     options?: never;
     head?: never;
@@ -2827,12 +3035,22 @@ export interface components {
           | 'NO_ENQUIRY_REMINDER'
           | 'COMPETITOR_PRICE_DROP'
           | 'NEW_ENQUIRY'
-          | 'NEW_MESSAGE';
+          | 'NEW_MESSAGE'
+          | 'OFFER_RECEIVED'
+          | 'OFFER_ACCEPTED'
+          | 'OFFER_DECLINED'
+          | 'OFFER_COUNTERED'
+          | 'VIEWING_REQUESTED'
+          | 'VIEWING_ACCEPTED'
+          | 'VIEWING_ALTERNATIVE_SUGGESTED'
+          | 'VIEWING_REMINDER'
+          | 'VIEWING_FOLLOWUP';
         title: string;
         body: string;
         payload: {
           listingId?: string;
           conversationId?: string;
+          viewingRequestId?: string;
           savedSearchId?: string;
           listingTitle?: string;
           sellerAdvert?: boolean;
@@ -2867,7 +3085,16 @@ export interface components {
           | 'NO_ENQUIRY_REMINDER'
           | 'COMPETITOR_PRICE_DROP'
           | 'NEW_ENQUIRY'
-          | 'NEW_MESSAGE';
+          | 'NEW_MESSAGE'
+          | 'OFFER_RECEIVED'
+          | 'OFFER_ACCEPTED'
+          | 'OFFER_DECLINED'
+          | 'OFFER_COUNTERED'
+          | 'VIEWING_REQUESTED'
+          | 'VIEWING_ACCEPTED'
+          | 'VIEWING_ALTERNATIVE_SUGGESTED'
+          | 'VIEWING_REMINDER'
+          | 'VIEWING_FOLLOWUP';
         inAppEnabled: boolean;
         pushEnabled: boolean;
         emailEnabled: boolean;
@@ -2886,7 +3113,16 @@ export interface components {
         | 'NO_ENQUIRY_REMINDER'
         | 'COMPETITOR_PRICE_DROP'
         | 'NEW_ENQUIRY'
-        | 'NEW_MESSAGE';
+        | 'NEW_MESSAGE'
+        | 'OFFER_RECEIVED'
+        | 'OFFER_ACCEPTED'
+        | 'OFFER_DECLINED'
+        | 'OFFER_COUNTERED'
+        | 'VIEWING_REQUESTED'
+        | 'VIEWING_ACCEPTED'
+        | 'VIEWING_ALTERNATIVE_SUGGESTED'
+        | 'VIEWING_REMINDER'
+        | 'VIEWING_FOLLOWUP';
       inAppEnabled: boolean;
       pushEnabled: boolean;
       emailEnabled: boolean;
@@ -2904,7 +3140,16 @@ export interface components {
         | 'NO_ENQUIRY_REMINDER'
         | 'COMPETITOR_PRICE_DROP'
         | 'NEW_ENQUIRY'
-        | 'NEW_MESSAGE';
+        | 'NEW_MESSAGE'
+        | 'OFFER_RECEIVED'
+        | 'OFFER_ACCEPTED'
+        | 'OFFER_DECLINED'
+        | 'OFFER_COUNTERED'
+        | 'VIEWING_REQUESTED'
+        | 'VIEWING_ACCEPTED'
+        | 'VIEWING_ALTERNATIVE_SUGGESTED'
+        | 'VIEWING_REMINDER'
+        | 'VIEWING_FOLLOWUP';
       inAppEnabled: boolean;
       pushEnabled: boolean;
       emailEnabled: boolean;
@@ -3097,7 +3342,7 @@ export interface components {
         conversationId: string;
         senderId: string;
         /** @enum {string} */
-        type: 'TEXT' | 'SYSTEM';
+        type: 'TEXT' | 'SYSTEM' | 'OFFER' | 'VIEWING_REQUEST';
         body: string;
         readAt: string | null;
         /** Format: date-time */
@@ -3106,6 +3351,34 @@ export interface components {
           id: string;
           mimeType: string;
         }[];
+        offer?: {
+          amountPence: number;
+          id: string;
+          conversationId: string;
+          buyerId: string;
+          counterAmountPence: number | null;
+          /** @enum {string} */
+          status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'COUNTERED' | 'WITHDRAWN';
+          respondedAt: string | null;
+          /** Format: date-time */
+          createdAt: string;
+        } | null;
+        viewingRequest?: {
+          id: string;
+          conversationId: string;
+          buyerId: string;
+          /** Format: date-time */
+          proposedAt: string;
+          alternativeAt: string | null;
+          confirmedAt: string | null;
+          /** @enum {string} */
+          status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'RESCHEDULED';
+          outcome: ('VIEWED' | 'NO_SHOW' | 'CANCELLED') | null;
+          respondedAt: string | null;
+          /** Format: date-time */
+          createdAt: string;
+        } | null;
+        revision?: number;
       } | null;
       unreadCount: number;
     };
@@ -3122,7 +3395,7 @@ export interface components {
           conversationId: string;
           senderId: string;
           /** @enum {string} */
-          type: 'TEXT' | 'SYSTEM';
+          type: 'TEXT' | 'SYSTEM' | 'OFFER' | 'VIEWING_REQUEST';
           body: string;
           readAt: string | null;
           /** Format: date-time */
@@ -3131,6 +3404,34 @@ export interface components {
             id: string;
             mimeType: string;
           }[];
+          offer?: {
+            amountPence: number;
+            id: string;
+            conversationId: string;
+            buyerId: string;
+            counterAmountPence: number | null;
+            /** @enum {string} */
+            status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'COUNTERED' | 'WITHDRAWN';
+            respondedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+          } | null;
+          viewingRequest?: {
+            id: string;
+            conversationId: string;
+            buyerId: string;
+            /** Format: date-time */
+            proposedAt: string;
+            alternativeAt: string | null;
+            confirmedAt: string | null;
+            /** @enum {string} */
+            status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'RESCHEDULED';
+            outcome: ('VIEWED' | 'NO_SHOW' | 'CANCELLED') | null;
+            respondedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+          } | null;
+          revision?: number;
         } | null;
         unreadCount: number;
       };
@@ -3139,7 +3440,7 @@ export interface components {
         conversationId: string;
         senderId: string;
         /** @enum {string} */
-        type: 'TEXT' | 'SYSTEM';
+        type: 'TEXT' | 'SYSTEM' | 'OFFER' | 'VIEWING_REQUEST';
         body: string;
         readAt: string | null;
         /** Format: date-time */
@@ -3148,6 +3449,34 @@ export interface components {
           id: string;
           mimeType: string;
         }[];
+        offer?: {
+          amountPence: number;
+          id: string;
+          conversationId: string;
+          buyerId: string;
+          counterAmountPence: number | null;
+          /** @enum {string} */
+          status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'COUNTERED' | 'WITHDRAWN';
+          respondedAt: string | null;
+          /** Format: date-time */
+          createdAt: string;
+        } | null;
+        viewingRequest?: {
+          id: string;
+          conversationId: string;
+          buyerId: string;
+          /** Format: date-time */
+          proposedAt: string;
+          alternativeAt: string | null;
+          confirmedAt: string | null;
+          /** @enum {string} */
+          status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'RESCHEDULED';
+          outcome: ('VIEWED' | 'NO_SHOW' | 'CANCELLED') | null;
+          respondedAt: string | null;
+          /** Format: date-time */
+          createdAt: string;
+        } | null;
+        revision?: number;
       }[];
       nextCursor?: string;
     };
@@ -3156,7 +3485,7 @@ export interface components {
       conversationId: string;
       senderId: string;
       /** @enum {string} */
-      type: 'TEXT' | 'SYSTEM';
+      type: 'TEXT' | 'SYSTEM' | 'OFFER' | 'VIEWING_REQUEST';
       body: string;
       readAt: string | null;
       /** Format: date-time */
@@ -3165,6 +3494,34 @@ export interface components {
         id: string;
         mimeType: string;
       }[];
+      offer?: {
+        amountPence: number;
+        id: string;
+        conversationId: string;
+        buyerId: string;
+        counterAmountPence: number | null;
+        /** @enum {string} */
+        status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'COUNTERED' | 'WITHDRAWN';
+        respondedAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+      } | null;
+      viewingRequest?: {
+        id: string;
+        conversationId: string;
+        buyerId: string;
+        /** Format: date-time */
+        proposedAt: string;
+        alternativeAt: string | null;
+        confirmedAt: string | null;
+        /** @enum {string} */
+        status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'RESCHEDULED';
+        outcome: ('VIEWED' | 'NO_SHOW' | 'CANCELLED') | null;
+        respondedAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+      } | null;
+      revision?: number;
     };
     MarkMessagesReadDto: {
       through?: string;
@@ -3176,6 +3533,174 @@ export interface components {
     };
     DraftReplyDto_Output: {
       suggestedReply: string;
+    };
+    CreateOfferDto: {
+      amountPence: number;
+    };
+    OfferCreatedDto_Output: {
+      message: {
+        id: string;
+        conversationId: string;
+        senderId: string;
+        /** @enum {string} */
+        type: 'TEXT' | 'SYSTEM' | 'OFFER' | 'VIEWING_REQUEST';
+        body: string;
+        readAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+        attachments: {
+          id: string;
+          mimeType: string;
+        }[];
+        offer?: {
+          amountPence: number;
+          id: string;
+          conversationId: string;
+          buyerId: string;
+          counterAmountPence: number | null;
+          /** @enum {string} */
+          status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'COUNTERED' | 'WITHDRAWN';
+          respondedAt: string | null;
+          /** Format: date-time */
+          createdAt: string;
+        } | null;
+        viewingRequest?: {
+          id: string;
+          conversationId: string;
+          buyerId: string;
+          /** Format: date-time */
+          proposedAt: string;
+          alternativeAt: string | null;
+          confirmedAt: string | null;
+          /** @enum {string} */
+          status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'RESCHEDULED';
+          outcome: ('VIEWED' | 'NO_SHOW' | 'CANCELLED') | null;
+          respondedAt: string | null;
+          /** Format: date-time */
+          createdAt: string;
+        } | null;
+        revision?: number;
+      };
+      withdrawn: {
+        id: string;
+        conversationId: string;
+        senderId: string;
+        /** @enum {string} */
+        type: 'TEXT' | 'SYSTEM' | 'OFFER' | 'VIEWING_REQUEST';
+        body: string;
+        readAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+        attachments: {
+          id: string;
+          mimeType: string;
+        }[];
+        offer?: {
+          amountPence: number;
+          id: string;
+          conversationId: string;
+          buyerId: string;
+          counterAmountPence: number | null;
+          /** @enum {string} */
+          status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'COUNTERED' | 'WITHDRAWN';
+          respondedAt: string | null;
+          /** Format: date-time */
+          createdAt: string;
+        } | null;
+        viewingRequest?: {
+          id: string;
+          conversationId: string;
+          buyerId: string;
+          /** Format: date-time */
+          proposedAt: string;
+          alternativeAt: string | null;
+          confirmedAt: string | null;
+          /** @enum {string} */
+          status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'RESCHEDULED';
+          outcome: ('VIEWED' | 'NO_SHOW' | 'CANCELLED') | null;
+          respondedAt: string | null;
+          /** Format: date-time */
+          createdAt: string;
+        } | null;
+        revision?: number;
+      }[];
+    };
+    ArrangementMessageDto_Output: {
+      id: string;
+      conversationId: string;
+      senderId: string;
+      /** @enum {string} */
+      type: 'TEXT' | 'SYSTEM' | 'OFFER' | 'VIEWING_REQUEST';
+      body: string;
+      readAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      attachments: {
+        id: string;
+        mimeType: string;
+      }[];
+      offer?: {
+        amountPence: number;
+        id: string;
+        conversationId: string;
+        buyerId: string;
+        counterAmountPence: number | null;
+        /** @enum {string} */
+        status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'COUNTERED' | 'WITHDRAWN';
+        respondedAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+      } | null;
+      viewingRequest?: {
+        id: string;
+        conversationId: string;
+        buyerId: string;
+        /** Format: date-time */
+        proposedAt: string;
+        alternativeAt: string | null;
+        confirmedAt: string | null;
+        /** @enum {string} */
+        status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'RESCHEDULED';
+        outcome: ('VIEWED' | 'NO_SHOW' | 'CANCELLED') | null;
+        respondedAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+      } | null;
+      revision?: number;
+    };
+    CounterOfferDto: {
+      counterAmountPence: number;
+    };
+    CreateViewingDto: {
+      /** Format: date-time */
+      proposedAt: string;
+    };
+    SuggestViewingTimeDto: {
+      /** Format: date-time */
+      alternativeAt: string;
+    };
+    RecordViewingOutcomeDto: {
+      /** @enum {string} */
+      outcome: 'VIEWED' | 'NO_SHOW' | 'CANCELLED';
+    };
+    ViewingEntryDto_Output: {
+      viewing: {
+        id: string;
+        conversationId: string;
+        buyerId: string;
+        /** Format: date-time */
+        proposedAt: string;
+        alternativeAt: string | null;
+        confirmedAt: string | null;
+        /** @enum {string} */
+        status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'RESCHEDULED';
+        outcome: ('VIEWED' | 'NO_SHOW' | 'CANCELLED') | null;
+        respondedAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+      };
+      listingTitle: string;
+      participantName: string;
     };
     FeedDto_Output: {
       items: {
@@ -4299,6 +4824,82 @@ export interface components {
       selectedDerivativeId: string;
       matchedManually: boolean;
       predictionAccepted: boolean;
+    };
+    AnalyticsBatchDto: {
+      events: {
+        listingId?: string;
+        vehicleId?: string;
+        derivativeId?: string;
+        generationId?: string;
+        modelId?: string;
+        makeId?: string;
+        searchId?: string;
+        recommendationId?: string;
+        id: string;
+        /** @enum {string} */
+        eventName:
+          | 'SESSION_STARTED'
+          | 'PAGE_VIEW'
+          | 'REGISTER'
+          | 'LOGIN'
+          | 'SEARCH_PERFORMED'
+          | 'SEARCH_ZERO_RESULTS'
+          | 'SEARCH_RESULT_CLICKED'
+          | 'SEARCH_SAVED'
+          | 'LISTING_IMPRESSION'
+          | 'LISTING_VIEW'
+          | 'PHOTO_EXTERIOR_VIEW'
+          | 'PHOTO_INTERIOR_VIEW'
+          | 'SPECIFICATIONS_VIEWED'
+          | 'HISTORY_VIEWED'
+          | 'LIKE'
+          | 'WATCHLIST_ADD'
+          | 'COMPARE_ADD'
+          | 'SHARE'
+          | 'MESSAGE_STARTED'
+          | 'VIEWING_REQUESTED'
+          | 'DISCOVER_SESSION_STARTED'
+          | 'CAR_IMPRESSION'
+          | 'CAR_SKIPPED'
+          | 'DETAIL_OPENED'
+          | 'SELL_STARTED'
+          | 'REGISTRATION_LOOKUP'
+          | 'VEHICLE_CONFIRMED'
+          | 'ADVERT_STEP_STARTED'
+          | 'ADVERT_STEP_COMPLETED'
+          | 'ADVERT_ABANDONED'
+          | 'PHOTO_UPLOADED'
+          | 'AI_ADVERT_GENERATED'
+          | 'AI_ADVERT_ACCEPTED'
+          | 'ADVERT_PUBLISHED'
+          | 'PRICE_CHANGED'
+          | 'ADVERT_MARKED_SOLD'
+          | 'AI_SEARCH_STARTED'
+          | 'AI_SEARCH_COMPLETED'
+          | 'AI_SEARCH_FAILED'
+          | 'DISCOVER_SESSION_ENDED'
+          | 'COMPARE_VIEW'
+          | 'AI_ADVERT_REGENERATED';
+        /** Format: date-time */
+        occurredAt: string;
+        anonymousId?: string;
+        sessionId: string;
+        actor?: string | null;
+        /** @enum {string} */
+        platform?: 'web' | 'mobile';
+        /** @enum {string} */
+        deviceType?: 'desktop' | 'mobile' | 'tablet';
+        marketingConsent?: boolean;
+        attribution?: {
+          source?: string;
+          medium?: string;
+          campaign?: string;
+          referrer?: string;
+        };
+        properties?: {
+          [key: string]: unknown;
+        };
+      }[];
     };
   };
   responses: never;
@@ -5918,6 +6519,278 @@ export interface operations {
       };
     };
   };
+  ArrangementsController_createOffer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateOfferDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OfferCreatedDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_acceptOffer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArrangementMessageDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_declineOffer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArrangementMessageDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_counterOffer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CounterOfferDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArrangementMessageDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_acceptCounter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArrangementMessageDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_createViewing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateViewingDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArrangementMessageDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_acceptViewing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArrangementMessageDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_declineViewing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArrangementMessageDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_suggestAlternative: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SuggestViewingTimeDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArrangementMessageDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_acceptAlternative: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArrangementMessageDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_viewingOutcome: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordViewingOutcomeDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ArrangementMessageDto_Output'];
+        };
+      };
+    };
+  };
+  ArrangementsController_viewings: {
+    parameters: {
+      query: {
+        role: 'buyer' | 'seller';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ViewingEntryDto_Output'][];
+        };
+      };
+    };
+  };
   DiscoverController_feed: {
     parameters: {
       query?: {
@@ -6768,6 +7641,27 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ConfirmVehicleLookupResponseDto_Output'];
         };
+      };
+    };
+  };
+  AnalyticsController_ingest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnalyticsBatchDto'];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

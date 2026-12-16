@@ -4,6 +4,7 @@ import { PublicListingPageSchema, type PublicListingPage } from '@vehicles-marke
 import { money, specRows } from '@vehicles-marketplace/utils';
 import { Card, SpecRows } from '@vehicles-marketplace/ui-web';
 import { VehicleDetailPage } from '../../_components/vehicle-detail-page';
+import { PageView } from '../../_components/analytics';
 import { JsonLd } from '../../_components/json-ld';
 import { publicMetadata, readPublicPage, siteUrl } from '../../_lib/public-pages';
 
@@ -76,6 +77,13 @@ export default async function Page({ params }: Props) {
   return (
     <div data-page-type="LISTING" data-catalogue-id={listing?.derivativeId}>
       {listing && (
+        <PageView
+          pageType="LISTING"
+          catalogueId={listing.derivativeId}
+          dimensions={{ listingId: id, derivativeId: listing.derivativeId }}
+        />
+      )}
+      {listing && (
         <JsonLd
           value={{
             '@context': 'https://schema.org',
@@ -108,6 +116,7 @@ export default async function Page({ params }: Props) {
       )}
       <VehicleDetailPage
         id={id}
+        derivativeId={listing?.derivativeId}
         publicPreview={listing ? <PublicPreview listing={listing} /> : undefined}
       />
     </div>

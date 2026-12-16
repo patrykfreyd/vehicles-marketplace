@@ -8,6 +8,9 @@ import type {
   MessagesRead,
 } from '@vehicles-marketplace/validation';
 import type { createApiClient } from './index';
+import { submitArrangement, type ArrangementCommand } from './arrangements';
+
+export * from './arrangements';
 
 type ApiClient = ReturnType<typeof createApiClient>;
 type ChatSocket = Socket<ConversationServerEvents, ConversationClientEvents>;
@@ -66,14 +69,22 @@ export function useConversationInbox(api: ApiClient, active: boolean) {
   return { items, error, retry: () => setAttempt((value) => value + 1) };
 }
 
-function mergeMessages(previous: ConversationMessage[], incoming: ConversationMessage[]) {
+function mergeMessages(
+  previous: ConversationMessage[],
+  incoming: ConversationMessage[],
+  updates: Iterable<ConversationMessage> = [],
+) {
   const byId = new Map(previous.map((message) => [message.id, message]));
-  for (const message of incoming) {
+  function store(message: ConversationMessage) {
+    const existing = byId.get(message.id);
+    const newest = (existing?.revision ?? 0) > (message.revision ?? 0) ? existing! : message;
     byId.set(message.id, {
-      ...message,
-      readAt: message.readAt ?? byId.get(message.id)?.readAt ?? null,
+      ...newest,
+      readAt: message.readAt ?? existing?.readAt ?? null,
     });
   }
+  for (const message of incoming) store(message);
+  for (const message of updates) if (byId.has(message.id)) store(message);
   return Array.from(byId.values()).sort(
     (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
   );
@@ -96,7 +107,20 @@ export function useConversation(
   const socket = useRef<ChatSocket | undefined>(undefined);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reads = useRef(new Map<string, string>());
+  const updates = useRef(new Map<string, ConversationMessage>());
+  const oldestLoaded = useRef<string | undefined>(undefined);
   const historyVersion = useRef(0);
+
+  const oldest = thread?.items[0]?.id;
+  useEffect(() => {
+    oldestLoaded.current = oldest;
+  }, [oldest]);
+
+  function rememberUpdate(message: ConversationMessage) {
+    const previous = updates.current.get(message.id);
+    if ((message.revision ?? 0) >= (previous?.revision ?? 0))
+      updates.current.set(message.id, message);
+  }
 
   function clearTyping() {
     clearTimeout(typingTimer.current);
@@ -133,21 +157,38 @@ export function useConversation(
           signal: controller.signal,
         });
         if (!data) throw messageError(failure, 'Unable to load the conversation.');
+        const target = oldestLoaded.current;
+        const refreshed = [...data.items];
+        let nextCursor = data.nextCursor;
+        // Reconnects can miss changes to a card on an already loaded older page.
+        while (target && nextCursor && !refreshed.some((message) => message.id === target)) {
+          const { data: page } = await api.GET('/api/v1/conversations/{id}/messages', {
+            params: { path: { id }, query: { before: nextCursor } },
+            signal: controller.signal,
+          });
+          if (!page) break;
+          refreshed.push(...page.items);
+          nextCursor = page.nextCursor;
+        }
         if (controller.signal.aborted || historyVersion.current !== version) return;
         const arrivedWhileLoading = pending;
         setThread((previous) => {
           const overlaps = previous?.items.some((old) =>
-            data.items.some((item) => item.id === old.id),
+            refreshed.some((item) => item.id === old.id),
           );
           const previousItems = overlaps ? (previous?.items ?? []) : [];
-          const items = mergeMessages(previousItems, [...data.items, ...arrivedWhileLoading]);
+          const items = mergeMessages(
+            previousItems,
+            [...refreshed, ...arrivedWhileLoading],
+            updates.current.values(),
+          );
           return {
             conversation: data.conversation,
             items: items.map((item) => ({
               ...item,
               readAt: item.readAt ?? reads.current.get(item.id) ?? null,
             })),
-            nextCursor: overlaps ? previous?.nextCursor : data.nextCursor,
+            nextCursor: nextCursor ?? undefined,
           };
         });
         setError('');
@@ -188,7 +229,20 @@ export function useConversation(
           if (message.senderId !== userId) clearTyping();
           setThread(
             (previous) =>
-              previous && { ...previous, items: mergeMessages(previous.items, [message]) },
+              previous && {
+                ...previous,
+                items: mergeMessages(previous.items, [message], updates.current.values()),
+              },
+          );
+        });
+        live.on('message:updated', (message) => {
+          rememberUpdate(message);
+          setThread(
+            (previous) =>
+              previous && {
+                ...previous,
+                items: mergeMessages(previous.items, [], [message]),
+              },
           );
         });
         live.on('message:read', applyReceipt);
@@ -243,7 +297,7 @@ export function useConversation(
           (previous) =>
             previous && {
               ...previous,
-              items: mergeMessages(previous.items, data.items),
+              items: mergeMessages(previous.items, data.items, updates.current.values()),
               nextCursor: data.nextCursor,
             },
         );
@@ -276,6 +330,19 @@ export function useConversation(
     return data.suggestedReply;
   }
 
+  async function arrange(command: ArrangementCommand) {
+    const { message, insert, updated } = await submitArrangement(api, command);
+    const changes = insert ? updated : [message];
+    changes.forEach(rememberUpdate);
+    setThread(
+      (previous) =>
+        previous && {
+          ...previous,
+          items: mergeMessages(previous.items, insert ? [message] : [], updates.current.values()),
+        },
+    );
+  }
+
   return {
     thread,
     error,
@@ -285,6 +352,7 @@ export function useConversation(
     loadOlder,
     send,
     draft,
+    arrange,
     notifyTyping: () => socket.current?.volatile.emit('typing'),
     retry: () => setAttempt((value) => value + 1),
   };

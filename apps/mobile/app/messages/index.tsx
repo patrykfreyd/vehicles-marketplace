@@ -22,6 +22,18 @@ function Inbox() {
       style={rnStyle({ backgroundColor: tokens.background })}
       contentContainerStyle={rnStyle({ padding: 16, gap: 12 })}
     >
+      <Link
+        href="/viewings"
+        style={rnStyle({ color: tokens.text, textDecorationLine: 'underline' })}
+      >
+        My Viewings
+      </Link>
+      <Link
+        href={{ pathname: '/viewings', params: { role: 'seller' } }}
+        style={rnStyle({ color: tokens.text, textDecorationLine: 'underline' })}
+      >
+        Viewing Calendar
+      </Link>
       {error && (
         <>
           <Text accessibilityRole="alert" style={rnStyle({ color: tokens.text })}>

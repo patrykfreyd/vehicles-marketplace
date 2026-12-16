@@ -41,3 +41,19 @@ it('marks the opened notification as read and takes the buyer to the listing', a
   });
   expect(push).toHaveBeenCalledWith('/listings/test-listing');
 });
+
+it('opens the viewing named by a follow-up notification', async () => {
+  const item: MarketplaceNotification = {
+    id: 'test-followup',
+    type: 'VIEWING_FOLLOWUP',
+    title: 'Did you view this vehicle?',
+    body: 'Tell us what happened at your viewing.',
+    payload: { conversationId: 'test-thread', viewingRequestId: 'test-viewing' },
+    readAt: '2026-01-01T12:00:00.000Z',
+    createdAt: '2026-01-01T11:00:00.000Z',
+  };
+  get.mockResolvedValue({ data: { items: [item], unreadCount: 0 } });
+  render(<NotificationsPage />);
+  fireEvent.click(await screen.findByRole('button', { name: /did you view this vehicle/i }));
+  expect(push).toHaveBeenLastCalledWith('/viewings?viewingRequestId=test-viewing');
+});

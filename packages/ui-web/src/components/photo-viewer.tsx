@@ -12,9 +12,11 @@ import { Button } from './button';
 
 export function PhotoViewer({
   media,
+  onPhotoView,
   label = 'Vehicle photos',
 }: {
   media: Media[];
+  onPhotoView?: (group: PhotoGroup, position: number) => void;
   label?: string;
 }) {
   const [chosenGroup, setGroup] = useState<PhotoGroup>();
@@ -24,6 +26,13 @@ export function PhotoViewer({
   const photos = galleryPhotos(media, group);
   const index = photoIndex(positions[group], photos.length);
   const photo = photos[index];
+  const viewed = useRef<string | undefined>(undefined);
+  const photoId = photo?.id;
+  useEffect(() => {
+    if (!onPhotoView || viewed.current === photoId) return;
+    viewed.current = photoId;
+    if (photoId) onPhotoView(group, index + 1);
+  }, [group, index, onPhotoView, photoId]);
   const move = (delta: number) =>
     setPositions((p) => ({ ...p, [group]: photoIndex(index + delta, photos.length) }));
   useEffect(() => {
