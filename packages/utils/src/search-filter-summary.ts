@@ -1,6 +1,9 @@
 const labels: Record<string, string> = {
   query: 'Model or derivative',
   makeIds: 'Makes',
+  modelIds: 'Models',
+  generationIds: 'Generations',
+  derivativeIds: 'Derivatives',
   equipmentIds: 'Required equipment',
   minPricePence: 'Minimum price',
   maxPricePence: 'Maximum price',
@@ -13,6 +16,7 @@ const labels: Record<string, string> = {
   drivetrain: 'Drivetrain',
   bodyStyle: 'Body style',
   colourFamily: 'Colour',
+  manufacturerColourIds: 'Factory paint',
   minPowerBhp: 'Minimum power (bhp)',
   minTorqueNm: 'Minimum torque (Nm)',
   maxZeroToSixtyTwo: 'Maximum 0–62 mph time (seconds)',

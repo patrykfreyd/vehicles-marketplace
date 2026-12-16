@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Inject, Injectable } from '@ne
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type { AnalyticsEventInput } from '@vehicles-marketplace/analytics-types';
 import { createId } from '@vehicles-marketplace/utils';
+import { normalizeAnalyticsSearch } from '@vehicles-marketplace/validation';
 import { DB } from '../../common/db/db.module';
 
 function acquisition(event: Prisma.AnalyticsEventCreateManyInput) {
@@ -32,8 +33,16 @@ export class AnalyticsService {
           throw new ForbiddenException('Authentication required for account events');
         const touch = marketingConsent ? attribution : undefined;
         const detail = properties as Prisma.InputJsonObject | undefined;
-        const safeProperties = detail ? { ...detail } : undefined;
-        if (safeProperties) delete safeProperties.referrer;
+        const safeProperties: Record<string, Prisma.InputJsonValue | null> = {
+          ...detail,
+          marketingConsent: marketingConsent === true,
+        };
+        delete safeProperties.referrer;
+        if (event.eventName === 'SEARCH_PERFORMED' || event.eventName === 'SEARCH_ZERO_RESULTS') {
+          const criteria = normalizeAnalyticsSearch(safeProperties.criteria);
+          if (criteria) safeProperties.criteria = criteria;
+          else delete safeProperties.criteria;
+        }
         return {
           ...event,
           occurredAt: time,

@@ -1652,6 +1652,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/analytics/daily': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AnalyticsAdminController_dailyReport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/analytics/demand-gap': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AnalyticsAdminController_demandGap'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/analytics/attribution': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AnalyticsAdminController_attribution'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/{path}': {
     parameters: {
       query?: never;
@@ -2934,6 +2982,7 @@ export interface components {
         | 'BROWN'
         | 'BEIGE'
       )[];
+      manufacturerColourIds?: string[];
       minPowerBhp?: number;
       minTorqueNm?: number;
       maxZeroToSixtyTwo?: number;
@@ -4078,6 +4127,7 @@ export interface components {
             | 'BROWN'
             | 'BEIGE'
           )[];
+          manufacturerColourIds?: string[];
           minPowerBhp?: number;
           minTorqueNm?: number;
           maxZeroToSixtyTwo?: number;
@@ -4149,6 +4199,7 @@ export interface components {
           | 'BROWN'
           | 'BEIGE'
         )[];
+        manufacturerColourIds?: string[];
         minPowerBhp?: number;
         minTorqueNm?: number;
         maxZeroToSixtyTwo?: number;
@@ -4216,6 +4267,7 @@ export interface components {
           | 'BROWN'
           | 'BEIGE'
         )[];
+        manufacturerColourIds?: string[];
         minPowerBhp?: number;
         minTorqueNm?: number;
         maxZeroToSixtyTwo?: number;
@@ -4595,6 +4647,7 @@ export interface components {
           | 'BROWN'
           | 'BEIGE'
         )[];
+        manufacturerColourIds?: string[];
         minPowerBhp?: number;
         minTorqueNm?: number;
         maxZeroToSixtyTwo?: number;
@@ -4899,6 +4952,79 @@ export interface components {
         properties?: {
           [key: string]: unknown;
         };
+      }[];
+    };
+    DailyReportDto_Output: {
+      overview: {
+        /** Format: date */
+        date: string;
+        dailyActiveUsers: number;
+        weeklyActiveUsers: number;
+        monthlyActiveUsers: number;
+        newVisitors: number;
+        returningVisitors: number;
+        registrations: number;
+        searchesPerformed: number;
+        searchResultSamples: number;
+        searchZeroResultRate: number;
+        liveListings: number | null;
+        newListings: number;
+        listingsSold: number;
+        totalImpressions: number;
+        totalViews: number;
+        totalLikes: number;
+        totalWatchlists: number;
+        totalEnquiries: number;
+        totalViewingRequests: number;
+        avgDaysToSale: number | null;
+        avgHoursToFirstEnquiry: number | null;
+      }[];
+      search: {
+        /** Format: date */
+        date: string;
+        searchType: string;
+        searchCount: number;
+        zeroResultCount: number;
+        avgResultCount: number | null;
+        resultSamples: number;
+      }[];
+      catalogue: {
+        /** @enum {string} */
+        level: 'make' | 'model' | 'generation';
+        makeId: string | null;
+        modelId: string | null;
+        generationId: string | null;
+        label: string;
+        pageViews: number;
+        searchAppearances: number;
+      }[];
+      filters: {
+        /** @enum {string} */
+        dimension: 'all' | 'make' | 'model' | 'generation' | 'region' | 'platform' | 'device';
+        value: string;
+        label: string;
+      }[];
+      lastAggregatedDate: string | null;
+    };
+    DemandReportDto_Output: {
+      items: {
+        filters: string[];
+        searchCount: number;
+        /** @constant */
+        availableListings: 0;
+      }[];
+    };
+    AttributionReportDto_Output: {
+      items: {
+        campaign: string;
+        source: string | null;
+        medium: string | null;
+        visitors: number;
+        searched: number;
+        viewed: number;
+        watchlisted: number;
+        enquired: number;
+        requestedViewing: number;
       }[];
     };
   };
@@ -7662,6 +7788,75 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  AnalyticsAdminController_dailyReport: {
+    parameters: {
+      query?: {
+        days?: '7' | '30' | '90';
+        dimension?: 'all' | 'make' | 'model' | 'generation' | 'region' | 'platform' | 'device';
+        value?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DailyReportDto_Output'];
+        };
+      };
+    };
+  };
+  AnalyticsAdminController_demandGap: {
+    parameters: {
+      query?: {
+        days?: '7' | '30' | '90';
+        dimension?: 'all' | 'make' | 'model' | 'generation' | 'region' | 'platform' | 'device';
+        value?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DemandReportDto_Output'];
+        };
+      };
+    };
+  };
+  AnalyticsAdminController_attribution: {
+    parameters: {
+      query?: {
+        days?: '7' | '30' | '90';
+        dimension?: 'all' | 'make' | 'model' | 'generation' | 'region' | 'platform' | 'device';
+        value?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AttributionReportDto_Output'];
+        };
       };
     };
   };

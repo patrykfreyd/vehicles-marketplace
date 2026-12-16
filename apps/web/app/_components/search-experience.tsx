@@ -85,7 +85,7 @@ function SearchForm({
         }
         const data = SearchResponseSchema.parse(result.data);
         setRegularResults(data);
-        trackSearch(track, data, mode);
+        trackSearch(track, data, mode, parsed.data);
       } else {
         const result = await apiClient.POST(
           mode === 'finder' ? '/api/v1/ai-search/car-finder/message' : '/api/v1/ai-search/message',
@@ -128,12 +128,13 @@ function SearchForm({
             latencyMs: Date.now() - startedAt,
           },
         });
-        if (data.results) trackSearch(track, data.results, mode);
+        if (data.results) trackSearch(track, data.results, mode, data.filters);
         else if (data.searchId && data.totalMatches !== undefined)
           trackSearch(
             track,
             { searchId: data.searchId, page: 1, pageSize: 100, total: data.totalMatches },
             mode,
+            data.filters,
           );
         setAnswer(data);
         setFilters(data.filters);

@@ -166,6 +166,14 @@ export class SearchService {
     };
   }
 
+  async hasLiveInventory(input: SearchFilters) {
+    const conditions = this.buildConditions(input, Prisma.sql`listings.status = 'LIVE'`);
+    const [result] = await db.$queryRaw<{ available: boolean }[]>(Prisma.sql`
+      SELECT EXISTS (SELECT 1 ${this.buildFrom(conditions)}) AS available
+    `);
+    return result?.available === true;
+  }
+
   unseenSavedSearchMatches(input: SearchRequest, savedSearchId: string, userId: string) {
     const conditions = this.buildConditions(input);
     conditions.push(Prisma.sql`
@@ -281,6 +289,12 @@ export class SearchService {
     if (input.colourFamily?.length) {
       conditions.push(
         Prisma.sql`vehicles.colour_family = ANY(${input.colourFamily}::"ColourFamily"[])`,
+      );
+    }
+
+    if (input.manufacturerColourIds?.length) {
+      conditions.push(
+        Prisma.sql`vehicles.manufacturer_colour_id = ANY(${input.manufacturerColourIds})`,
       );
     }
 
