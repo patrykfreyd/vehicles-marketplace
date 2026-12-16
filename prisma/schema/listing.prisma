@@ -66,6 +66,7 @@ model Listing {
   metricsHourly ListingMetricsHourly[]
   savedSearchMatches SavedSearchMatch[]
   conversations Conversation[]
+  buyerIntentScores BuyerIntentScore[]
 
   @@index([sellerId])
   @@index([status])

@@ -3,11 +3,19 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { startConversation } from '@vehicles-marketplace/api-client/messaging';
+import { recommendationParams } from '@vehicles-marketplace/api-client';
+import type { RecommendationContext } from '@vehicles-marketplace/validation';
 import { track } from '../_lib/analytics';
 import { Button } from '@vehicles-marketplace/ui-web';
 import { apiClient } from '../_lib/api-client';
 
-export function MessageSeller({ listingId }: { listingId: string }) {
+export function MessageSeller({
+  listingId,
+  recommendation,
+}: {
+  listingId: string;
+  recommendation?: RecommendationContext;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -18,8 +26,11 @@ export function MessageSeller({ listingId }: { listingId: string }) {
       const conversation = await startConversation(apiClient, listingId);
       if (!intent)
         track('MESSAGE_STARTED', { listingId, properties: { conversationId: conversation.id } });
-      const suffix = intent ? `?intent=${intent}` : '';
-      router.push(`/messages/${encodeURIComponent(conversation.id)}${suffix}`);
+      const query = new URLSearchParams(recommendationParams(recommendation));
+      if (intent) query.set('intent', intent);
+      router.push(
+        `/messages/${encodeURIComponent(conversation.id)}${query.size ? `?${query}` : ''}`,
+      );
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Unable to open the conversation.');
     } finally {

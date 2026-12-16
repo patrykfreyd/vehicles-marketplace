@@ -1,5 +1,6 @@
 import { HomeAccount } from './_components/home-account';
 import { LandingPage } from './_components/landing-page';
+import { RecommendedCars } from './_components/recommended-cars';
 import { publicMetadata } from './_lib/public-pages';
 
 export const metadata = publicMetadata(
@@ -13,6 +14,7 @@ export default function HomePage() {
     <LandingPage
       title="Vehicles Marketplace"
       path="/"
+      belowHero={<RecommendedCars />}
       links={[
         { href: '/search', label: 'Search cars' },
         { href: '/research', label: 'Research cars' },

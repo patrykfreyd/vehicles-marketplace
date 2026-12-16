@@ -1,9 +1,14 @@
-import type { DiscoverResponse, SavedState } from '@vehicles-marketplace/validation';
+import type {
+  DiscoverResponse,
+  RecommendationContext,
+  SavedState,
+} from '@vehicles-marketplace/validation';
 
 export type FeedEntry = {
   item: DiscoverResponse['items'][number];
   card: DiscoverResponse['cards'][string];
   saved?: SavedState;
+  recommendation?: RecommendationContext;
 };
 
 export async function mutateSavedState(
@@ -37,6 +42,7 @@ export function appendFeed(
       item,
       card: response.cards[item.listingId]!,
       saved: states[item.listingId],
+      recommendation: response.recommendations?.[item.listingId],
     }));
   const combined = [...current, ...additions];
   const removed = Math.max(0, combined.length - MAX_FEED_CARDS);

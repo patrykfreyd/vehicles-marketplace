@@ -6,6 +6,7 @@ import { DiscoverResponseSchema } from '@vehicles-marketplace/validation';
 import { SearchService } from '../search/search.service';
 import { PricingService } from '../pricing/pricing.service';
 import { DiscoverService } from './discover.service';
+import { PersonalizationService } from './personalization.service';
 
 const enabled = process.env.API_TEST_HAS_REAL_DB === 'true' && Boolean(process.env.REDIS_URL);
 describe.skipIf(!enabled)('Discover with real Postgres and Redis', () => {
@@ -20,7 +21,13 @@ describe.skipIf(!enabled)('Discover with real Postgres and Redis', () => {
       publicUploadUrl: 'https://photos.example',
     });
     const search = new SearchService(storage);
-    service = new DiscoverService(search, redis, storage, new PricingService(search));
+    service = new DiscoverService(
+      search,
+      redis,
+      storage,
+      new PricingService(search),
+      new PersonalizationService(),
+    );
     await db.user.create({ data: { id: prefix, email: `${prefix}@example.com` } });
     await db.make.create({ data: { id: prefix, name: 'Discover Make' } });
     await db.model.create({ data: { id: prefix, makeId: prefix, name: 'Discover Model' } });

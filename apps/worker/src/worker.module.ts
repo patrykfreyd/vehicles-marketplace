@@ -19,6 +19,7 @@ import { AdvertDraftModule } from './modules/advert-drafts/advert-drafts.module'
 import { ListingMetricsModule } from './modules/listing-metrics/listing-metrics.module';
 import { AnalyticsRetentionModule } from './modules/analytics/analytics-retention.module';
 import { AnalyticsReportingModule } from './modules/analytics/analytics-reporting.module';
+import { PersonalizationModule } from './modules/personalization/personalization.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { AnalyticsReportingModule } from './modules/analytics/analytics-reportin
     ListingMetricsModule,
     AnalyticsRetentionModule,
     AnalyticsReportingModule,
+    PersonalizationModule,
   ],
 })
 export class WorkerModule {}

@@ -4,10 +4,11 @@ import { PricingModule } from '../pricing/pricing.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { DiscoverController } from './discover.controller';
 import { DiscoverService } from './discover.service';
+import { PersonalizationService } from './personalization.service';
 
 @Module({
   imports: [SearchModule, PricingModule, NotificationsModule],
   controllers: [DiscoverController],
-  providers: [DiscoverService],
+  providers: [DiscoverService, PersonalizationService],
 })
 export class DiscoverModule {}

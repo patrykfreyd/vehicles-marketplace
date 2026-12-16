@@ -7,6 +7,7 @@ import type Redis from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { EmailService } from '../auth/email/email.service';
 import { DiscoverService } from '../discover/discover.service';
+import { PersonalizationService } from '../discover/personalization.service';
 import { FakePostcodeGeocoder } from '../listings/geocoding/postcode-geocoder.fake';
 import { ListingsService } from '../listings/listings.service';
 import { PricingService } from '../pricing/pricing.service';
@@ -39,7 +40,14 @@ describe.skipIf(process.env.API_TEST_HAS_REAL_DB !== 'true')('Notifications with
   });
   const search = new SearchService(storage);
   const pricing = new PricingService(search);
-  const discover = new DiscoverService(search, {} as Redis, storage, pricing, notification);
+  const discover = new DiscoverService(
+    search,
+    {} as Redis,
+    storage,
+    pricing,
+    new PersonalizationService(),
+    notification,
+  );
   const listings = new ListingsService(
     new VehiclesService(),
     new FakePostcodeGeocoder(),

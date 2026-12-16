@@ -1,0 +1,24 @@
+model UserInterestProfile {
+  id               String   @id
+  userId           String   @unique @map("user_id")
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weights          Json
+  algorithmVersion String   @map("algorithm_version")
+  computedAt       DateTime @default(now()) @map("computed_at")
+
+  @@map("user_interest_profiles")
+}
+
+model BuyerIntentScore {
+  id         String   @id
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId  String   @map("listing_id")
+  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  score      Int
+  computedAt DateTime @default(now()) @map("computed_at")
+
+  @@unique([userId, listingId])
+  @@index([listingId])
+  @@map("buyer_intent_scores")
+}

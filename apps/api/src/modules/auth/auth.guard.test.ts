@@ -3,10 +3,11 @@ import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from './auth.guard';
 import type { Auth } from './auth-instance';
+import { IS_PUBLIC_KEY } from './public.decorator';
 
-function buildContext(request: object, isPublic: boolean) {
+function buildContext(request: object, isPublic: boolean, optional = false) {
   const reflector = {
-    getAllAndOverride: vi.fn().mockReturnValue(isPublic),
+    getAllAndOverride: vi.fn((key) => (key === IS_PUBLIC_KEY ? isPublic : optional)),
   } as unknown as Reflector;
   const context = {
     getHandler: () => undefined,
@@ -33,6 +34,14 @@ describe('AuthGuard', () => {
 
     const guard = new AuthGuard(auth, reflector);
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('checks the session on public routes that opt into optional authentication', async () => {
+    const getSession = vi.fn().mockResolvedValue(null);
+    const auth = { api: { getSession } } as unknown as Auth;
+    const { context, reflector } = buildContext({ headers: {} }, true, true);
+    await expect(new AuthGuard(auth, reflector).canActivate(context)).resolves.toBe(true);
+    expect(getSession).toHaveBeenCalledOnce();
   });
 
   it('attaches the mapped CurrentUser to the request and allows the route through', async () => {

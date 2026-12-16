@@ -21,23 +21,32 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import type { PrismaClient } from '@prisma/client';
+import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { DB } from '../../common/db/db.module';
+import { IS_PUBLIC_KEY } from './public.decorator';
 
 export const EMAIL_VERIFICATION_GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class EmailVerificationDeadlineGuard implements CanActivate {
-  constructor(@Inject(DB) private readonly db: PrismaClient) {}
+  constructor(
+    @Inject(DB) private readonly db: PrismaClient,
+    private readonly reflector: Reflector,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
     const user = request.user;
 
-    // No user on the request means either @Public() (AuthGuard never ran
-    // the session check) or, in principle, a route not covered at all —
-    // either way there's nothing to gate here.
     if (!user || user.emailVerified) return true;
+    if (
+      this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    )
+      return true;
 
     const row = await this.db.user.findUnique({
       where: { id: user.id },

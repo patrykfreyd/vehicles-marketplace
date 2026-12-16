@@ -1,12 +1,18 @@
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
+import { OPTIONAL_AUTH_KEY } from '../auth/optional-auth.decorator';
 import { DiscoverController } from './discover.controller';
 import type { DiscoverService } from './discover.service';
 
 describe('DiscoverController', () => {
   it('allows anonymous feed browsing but protects every save operation without a verified-email guard', () => {
-    expect(Reflect.getMetadata(IS_PUBLIC_KEY, DiscoverController.prototype.feed)).toBe(true);
+    for (const method of ['feed', 'homeRecommendations'] as const) {
+      expect(Reflect.getMetadata(IS_PUBLIC_KEY, DiscoverController.prototype[method])).toBe(true);
+      expect(Reflect.getMetadata(OPTIONAL_AUTH_KEY, DiscoverController.prototype[method])).toBe(
+        true,
+      );
+    }
     for (const method of ['saved', 'like', 'unlike', 'watch', 'unwatch'] as const) {
       expect(
         Reflect.getMetadata(IS_PUBLIC_KEY, DiscoverController.prototype[method]),

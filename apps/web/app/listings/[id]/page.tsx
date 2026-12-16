@@ -1,6 +1,10 @@
 import { cache } from 'react';
 import Link from 'next/link';
-import { PublicListingPageSchema, type PublicListingPage } from '@vehicles-marketplace/validation';
+import {
+  PublicListingPageSchema,
+  RecommendationQuerySchema,
+  type PublicListingPage,
+} from '@vehicles-marketplace/validation';
 import { money, specRows } from '@vehicles-marketplace/utils';
 import { Card, SpecRows } from '@vehicles-marketplace/ui-web';
 import { VehicleDetailPage } from '../../_components/vehicle-detail-page';
@@ -11,7 +15,10 @@ import { publicMetadata, readPublicPage, siteUrl } from '../../_lib/public-pages
 const getListing = cache((id: string) =>
   readPublicPage(`listings/${encodeURIComponent(id)}`, PublicListingPageSchema),
 );
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
@@ -70,9 +77,10 @@ function PublicPreview({ listing }: { listing: PublicListingPage }) {
   );
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
   const { id } = await params;
-  const listing = await getListing(id);
+  const [listing, query] = await Promise.all([getListing(id), searchParams]);
+  const recommendation = RecommendationQuerySchema.safeParse(query).data;
   const url = siteUrl(`/listings/${encodeURIComponent(id)}`);
   return (
     <div data-page-type="LISTING" data-catalogue-id={listing?.derivativeId}>
@@ -116,6 +124,7 @@ export default async function Page({ params }: Props) {
       )}
       <VehicleDetailPage
         id={id}
+        recommendation={recommendation}
         derivativeId={listing?.derivativeId}
         publicPreview={listing ? <PublicPreview listing={listing} /> : undefined}
       />

@@ -1,6 +1,6 @@
 # Plan 29 — Personalization & Recommendations
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 27 (`analytics_events` — the raw behavioral signal),
 Plan 16 (this plan **replaces** its placeholder "For You" ranking, keeping
 its diversity/gesture contract intact), Plan 17 (`Like`/`Watchlist` as
@@ -145,33 +145,46 @@ populates and instruments them, the same small additive pattern Plan 27
 
 ## 9. Acceptance criteria
 
-- [ ] A fixture user with a clear pattern (5+ BMW M3/M4 interactions,
+- [x] A fixture user with a clear pattern (5+ BMW M3/M4 interactions,
       decayed appropriately) sees a measurably higher proportion of BMW
       M3/M4 listings in For You than a cold-start user against the same
       candidate pool.
-- [ ] A user with fewer than 5 tracked interactions receives exactly Plan
+- [x] A user with fewer than 5 tracked interactions receives exactly Plan
       16's original heuristic output — verified by comparing against that
       plan's own existing test fixtures, unchanged.
-- [ ] Roughly 20% of a personalized user's returned feed items are
+- [x] Roughly 20% of a personalized user's returned feed items are
       demonstrably outside their top-weighted profile (the exploration
       injection), not just coincidentally low-ranked.
-- [ ] The mobile For You feed and the new web homepage carousel produce
+- [x] The mobile For You feed and the new web homepage carousel produce
       consistent relative rankings for the same user against the same
       candidate — verified by both calling the identical
       `PersonalizationService` function, not duplicated logic.
-- [ ] `RECOMMENDATION_IMPRESSION`/`CLICK` events correctly carry a
+- [x] `RECOMMENDATION_IMPRESSION`/`CLICK` events correctly carry a
       `recommendationId` that a later `RECOMMENDATION_ENQUIRY` on the same
       listing can be traced back to.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 10. Open questions for you
+## 10. Confirmed decisions and implementation
 
-1. Confirm the 80/20 exploration split and the 5-interaction cold-start
-   threshold, or would you like either tuned differently?
-2. Confirm keeping `BuyerIntentScore` entirely internal/unexposed for V1
-   — worth flagging now as a future seller-facing feature to plan for
-   separately, or should it be dropped from scope entirely until there's
-   a concrete product need?
-3. Any specific attribute (beyond make/model/generation) you'd want
-   weighted in the interest profile from day one — e.g. price range or
-   body style specifically, given their prominence in the mockups?
+1. Use the original feed until a signed-in user has five qualifying
+   interactions. Reserve every fifth slot for exploration when suitable
+   inventory can fill it while maintaining derivative diversity. The
+   exploration selection rotates daily and is shared across both surfaces.
+2. Keep `BuyerIntentScore` internal. Store additive points per buyer and
+   listing, including a return bonus when a buyer views the same car in
+   a different analytics session.
+3. Learn make, model, generation and derivative alongside price, mileage,
+   registration year, body style, fuel, transmission, drivetrain, engine
+   family and configuration, aspiration, engine capacity, power, torque,
+   acceleration, seats, doors, special editions, colours, equipment,
+   modifications and distance when available. Adjacent numeric bands
+   receive partial credit.
+
+The worker runs nightly at 02:30 UTC for users active in the previous 30
+days. It uses up to 5,000 events per user from the preceding 90 days and
+deduplicates repeated actions on the same listing within each analytics
+session. The profile uses a 30-day half-life.
+
+Both surfaces issue an ID per placement. Analytics carries the placement
+through listing saves and successfully sent buyer messages, viewing
+requests and offers.

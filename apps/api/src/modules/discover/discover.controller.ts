@@ -1,19 +1,32 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 import {
   DiscoverRequestSchema,
   DiscoverResponseSchema,
+  HomeRecommendationsSchema,
   SavedStateSchema,
   SavedStatesRequestSchema,
   SavedStatesResponseSchema,
   type CurrentUser as User,
 } from '@vehicles-marketplace/validation';
-import { CurrentUser } from '../auth/current-user.decorator';
+import { CurrentUser, OptionalCurrentUser } from '../auth/current-user.decorator';
+import { OptionalAuth } from '../auth/optional-auth.decorator';
 import { Public } from '../auth/public.decorator';
 import { DiscoverService } from './discover.service';
 
 class FeedQueryDto extends createZodDto(DiscoverRequestSchema) {}
 class FeedDto extends createZodDto(DiscoverResponseSchema) {}
+class HomeRecommendationsDto extends createZodDto(HomeRecommendationsSchema) {}
 class SavedDto extends createZodDto(SavedStateSchema) {}
 class SavedQueryDto extends createZodDto(SavedStatesRequestSchema) {}
 class SavedStatesDto extends createZodDto(SavedStatesResponseSchema) {}
@@ -22,10 +35,21 @@ class SavedStatesDto extends createZodDto(SavedStatesResponseSchema) {}
 export class DiscoverController {
   constructor(private readonly service: DiscoverService) {}
   @Public()
+  @OptionalAuth()
   @Get('discover/feed')
+  @Header('Cache-Control', 'private, no-store')
   @ZodResponse({ status: 200, type: FeedDto })
-  feed(@Query() query: FeedQueryDto) {
-    return this.service.feed(query);
+  feed(@Query() query: FeedQueryDto, @OptionalCurrentUser() user?: User) {
+    return this.service.feed(query, user?.id);
+  }
+
+  @Public()
+  @OptionalAuth()
+  @Get('recommendations/home')
+  @Header('Cache-Control', 'private, no-store')
+  @ZodResponse({ status: 200, type: HomeRecommendationsDto })
+  homeRecommendations(@OptionalCurrentUser() user?: User) {
+    return this.service.homeRecommendations(user?.id);
   }
 
   @Post('discover/saved-state')

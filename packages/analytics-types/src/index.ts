@@ -11,6 +11,7 @@ export const AnalyticsEventNameSchema = z.enum([
   'SEARCH_SAVED',
   'LISTING_IMPRESSION',
   'LISTING_VIEW',
+  'LISTING_DWELL',
   'PHOTO_EXTERIOR_VIEW',
   'PHOTO_INTERIOR_VIEW',
   'SPECIFICATIONS_VIEWED',
@@ -44,6 +45,11 @@ export const AnalyticsEventNameSchema = z.enum([
   'DISCOVER_SESSION_ENDED',
   'COMPARE_VIEW',
   'AI_ADVERT_REGENERATED',
+  'RECOMMENDATION_IMPRESSION',
+  'RECOMMENDATION_CLICK',
+  'RECOMMENDATION_LIKE',
+  'RECOMMENDATION_WATCH',
+  'RECOMMENDATION_ENQUIRY',
 ]);
 export type AnalyticsEventName = z.infer<typeof AnalyticsEventNameSchema>;
 

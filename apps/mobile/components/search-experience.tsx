@@ -388,6 +388,7 @@ function SearchForm({
                   searchId: results?.searchId ?? answer?.searchId,
                   properties: {
                     mode,
+                    distanceMiles: car.distanceMiles,
                     position: ((results?.page ?? 1) - 1) * (results?.pageSize ?? 0) + index + 1,
                   },
                 })
