@@ -235,6 +235,16 @@ export default async function Page({ params }: Props) {
       data-page-type={page.type === 'ENGINE' ? 'RESEARCH' : page.type}
       data-catalogue-id={page.catalogueId}
     >
+      <PageView
+        pageType={page.type === 'ENGINE' ? 'RESEARCH' : page.type}
+        catalogueId={page.catalogueId}
+        dimensions={{
+          makeId: page.type === 'MAKE' ? page.catalogueId : undefined,
+          modelId: page.type === 'MODEL' ? page.catalogueId : undefined,
+          generationId: page.type === 'GENERATION' ? page.catalogueId : undefined,
+          derivativeId: page.type === 'DERIVATIVE' ? page.catalogueId : undefined,
+        }}
+      />
       {spec && page.type === 'DERIVATIVE' && (
         <JsonLd
           value={{
@@ -321,3 +331,4 @@ export default async function Page({ params }: Props) {
     </main>
   );
 }
+import { PageView } from '../../_components/analytics';

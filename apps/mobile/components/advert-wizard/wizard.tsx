@@ -27,12 +27,14 @@ import {
   sellerListings,
   stepLabel,
   useAdvertWizard,
+  useAdvertStepTracking,
   useDraftDetail,
   useWizardAction,
   useWizardResource,
 } from '@vehicles-marketplace/advert-wizard';
 import { money } from '@vehicles-marketplace/utils';
 import { apiClient } from '../../lib/api-client';
+import { track } from '../../lib/analytics';
 import { useSession } from '../../lib/auth-client';
 import { AdvertForm, Completeness, DetailsForm, PriceForm, VehicleForm } from './forms';
 import { PhotosForm } from './photos';
@@ -108,6 +110,12 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
   const wizard = useAdvertWizard(apiClient, id, segment, storage);
   const { step, data, ready, remember, reload } = wizard;
   const [published, setPublished] = useState(false);
+  const { begin: beginTracking, complete: completeTracking } = useAdvertStepTracking(
+    track,
+    id,
+    data && ready && step === segment && !published ? step : undefined,
+  );
+  useFocusEffect(beginTracking);
   useFocusEffect(
     useCallback(() => {
       if (!ready || !step || published) return;
@@ -142,9 +150,11 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
   const available = ADVERT_STEPS.indexOf(data.step);
   const props: StepProps = {
     draft: data,
+    track,
     async proceed() {
       if (step === 'publish') return;
       await wizard.complete(step);
+      completeTracking();
       const next = nextStep(step);
       await remember(next);
       router.push(route(id, next));
@@ -190,6 +200,8 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
           {...props}
           publish={async () => {
             await wizard.publish();
+            completeTracking();
+            track('ADVERT_PUBLISHED', { listingId: id, vehicleId: data.listing.vehicleId });
             setPublished(true);
           }}
         />

@@ -5,6 +5,7 @@ import Markdown from 'react-markdown';
 import { ArticleSchema } from '@vehicles-marketplace/validation';
 import { catalogueChildSegment, ResearchPageSchema } from '@vehicles-marketplace/catalogue-types';
 import { publicMetadata, readPublicPage } from '../../../_lib/public-pages';
+import { PageView } from '../../../_components/analytics';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +43,15 @@ export default async function ArticlePage({ params }: Props) {
       data-page-type="RESEARCH"
       data-catalogue-id={related?.catalogueId}
     >
+      <PageView
+        key={article.slug}
+        pageType="RESEARCH"
+        catalogueId={related?.catalogueId}
+        dimensions={{
+          makeId: make ?? undefined,
+          modelId: model ?? undefined,
+        }}
+      />
       <Link href="/research/articles" className="text-primary underline">
         Car reviews and guides
       </Link>

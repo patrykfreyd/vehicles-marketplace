@@ -1636,6 +1636,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/analytics/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['AnalyticsController_ingest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/{path}': {
     parameters: {
       query?: never;
@@ -4809,6 +4825,82 @@ export interface components {
       matchedManually: boolean;
       predictionAccepted: boolean;
     };
+    AnalyticsBatchDto: {
+      events: {
+        listingId?: string;
+        vehicleId?: string;
+        derivativeId?: string;
+        generationId?: string;
+        modelId?: string;
+        makeId?: string;
+        searchId?: string;
+        recommendationId?: string;
+        id: string;
+        /** @enum {string} */
+        eventName:
+          | 'SESSION_STARTED'
+          | 'PAGE_VIEW'
+          | 'REGISTER'
+          | 'LOGIN'
+          | 'SEARCH_PERFORMED'
+          | 'SEARCH_ZERO_RESULTS'
+          | 'SEARCH_RESULT_CLICKED'
+          | 'SEARCH_SAVED'
+          | 'LISTING_IMPRESSION'
+          | 'LISTING_VIEW'
+          | 'PHOTO_EXTERIOR_VIEW'
+          | 'PHOTO_INTERIOR_VIEW'
+          | 'SPECIFICATIONS_VIEWED'
+          | 'HISTORY_VIEWED'
+          | 'LIKE'
+          | 'WATCHLIST_ADD'
+          | 'COMPARE_ADD'
+          | 'SHARE'
+          | 'MESSAGE_STARTED'
+          | 'VIEWING_REQUESTED'
+          | 'DISCOVER_SESSION_STARTED'
+          | 'CAR_IMPRESSION'
+          | 'CAR_SKIPPED'
+          | 'DETAIL_OPENED'
+          | 'SELL_STARTED'
+          | 'REGISTRATION_LOOKUP'
+          | 'VEHICLE_CONFIRMED'
+          | 'ADVERT_STEP_STARTED'
+          | 'ADVERT_STEP_COMPLETED'
+          | 'ADVERT_ABANDONED'
+          | 'PHOTO_UPLOADED'
+          | 'AI_ADVERT_GENERATED'
+          | 'AI_ADVERT_ACCEPTED'
+          | 'ADVERT_PUBLISHED'
+          | 'PRICE_CHANGED'
+          | 'ADVERT_MARKED_SOLD'
+          | 'AI_SEARCH_STARTED'
+          | 'AI_SEARCH_COMPLETED'
+          | 'AI_SEARCH_FAILED'
+          | 'DISCOVER_SESSION_ENDED'
+          | 'COMPARE_VIEW'
+          | 'AI_ADVERT_REGENERATED';
+        /** Format: date-time */
+        occurredAt: string;
+        anonymousId?: string;
+        sessionId: string;
+        actor?: string | null;
+        /** @enum {string} */
+        platform?: 'web' | 'mobile';
+        /** @enum {string} */
+        deviceType?: 'desktop' | 'mobile' | 'tablet';
+        marketingConsent?: boolean;
+        attribution?: {
+          source?: string;
+          medium?: string;
+          campaign?: string;
+          referrer?: string;
+        };
+        properties?: {
+          [key: string]: unknown;
+        };
+      }[];
+    };
   };
   responses: never;
   parameters: never;
@@ -7549,6 +7641,27 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ConfirmVehicleLookupResponseDto_Output'];
         };
+      };
+    };
+  };
+  AnalyticsController_ingest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnalyticsBatchDto'];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

@@ -49,6 +49,7 @@ type ApiClient = ReturnType<typeof createApiClient>;
 
 export interface VehicleLookupFlowProps {
   apiClient: ApiClient;
+  onLookup?: (status: number) => void;
   /** Fired once the seller confirms a derivative (top-ranked or otherwise) — never for a manual-fallback exit, which goes through `onManualFallback` instead. */
   onConfirmed?: (result: ConfirmVehicleLookupResponse) => void;
   /**
@@ -70,6 +71,7 @@ type Phase =
 
 export function VehicleLookupFlow({
   apiClient,
+  onLookup,
   onConfirmed,
   onManualFallback,
 }: VehicleLookupFlowProps) {
@@ -84,6 +86,7 @@ export function VehicleLookupFlow({
       return (
         <RegistrationStep
           apiClient={apiClient}
+          onLookup={onLookup}
           onFound={(lookup) => setPhase({ step: 'model', lookup })}
           onManual={() => manual('Seller chose "or enter manually" before any lookup')}
         />
@@ -135,10 +138,12 @@ function PlateInput(props: ComponentProps<typeof Input>) {
 
 function RegistrationStep({
   apiClient,
+  onLookup,
   onFound,
   onManual,
 }: {
   apiClient: ApiClient;
+  onLookup?: (status: number) => void;
   onFound: (lookup: DvlaLookupResult) => void;
   onManual: () => void;
 }) {
@@ -153,6 +158,7 @@ function RegistrationStep({
     const { data, error, response } = await apiClient.POST('/api/v1/vehicle-lookup/dvla', {
       body: { registration },
     });
+    onLookup?.(response.status);
 
     if (error) {
       const apiError = error as ApiError;

@@ -16,6 +16,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@vehicles-marketplace/analytics-types": "workspace:*",
+    "@vehicles-marketplace/utils": "workspace:*",
     "@vehicles-marketplace/validation": "workspace:*",
     "openapi-fetch": "0.17.0",
     "socket.io-client": "4.8.3"

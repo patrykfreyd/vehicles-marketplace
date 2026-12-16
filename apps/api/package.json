@@ -12,6 +12,7 @@
     "generate:openapi": "dotenv -e ../../.env.local -- node -r ts-node/register scripts/generate-openapi.ts"
   },
   "dependencies": {
+    "@vehicles-marketplace/analytics-types": "workspace:*",
     "@nestjs/bullmq": "12.0.0",
     "@nestjs/common": "12.0.1",
     "@nestjs/config": "12.0.0",

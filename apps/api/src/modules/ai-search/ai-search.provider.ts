@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '@vehicles-marketplace/config';
 import OpenAI from 'openai';
@@ -6,6 +7,14 @@ import { z } from 'zod';
 
 export type AiFeature = 'AI_SEARCH' | 'AI_CAR_FINDER';
 export class AiProviderError extends Error {}
+type AiUsage = {
+  model: string;
+  latencyMs: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  estimatedCostUsd: number | null;
+};
+export const aiSearchUsageContext = new AsyncLocalStorage<AiUsage[]>();
 
 @Injectable()
 export class AiSearchProvider {
@@ -81,7 +90,7 @@ export class AiSearchProvider {
       } finally {
         // No prompts, session IDs, user data, credentials or provider error bodies.
         // Null cost for model overrides: do not misreport another model's pricing.
-        this.logger.log({
+        const usage = {
           event: 'AI_CALL',
           feature,
           phase,
@@ -96,7 +105,9 @@ export class AiSearchProvider {
               : null,
           costBasis: 'uncached-list-price',
           success,
-        });
+        };
+        this.logger.log(usage);
+        aiSearchUsageContext.getStore()?.push(usage);
       }
     }
     throw new AiProviderError('AI provider unavailable');

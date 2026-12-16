@@ -12,6 +12,13 @@ import {
 import { money } from '@vehicles-marketplace/utils';
 import { startConversation } from '@vehicles-marketplace/api-client/messaging';
 import { apiClient } from '../../lib/api-client';
+import { track } from '../../lib/analytics';
+import {
+  detailDimensions,
+  trackDetailPhoto,
+  trackDetailSection,
+  useListingSaves,
+} from '@vehicles-marketplace/api-client';
 import { useSession } from '../../lib/auth-client';
 import { CollectionPicker } from '../../components/collection-picker';
 import { CompareLink, CompareToggle } from '../../components/compare-selection';
@@ -61,7 +68,9 @@ function Detail({ id, userId, verified }: { id: string; userId: string; verified
               : 'Unable to load vehicle.',
           );
         if (!controller.signal.aborted) {
-          setDetail(VehicleDetailResponseSchema.parse(result.data));
+          const loaded = VehicleDetailResponseSchema.parse(result.data);
+          track('LISTING_VIEW', detailDimensions(loaded));
+          setDetail(loaded);
           void apiClient
             .POST('/api/v1/listings/{id}/view', { params: { path: { id } } })
             .catch(() => {});
@@ -91,6 +100,11 @@ function Detail({ id, userId, verified }: { id: string; userId: string; verified
     setMessageError('');
     try {
       const conversation = await startConversation(apiClient, id);
+      if (!intent)
+        track('MESSAGE_STARTED', {
+          ...(detail ? detailDimensions(detail) : { listingId: id }),
+          properties: { conversationId: conversation.id },
+        });
       router.push({ pathname: '/messages/[id]', params: { id: conversation.id, intent } });
     } catch (failure) {
       setMessageError(
@@ -129,6 +143,17 @@ function Detail({ id, userId, verified }: { id: string; userId: string; verified
           <VehicleDetail
             detail={detail}
             verified={verified}
+            onPhotoView={(group, position) =>
+              trackDetailPhoto(track, detailDimensions(detail), group, position)
+            }
+            onSectionView={(section) =>
+              trackDetailSection(track, detailDimensions(detail), section)
+            }
+            savedAction={
+              ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
+                <ListingSaves detail={detail} />
+              )
+            }
             compareAction={
               ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
                 <>
@@ -203,5 +228,35 @@ function Detail({ id, userId, verified }: { id: string; userId: string; verified
         </>
       )}
     </ScrollView>
+  );
+}
+
+function ListingSaves({ detail }: { detail: VehicleDetailResponse }) {
+  const { state, busy, error, toggle } = useListingSaves(
+    apiClient,
+    detail.listing.id,
+    detailDimensions(detail),
+    track,
+  );
+  return (
+    <>
+      <Button
+        variant="secondary"
+        disabled={!state || busy}
+        accessibilityState={{ selected: state?.liked }}
+        onPress={() => void toggle('like')}
+      >
+        {state?.liked ? 'Unlike' : 'Like'}
+      </Button>
+      <Button
+        variant="secondary"
+        disabled={!state || busy}
+        accessibilityState={{ selected: state?.watched }}
+        onPress={() => void toggle('watch')}
+      >
+        {state?.watched ? 'Unwatch' : 'Watch'}
+      </Button>
+      {error && <Text accessibilityRole="alert">{error}</Text>}
+    </>
   );
 }

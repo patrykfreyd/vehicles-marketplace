@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -24,10 +24,12 @@ export const mobilePhotoUrl = (photo: Media) => photo.mediumUrl ?? photo.thumbna
 
 export function PhotoViewer({
   media,
+  onPhotoView,
   height,
   onZoomChange,
 }: {
   media: Media[];
+  onPhotoView?: (group: PhotoGroup, position: number) => void;
   height?: number;
   onZoomChange?: (zooming: boolean) => void;
 }) {
@@ -40,6 +42,13 @@ export function PhotoViewer({
   const photos = galleryPhotos(media, group).filter((p) => mobilePhotoUrl(p));
   const index = photoIndex(positions[group], photos.length);
   const photo = photos[index];
+  const viewed = useRef<string | undefined>(undefined);
+  const photoId = photo?.id;
+  useEffect(() => {
+    if (!onPhotoView || viewed.current === photoId) return;
+    viewed.current = photoId;
+    if (photoId) onPhotoView(group, index + 1);
+  }, [group, index, onPhotoView, photoId]);
   const move = (delta: number) => {
     scale.set(1);
     setPositions((p) => ({ ...p, [group]: photoIndex(index + delta, photos.length) }));

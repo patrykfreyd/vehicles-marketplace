@@ -10,7 +10,9 @@ export const metadata = publicMetadata(
 export default function AiCarFinderPage() {
   return (
     <div data-page-type="SEARCH">
+      <PageView pageType="SEARCH" />
       <SearchExperience initialMode="finder" />
     </div>
   );
 }
+import { PageView } from '../_components/analytics';

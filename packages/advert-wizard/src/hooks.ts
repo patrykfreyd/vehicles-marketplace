@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, useWatch, type DefaultValues, type FieldValues } from 'react-hook-form';
 import { type z } from 'zod';
+import type { Track } from '@vehicles-marketplace/api-client';
 import {
   ADVERT_STEPS,
   AdvertStepSchema,
@@ -46,6 +47,39 @@ export interface WizardStepProps {
   draft: DraftState;
   proceed: () => Promise<void>;
   exit: () => Promise<void>;
+  track?: Track;
+}
+
+export function useAdvertStepTracking(
+  track: Track,
+  listingId: string,
+  step: AdvertStep | undefined,
+) {
+  const current = useRef<{ step: AdvertStep; started: boolean; completed: boolean } | undefined>(
+    undefined,
+  );
+  const begin = useCallback(() => {
+    if (!step) return;
+    const visit = { step, started: false, completed: false };
+    current.current = visit;
+    void Promise.resolve().then(() => {
+      if (current.current !== visit) return;
+      visit.started = true;
+      track('ADVERT_STEP_STARTED', { listingId, properties: { step } });
+    });
+    return () => {
+      if (visit.started && !visit.completed)
+        track('ADVERT_ABANDONED', { listingId, properties: { step } });
+      if (current.current === visit) current.current = undefined;
+    };
+  }, [listingId, step, track]);
+  function complete() {
+    const visit = current.current;
+    if (!visit || visit.step !== step || visit.completed) return;
+    visit.completed = true;
+    track('ADVERT_STEP_COMPLETED', { listingId, properties: { step: visit.step } });
+  }
+  return { begin, complete };
 }
 
 const draftKey = (id: string, part: string) => `advert-draft:${id}:${part}`;
@@ -301,17 +335,25 @@ export function useAdvertFields(
   notifyError: (message: string) => void,
 ) {
   const { id, title, description } = props.draft.listing;
+  const [generated, setGenerated] = useState<AdvertFields>();
+  const baseline = generated ?? props.draft.lastGeneratedAdvert;
   const editable = useEditableStep(
     storage,
     props,
     'advert',
     DraftAdvertSchema,
     { title: title ?? '', description: description ?? '' },
-    (values) => saveListing(api, id, advertPatch(values)),
+    async (values) => {
+      const patch = advertPatch(values);
+      await saveListing(api, id, patch);
+      if (baseline && patch.title === baseline.title && patch.description === baseline.description)
+        props.track?.('AI_ADVERT_ACCEPTED', {
+          listingId: id,
+          vehicleId: props.draft.listing.vehicleId,
+        });
+    },
   );
-  const [generated, setGenerated] = useState<AdvertFields>();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const baseline = generated ?? props.draft.lastGeneratedAdvert;
   const regenerate = Boolean(baseline);
   const { action, form } = editable;
 
@@ -320,6 +362,10 @@ export function useAdvertFields(
     return action.run(async () => {
       try {
         const copy = await generateAdvert(api, id, regenerate);
+        props.track?.(regenerate ? 'AI_ADVERT_REGENERATED' : 'AI_ADVERT_GENERATED', {
+          listingId: id,
+          vehicleId: props.draft.listing.vehicleId,
+        });
         setGenerated(copy);
         form.setValues(copy);
         await form.trigger();

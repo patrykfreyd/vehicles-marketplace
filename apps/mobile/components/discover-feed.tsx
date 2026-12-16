@@ -23,6 +23,8 @@ import {
   type SavedState,
 } from '@vehicles-marketplace/validation';
 import { apiClient } from '../lib/api-client';
+import { track } from '../lib/analytics';
+import { listingDimensions } from '@vehicles-marketplace/analytics-types';
 import { useSession } from '../lib/auth-client';
 import { useListingImpressions } from '../lib/listing-impressions';
 import {
@@ -242,8 +244,10 @@ function Feed({
   useEffect(() => {
     alive.current = true;
     signalDiscover({ type: 'DISCOVER_SESSION_STARTED', tab, sessionId });
+    track('DISCOVER_SESSION_STARTED', { properties: { tab, discoverSessionId: sessionId } });
     void load();
     return () => {
+      track('DISCOVER_SESSION_ENDED', { properties: { tab, discoverSessionId: sessionId } });
       alive.current = false;
       controller.current?.abort();
       loading.current = false;
@@ -282,10 +286,21 @@ function Feed({
   useEffect(() => {
     const urls = preloadUrls(entries, index);
     if (urls.length) void Image.prefetch(urls, { cachePolicy: 'disk' }).catch(() => {});
-    const id = entries[index]?.item.listingId;
-    if (id && id !== seen.current) {
-      if (seen.current) signalDiscover({ type: 'CAR_SKIPPED', listingId: seen.current, sessionId });
+    const item = entries[index]?.item;
+    const id = item?.listingId;
+    if (item && id && id !== seen.current) {
+      if (seen.current) {
+        signalDiscover({ type: 'CAR_SKIPPED', listingId: seen.current, sessionId });
+        track('CAR_SKIPPED', {
+          listingId: seen.current,
+          properties: { discoverSessionId: sessionId },
+        });
+      }
       signalDiscover({ type: 'CAR_IMPRESSION', listingId: id, sessionId });
+      track('CAR_IMPRESSION', {
+        ...listingDimensions(item),
+        properties: { discoverSessionId: sessionId, position: index + 1 },
+      });
       seen.current = id;
     }
   }, [entries, index, sessionId]);
@@ -436,7 +451,10 @@ function DiscoverCard({
               ApiErrorSchema.safeParse(response.error).data?.message ??
                 'Could not save this car. Please try again.',
             );
-          return SavedStateSchema.parse(response.data);
+          const updated = SavedStateSchema.parse(response.data);
+          if (enabled && (kind === 'like' ? updated.liked : updated.watched))
+            track(kind === 'like' ? 'LIKE' : 'WATCHLIST_ADD', listingDimensions(item));
+          return updated;
         },
         (state) => onSaved(item.listingId, state),
       );
@@ -472,6 +490,12 @@ function DiscoverCard({
         )}
         <Link
           href={`/listings/${item.listingId}`}
+          onPress={() =>
+            track('DETAIL_OPENED', {
+              ...listingDimensions(item),
+              properties: { surface: 'discover' },
+            })
+          }
           accessibilityLabel={`View ${item.makeName} ${item.modelName}`}
           style={rnStyle({ color: '#fff', fontSize: 18, fontWeight: '600' })}
         >

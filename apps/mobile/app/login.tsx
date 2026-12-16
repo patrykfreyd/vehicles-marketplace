@@ -19,6 +19,7 @@ import {
   useTheme,
 } from '@vehicles-marketplace/ui-mobile';
 import { authClient } from '../lib/auth-client';
+import { analytics } from '../lib/analytics';
 
 export default function LoginScreen() {
   const { tokens } = useTheme();
@@ -31,11 +32,12 @@ export default function LoginScreen() {
   });
 
   const onSubmit = form.handleSubmit(async ({ email, password }) => {
-    const { error } = await authClient.signIn.email({ email, password });
+    const { data, error } = await authClient.signIn.email({ email, password });
     if (error) {
       showToast('error', 'Incorrect email or password');
       return;
     }
+    if (data?.token) void analytics.identify(data.user.id, 'LOGIN');
     router.replace('/');
   });
 

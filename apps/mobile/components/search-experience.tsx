@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { searchFilterSummary } from '@vehicles-marketplace/utils';
 import { CompareLink, CompareToggle } from './compare-selection';
 import { Link } from 'expo-router';
@@ -14,6 +14,9 @@ import {
   type SearchResult,
 } from '@vehicles-marketplace/validation';
 import { apiClient } from '../lib/api-client';
+import { track } from '../lib/analytics';
+import { listingDimensions } from '@vehicles-marketplace/analytics-types';
+import { aiSearchUsage, trackSearch } from '@vehicles-marketplace/api-client';
 import { useSession } from '../lib/auth-client';
 import { useListingImpressions } from '../lib/listing-impressions';
 
@@ -62,6 +65,9 @@ function SearchForm({
   }
   async function submit(page = 1) {
     setBusy(true);
+    const startedAt = Date.now();
+    let usage = {};
+    if (mode !== 'regular') track('AI_SEARCH_STARTED', { properties: { mode } });
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 100_000);
     try {
@@ -79,13 +85,24 @@ function SearchForm({
           showToast('error', 'Search is unavailable. Please try again.');
           return;
         }
-        setRegularResults(SearchResponseSchema.parse(result.data));
+        const data = SearchResponseSchema.parse(result.data);
+        setRegularResults(data);
+        trackSearch(track, data, mode);
       } else {
         const result = await apiClient.POST(
           mode === 'finder' ? '/api/v1/ai-search/car-finder/message' : '/api/v1/ai-search/message',
           { body: { message, sessionId: answer?.sessionId }, signal: abort.signal },
         );
+        usage = aiSearchUsage(result.response);
         if (!result.response.ok) {
+          track('AI_SEARCH_FAILED', {
+            properties: {
+              ...usage,
+              mode,
+              status: result.response.status,
+              latencyMs: Date.now() - startedAt,
+            },
+          });
           if (result.response.status === 404) setAnswer(undefined);
           showToast(
             'error',
@@ -102,6 +119,21 @@ function SearchForm({
           return;
         }
         const data = AiMessageResponseSchema.parse(result.data);
+        track('AI_SEARCH_COMPLETED', {
+          searchId: data.searchId,
+          properties: {
+            ...usage,
+            mode,
+            latencyMs: Date.now() - startedAt,
+          },
+        });
+        if (data.results) trackSearch(track, data.results, mode);
+        else if (data.searchId && data.totalMatches !== undefined)
+          trackSearch(
+            track,
+            { searchId: data.searchId, page: 1, pageSize: 100, total: data.totalMatches },
+            mode,
+          );
         setAnswer(data);
         setFilters(data.filters);
         setHistory((previous) => [
@@ -114,6 +146,10 @@ function SearchForm({
         setMessage('');
       }
     } catch {
+      if (mode !== 'regular')
+        track('AI_SEARCH_FAILED', {
+          properties: { ...usage, mode, latencyMs: Date.now() - startedAt },
+        });
       showToast(
         'error',
         mode === 'regular'
@@ -136,6 +172,10 @@ function SearchForm({
         'error',
         'Could not save this search. You may have reached the 50-search limit.',
       );
+    track('SEARCH_SAVED', {
+      searchId: regularResults?.searchId ?? answer?.searchId,
+      properties: { mode },
+    });
     setSavedSearchName('');
     showToast('success', 'Search saved with alerts on.');
   }
@@ -145,10 +185,26 @@ function SearchForm({
     (mode === 'finder' ? answer?.recommendations?.map((r) => r.listing) : undefined) ??
     [];
   const impressions = useListingImpressions('search');
+  const searchId = results?.searchId ?? answer?.searchId;
+  const viewed = useRef<{ searchId?: string; listings: Set<string> }>({ listings: new Set() });
+  useEffect(() => {
+    viewed.current = { searchId, listings: new Set() };
+  }, [searchId]);
   const trackVisibleCards = useCallback(
     ({ viewableItems }: { viewableItems: { item: SearchResult; isViewable: boolean }[] }) => {
       for (const entry of viewableItems) {
-        if (entry.isViewable) impressions.add(entry.item.listingId);
+        if (!entry.isViewable) continue;
+        const item = entry.item;
+        impressions.add(item.listingId);
+        const { searchId, listings } = viewed.current;
+        if (searchId && !listings.has(item.listingId)) {
+          listings.add(item.listingId);
+          track('LISTING_IMPRESSION', {
+            ...listingDimensions(item),
+            searchId,
+            properties: { surface: 'search' },
+          });
+        }
       }
     },
     [impressions],
@@ -317,13 +373,25 @@ function SearchForm({
           <CompareLink />
         </View>
       }
-      renderItem={({ item: car }) => (
+      renderItem={({ item: car, index }) => (
         <View
           key={car.listingId}
           style={rnStyle({ padding: 12, borderWidth: 1, borderRadius: 8, gap: 6 })}
         >
           <Text accessibilityRole="header">
-            <Link href={{ pathname: '/listings/[id]', params: { id: car.listingId } }}>
+            <Link
+              href={{ pathname: '/listings/[id]', params: { id: car.listingId } }}
+              onPress={() =>
+                track('SEARCH_RESULT_CLICKED', {
+                  ...listingDimensions(car),
+                  searchId: results?.searchId ?? answer?.searchId,
+                  properties: {
+                    mode,
+                    position: ((results?.page ?? 1) - 1) * (results?.pageSize ?? 0) + index + 1,
+                  },
+                })
+              }
+            >
               {car.makeName} {car.modelName} {car.derivativeName}
             </Link>
           </Text>

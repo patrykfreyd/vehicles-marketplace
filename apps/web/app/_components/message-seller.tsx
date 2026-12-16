@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { startConversation } from '@vehicles-marketplace/api-client/messaging';
+import { track } from '../_lib/analytics';
 import { Button } from '@vehicles-marketplace/ui-web';
 import { apiClient } from '../_lib/api-client';
 
@@ -15,6 +16,8 @@ export function MessageSeller({ listingId }: { listingId: string }) {
     setError('');
     try {
       const conversation = await startConversation(apiClient, listingId);
+      if (!intent)
+        track('MESSAGE_STARTED', { listingId, properties: { conversationId: conversation.id } });
       const suffix = intent ? `?intent=${intent}` : '';
       router.push(`/messages/${encodeURIComponent(conversation.id)}${suffix}`);
     } catch (failure) {

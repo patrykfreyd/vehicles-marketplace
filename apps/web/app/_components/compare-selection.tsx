@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Button } from '@vehicles-marketplace/ui-web';
 import { signalCompare, toggleComparison } from '@vehicles-marketplace/utils';
+import { track } from '../_lib/analytics';
 import { WEB_COMPARE_LIMIT } from '@vehicles-marketplace/validation';
 
 const CompareContext = createContext<{ ids: string[]; setIds: (ids: string[]) => void } | null>(
@@ -48,7 +49,10 @@ export function CompareToggle({ listingId }: { listingId: string }) {
         const next = toggleComparison(ids, listingId, WEB_COMPARE_LIMIT);
         if (next === ids) return;
         setIds(next);
-        if (!selected) signalCompare({ type: 'COMPARE_ADD', listingId });
+        if (!selected) {
+          signalCompare({ type: 'COMPARE_ADD', listingId });
+          track('COMPARE_ADD', { listingId });
+        }
       }}
     >
       {selected ? 'Remove from comparison' : full ? 'Comparison full' : 'Add to compare'}

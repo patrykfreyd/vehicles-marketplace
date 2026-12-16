@@ -36,6 +36,7 @@ import {
   priceAssessmentRange,
 } from '@vehicles-marketplace/utils';
 import { apiClient } from '../../lib/api-client';
+import { track } from '../../lib/analytics';
 import {
   Actions,
   Alert,
@@ -74,6 +75,15 @@ function ManualVehicle({ draft, proceed, exit }: StepProps) {
   const submit = form.handleSubmit((values) =>
     action.run(async () => {
       await saveDraftVehicle(apiClient, listing.id, values);
+      track('VEHICLE_CONFIRMED', {
+        listingId: listing.id,
+        vehicleId: listing.vehicleId,
+        derivativeId: values.derivativeId,
+        makeId: values.makeId,
+        modelId: values.modelId,
+        generationId: values.generationId,
+        properties: { matchedManually: true },
+      });
       await forget();
       await proceed();
     }),

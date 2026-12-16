@@ -1,0 +1,60 @@
+model AnalyticsEvent {
+  id               String   @id
+  eventName        String   @map("event_name")
+  occurredAt       DateTime @map("occurred_at")
+  anonymousId      String?  @map("anonymous_id")
+  sessionId        String   @map("session_id")
+  userId           String?  @map("user_id")
+  listingId        String?  @map("listing_id")
+  vehicleId        String?  @map("vehicle_id")
+  derivativeId     String?  @map("derivative_id")
+  generationId     String?  @map("generation_id")
+  modelId          String?  @map("model_id")
+  makeId           String?  @map("make_id")
+  searchId         String?  @map("search_id")
+  recommendationId String?  @map("recommendation_id")
+  source           String?
+  medium           String?
+  campaign         String?
+  platform         String?
+  deviceType       String?  @map("device_type")
+  properties       Json?
+
+  @@index([eventName, occurredAt])
+  @@index([occurredAt])
+  @@index([userId])
+  @@index([anonymousId])
+  @@index([sessionId])
+  @@index([listingId])
+  @@index([vehicleId])
+  @@index([derivativeId])
+  @@index([generationId])
+  @@index([modelId])
+  @@index([makeId])
+  @@index([searchId])
+  @@index([recommendationId])
+  @@map("analytics_events")
+}
+
+model AnonymousIdentityLink {
+  id          String   @id
+  anonymousId String   @map("anonymous_id")
+  userId      String   @map("user_id")
+  linkedAt    DateTime @default(now()) @map("linked_at")
+
+  @@unique([anonymousId, userId])
+  @@index([userId])
+  @@map("anonymous_identity_links")
+}
+
+model UserAcquisition {
+  id                 String   @id
+  userId             String?  @unique @map("user_id")
+  anonymousId        String?  @unique @map("anonymous_id")
+  firstTouchSource   String?  @map("first_touch_source")
+  firstTouchMedium   String?  @map("first_touch_medium")
+  firstTouchCampaign String?  @map("first_touch_campaign")
+  firstSeenAt        DateTime @default(now()) @map("first_seen_at")
+
+  @@map("user_acquisitions")
+}

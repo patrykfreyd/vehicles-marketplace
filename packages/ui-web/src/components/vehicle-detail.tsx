@@ -7,6 +7,7 @@ import {
   priceAssessmentBasis,
   priceAssessmentLabels,
   priceAssessmentRange,
+  type PhotoGroup,
 } from '@vehicles-marketplace/utils';
 import { PhotoViewer } from './photo-viewer';
 import { Button } from './button';
@@ -19,6 +20,9 @@ export function VehicleDetail({
   verified,
   onAsk,
   compareAction,
+  savedAction,
+  onPhotoView,
+  onSectionView,
   messageAction,
   preview = false,
 }: {
@@ -26,6 +30,9 @@ export function VehicleDetail({
   verified: boolean;
   onAsk?: (question: string) => Promise<string>;
   compareAction?: ReactNode;
+  savedAction?: ReactNode;
+  onPhotoView?: (group: PhotoGroup, position: number) => void;
+  onSectionView?: (section: string) => void;
   messageAction?: ReactNode;
   preview?: boolean;
 }) {
@@ -41,7 +48,7 @@ export function VehicleDetail({
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
-        <PhotoViewer key={d.listing.id} media={d.media} />
+        <PhotoViewer key={d.listing.id} media={d.media} onPhotoView={onPhotoView} />
         <aside className="space-y-4 rounded-xl border p-6">
           <p className="text-sm text-textMuted">
             {preview ? 'LIVE' : d.listing.status} ·{' '}
@@ -69,18 +76,22 @@ export function VehicleDetail({
             {d.sellerSummary.type === 'DEALER' ? 'Trade seller' : 'Private seller'}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button disabled variant="secondary" title="Available in a future update">
-              Like
-            </Button>
-            <Button disabled variant="secondary" title="Available in a future update">
-              Watch
-            </Button>
+            {savedAction ?? (
+              <>
+                <Button disabled variant="secondary">
+                  Like
+                </Button>
+                <Button disabled variant="secondary">
+                  Watch
+                </Button>
+              </>
+            )}
             {compareAction}
           </div>
           {messageAction}
         </aside>
       </div>
-      <Tabs defaultValue="Overview">
+      <Tabs defaultValue="Overview" onValueChange={onSectionView}>
         <div className="overflow-x-auto">
           <TabsList aria-label="Vehicle detail sections">
             {VEHICLE_DETAIL_TABS.map((tab) => (

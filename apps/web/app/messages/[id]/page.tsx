@@ -15,6 +15,7 @@ import {
   MESSAGE_TEMPLATES,
 } from '@vehicles-marketplace/validation';
 import { API_URL, apiClient } from '../../_lib/api-client';
+import { track } from '../../_lib/analytics';
 import { ArrangementControls, OfferCard, ViewingCard } from '../../_components/arrangements';
 import { MessagingSession, useMessagingVisible } from '../messaging-session';
 
@@ -179,7 +180,15 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
       {conversation.role === 'buyer' && arrange && (
         <ArrangementControls
           actions={createArrangementActions(id)}
-          submit={arrange}
+          submit={async (command) => {
+            const result = await arrange(command);
+            if (command.type === 'viewing')
+              track('VIEWING_REQUESTED', {
+                listingId: conversation.listingId,
+                properties: { conversationId: id },
+              });
+            return result;
+          }}
           initialInput={intent === 'offer' ? 'price' : intent === 'viewing' ? 'time' : undefined}
         />
       )}

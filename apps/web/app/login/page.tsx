@@ -25,6 +25,7 @@ import {
   showToast,
 } from '@vehicles-marketplace/ui-web';
 import { authClient } from '../_lib/auth-client';
+import { analytics } from '../_lib/analytics';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,13 +37,14 @@ export default function LoginPage() {
   });
 
   const onSubmit = form.handleSubmit(async ({ email, password }) => {
-    const { error } = await authClient.signIn.email({ email, password });
+    const { data, error } = await authClient.signIn.email({ email, password });
     if (error) {
       // §3: deliberately not `error.message` — wording must stay identical
       // whether the account exists or the password is wrong.
       showToast('error', 'Incorrect email or password');
       return;
     }
+    if (data?.token) void analytics.identify(data.user.id, 'LOGIN');
     router.push('/');
   });
 

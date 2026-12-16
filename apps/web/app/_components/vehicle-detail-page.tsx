@@ -11,6 +11,13 @@ import {
 } from '@vehicles-marketplace/validation';
 import { money } from '@vehicles-marketplace/utils';
 import { apiClient } from '../_lib/api-client';
+import { track } from '../_lib/analytics';
+import {
+  detailDimensions,
+  trackDetailPhoto,
+  trackDetailSection,
+  useListingSaves,
+} from '@vehicles-marketplace/api-client';
 import { useSession } from '../_lib/auth-client';
 import { CollectionPicker } from './collection-picker';
 import { CompareLink, CompareToggle } from './compare-selection';
@@ -19,9 +26,11 @@ import { MessageSeller } from './message-seller';
 export function VehicleDetailPage({
   id,
   publicPreview,
+  derivativeId,
 }: {
   id: string;
   publicPreview?: ReactNode;
+  derivativeId?: string;
 }) {
   const { data: session, isPending } = useSession();
   const showingPublicPreview = Boolean(publicPreview) && !session && !isPending;
@@ -29,11 +38,12 @@ export function VehicleDetailPage({
   useEffect(() => {
     if (showingPublicPreview && viewedPreview.current !== id) {
       viewedPreview.current = id;
+      track('LISTING_VIEW', { listingId: id, derivativeId });
       void apiClient
         .POST('/api/v1/listings/{id}/view', { params: { path: { id } } })
         .catch(() => {});
     }
-  }, [id, showingPublicPreview]);
+  }, [derivativeId, id, showingPublicPreview]);
   if (isPending) return publicPreview ?? <p role="status">Loading account…</p>;
   if (!session)
     return (
@@ -85,7 +95,9 @@ function Detail({
               : 'Unable to load this vehicle. Please try again.',
           );
         if (!controller.signal.aborted) {
-          setDetail(VehicleDetailResponseSchema.parse(result.data));
+          const loaded = VehicleDetailResponseSchema.parse(result.data);
+          track('LISTING_VIEW', detailDimensions(loaded));
+          setDetail(loaded);
           void apiClient
             .POST('/api/v1/listings/{id}/view', { params: { path: { id } } })
             .catch(() => {});
@@ -135,6 +147,17 @@ function Detail({
           <VehicleDetail
             detail={detail}
             verified={verified}
+            onPhotoView={(group, position) =>
+              trackDetailPhoto(track, detailDimensions(detail), group, position)
+            }
+            onSectionView={(section) =>
+              trackDetailSection(track, detailDimensions(detail), section)
+            }
+            savedAction={
+              ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
+                <ListingSaves detail={detail} />
+              )
+            }
             compareAction={
               ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
                 <>
@@ -197,5 +220,35 @@ function Detail({
         </>
       )}
     </main>
+  );
+}
+
+function ListingSaves({ detail }: { detail: VehicleDetailResponse }) {
+  const { state, busy, error, toggle } = useListingSaves(
+    apiClient,
+    detail.listing.id,
+    detailDimensions(detail),
+    track,
+  );
+  return (
+    <>
+      <Button
+        variant="secondary"
+        disabled={!state || busy}
+        aria-pressed={state?.liked}
+        onClick={() => void toggle('like')}
+      >
+        {state?.liked ? 'Unlike' : 'Like'}
+      </Button>
+      <Button
+        variant="secondary"
+        disabled={!state || busy}
+        aria-pressed={state?.watched}
+        onClick={() => void toggle('watch')}
+      >
+        {state?.watched ? 'Unwatch' : 'Watch'}
+      </Button>
+      {error && <p role="alert">{error}</p>}
+    </>
   );
 }

@@ -27,6 +27,7 @@ import {
   showToast,
 } from '@vehicles-marketplace/ui-web';
 import { authClient } from '../_lib/auth-client';
+import { analytics } from '../_lib/analytics';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -38,7 +39,7 @@ export default function RegisterPage() {
   });
 
   const onSubmit = form.handleSubmit(async ({ email, password }) => {
-    const { error } = await authClient.signUp.email({
+    const { data, error } = await authClient.signUp.email({
       email,
       password,
       name: deriveDisplayNameFromEmail(email),
@@ -56,6 +57,7 @@ export default function RegisterPage() {
       return;
     }
 
+    if (data?.token) void analytics.identify(data.user.id, 'REGISTER');
     showToast('success', 'Verification email sent — check your inbox.');
     router.push('/login');
   });

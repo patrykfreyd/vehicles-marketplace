@@ -7,5 +7,7 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "description": "Event name/schema package. Reserved for Plan 27 (Analytics Event Pipeline)."
+  "dependencies": {
+    "zod": "4.6.2"
+  }
 }

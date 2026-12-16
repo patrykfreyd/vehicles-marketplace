@@ -23,6 +23,7 @@ import {
   MESSAGE_TEMPLATES,
 } from '@vehicles-marketplace/validation';
 import { API_URL, apiClient } from '../../lib/api-client';
+import { track } from '../../lib/analytics';
 import { ArrangementControls, OfferCard, ViewingCard } from '../../components/arrangements';
 import { useSession } from '../../lib/auth-client';
 import { appendPickedImage } from '../../lib/image-form';
@@ -268,7 +269,15 @@ function Conversation({
       {conversation.role === 'buyer' && arrange && (
         <ArrangementControls
           actions={createArrangementActions(id)}
-          submit={arrange}
+          submit={async (command) => {
+            const result = await arrange(command);
+            if (command.type === 'viewing')
+              track('VIEWING_REQUESTED', {
+                listingId: conversation.listingId,
+                properties: { conversationId: id },
+              });
+            return result;
+          }}
           initialInput={intent === 'offer' ? 'price' : intent === 'viewing' ? 'time' : undefined}
         />
       )}

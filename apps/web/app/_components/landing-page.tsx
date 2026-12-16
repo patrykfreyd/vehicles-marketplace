@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { buttonVariants, Card } from '@vehicles-marketplace/ui-web';
+import { PageView } from './analytics';
 
 type LandingLink = { href: string; label: string };
 const navigation = [
@@ -33,6 +34,7 @@ export function LandingPage({
       className="mx-auto flex min-h-screen max-w-6xl flex-col gap-8 p-4 sm:p-8"
       data-page-type={type}
     >
+      <PageView key={path} pageType={type} />
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <Link href="/" className="font-semibold">
           Vehicles Marketplace

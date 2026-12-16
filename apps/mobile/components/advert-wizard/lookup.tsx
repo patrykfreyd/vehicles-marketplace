@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { getRandomBytes } from 'expo-crypto';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,10 +22,18 @@ import {
 } from '@vehicles-marketplace/advert-wizard';
 import { createId } from '@vehicles-marketplace/utils';
 import { apiClient } from '../../lib/api-client';
+import { track } from '../../lib/analytics';
 import { Alert, Copy, FormProvider, Panel, TextField } from './shared';
 
 export function StartVehicle() {
   const router = useRouter();
+  const started = useRef(false);
+  useEffect(() => {
+    if (!started.current) {
+      started.current = true;
+      track('SELL_STARTED');
+    }
+  }, []);
   const attempt = useRef<string | null>(null);
   const [lookup, setLookup] = useState<DvlaLookupResult>();
   const [model, setModel] = useState('');
@@ -85,6 +93,7 @@ export function StartVehicle() {
       const response = await apiClient.POST('/api/v1/vehicle-lookup/dvla', {
         body: { registration },
       });
+      track('REGISTRATION_LOOKUP', { properties: { status: response.response.status } });
       if (response.response.status === 404) {
         form.setError('registration', {
           type: 'server',
@@ -106,6 +115,10 @@ export function StartVehicle() {
         }),
       ),
     );
+    track('VEHICLE_CONFIRMED', {
+      derivativeId: result.selectedDerivativeId,
+      properties: { matchedManually: result.matchedManually },
+    });
     await start(result.id);
   }
 

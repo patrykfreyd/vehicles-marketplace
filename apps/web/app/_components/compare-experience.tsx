@@ -20,6 +20,7 @@ import {
   type CompareVerdict,
 } from '@vehicles-marketplace/validation';
 import { apiClient } from '../_lib/api-client';
+import { track } from '../_lib/analytics';
 import { useSession } from '../_lib/auth-client';
 import { compareHref, useCompareSelection } from './compare-selection';
 
@@ -144,6 +145,7 @@ function CompareResults({
         if (vehicles.length >= 2 && !viewed.current) {
           viewed.current = true;
           signalCompare({ type: 'COMPARE_VIEW', listingIds: vehicles.map((v) => v.listingId) });
+          track('COMPARE_VIEW', { properties: { listingIds: vehicles.map((v) => v.listingId) } });
         }
       } catch {
         if (!abort.signal.aborted) setError('Could not load the comparison. Please try again.');

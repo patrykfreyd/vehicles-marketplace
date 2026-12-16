@@ -14,6 +14,9 @@ import {
   type SearchResponse,
 } from '@vehicles-marketplace/validation';
 import { apiClient } from '../_lib/api-client';
+import { track } from '../_lib/analytics';
+import { listingDimensions } from '@vehicles-marketplace/analytics-types';
+import { aiSearchUsage, trackSearch } from '@vehicles-marketplace/api-client';
 import { useSession } from '../_lib/auth-client';
 import { useSearchImpressions } from '../_lib/use-search-impressions';
 
@@ -62,6 +65,9 @@ function SearchForm({
 
   async function submit(page = 1) {
     setBusy(true);
+    const startedAt = Date.now();
+    let usage = {};
+    if (mode !== 'regular') track('AI_SEARCH_STARTED', { properties: { mode } });
     try {
       if (mode === 'regular') {
         const parsed = SearchRequestSchema.safeParse({ ...filters, page });
@@ -77,7 +83,9 @@ function SearchForm({
           showToast('error', 'Search is unavailable. Please try again.');
           return;
         }
-        setRegularResults(SearchResponseSchema.parse(result.data));
+        const data = SearchResponseSchema.parse(result.data);
+        setRegularResults(data);
+        trackSearch(track, data, mode);
       } else {
         const result = await apiClient.POST(
           mode === 'finder' ? '/api/v1/ai-search/car-finder/message' : '/api/v1/ai-search/message',
@@ -86,7 +94,16 @@ function SearchForm({
             signal: AbortSignal.timeout(100_000),
           },
         );
+        usage = aiSearchUsage(result.response);
         if (!result.response.ok) {
+          track('AI_SEARCH_FAILED', {
+            properties: {
+              ...usage,
+              mode,
+              status: result.response.status,
+              latencyMs: Date.now() - startedAt,
+            },
+          });
           if (result.response.status === 404) setAnswer(undefined);
           showToast(
             'error',
@@ -103,6 +120,21 @@ function SearchForm({
           return;
         }
         const data = AiMessageResponseSchema.parse(result.data);
+        track('AI_SEARCH_COMPLETED', {
+          searchId: data.searchId,
+          properties: {
+            ...usage,
+            mode,
+            latencyMs: Date.now() - startedAt,
+          },
+        });
+        if (data.results) trackSearch(track, data.results, mode);
+        else if (data.searchId && data.totalMatches !== undefined)
+          trackSearch(
+            track,
+            { searchId: data.searchId, page: 1, pageSize: 100, total: data.totalMatches },
+            mode,
+          );
         setAnswer(data);
         setFilters(data.filters);
         setConversation((previous) => [
@@ -119,6 +151,10 @@ function SearchForm({
         setMessage('');
       }
     } catch {
+      if (mode !== 'regular')
+        track('AI_SEARCH_FAILED', {
+          properties: { ...usage, mode, latencyMs: Date.now() - startedAt },
+        });
       showToast(
         'error',
         mode === 'regular'
@@ -140,6 +176,10 @@ function SearchForm({
       showToast('error', 'Could not save this search. You may have reached the 50-search limit.');
       return;
     }
+    track('SEARCH_SAVED', {
+      searchId: regularResults?.searchId ?? answer?.searchId,
+      properties: { mode },
+    });
     setSavedSearchName('');
     showToast('success', 'Search saved with alerts on.');
   }
@@ -149,7 +189,20 @@ function SearchForm({
     results?.items ??
     (mode === 'finder' ? answer?.recommendations?.map((r) => r.listing) : undefined) ??
     [];
-  const searchCards = useSearchImpressions(cards.map(({ listingId }) => listingId).join(','));
+  const searchId = results?.searchId ?? answer?.searchId;
+  const searchCards = useSearchImpressions(
+    cards.map(({ listingId }) => listingId).join(','),
+    searchId,
+    (listingId) => {
+      const car = cards.find((entry) => entry.listingId === listingId);
+      if (car)
+        track('LISTING_IMPRESSION', {
+          ...listingDimensions(car),
+          searchId,
+          properties: { surface: 'search' },
+        });
+    },
+  );
   return (
     <main className="mx-auto flex max-w-4xl flex-col gap-6 p-6">
       <Link href="/">Vehicles Marketplace</Link>
@@ -359,14 +412,26 @@ function SearchForm({
           </p>
         ))}
       <div className="grid gap-4 sm:grid-cols-2" ref={searchCards}>
-        {cards.map((car) => (
+        {cards.map((car, index) => (
           <article
             key={car.listingId}
             data-listing-id={car.listingId}
             className="rounded-lg border p-4"
           >
             <h2 className="text-xl font-semibold">
-              <Link href={`/listings/${car.listingId}`}>
+              <Link
+                href={`/listings/${car.listingId}`}
+                onClick={() =>
+                  track('SEARCH_RESULT_CLICKED', {
+                    ...listingDimensions(car),
+                    searchId: results?.searchId ?? answer?.searchId,
+                    properties: {
+                      mode,
+                      position: ((results?.page ?? 1) - 1) * (results?.pageSize ?? 0) + index + 1,
+                    },
+                  })
+                }
+              >
                 {car.makeName} {car.modelName} {car.derivativeName}
               </Link>
             </h2>
