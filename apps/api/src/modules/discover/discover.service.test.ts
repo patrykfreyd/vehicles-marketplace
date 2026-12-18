@@ -50,12 +50,14 @@ describe('DiscoverService', () => {
       expect.objectContaining({ sort: 'NEWEST' }),
       undefined,
       undefined,
+      undefined,
     );
     await service.feed(
       DiscoverRequestSchema.parse({ tab: 'NEARBY', originLatitude: 0, originLongitude: -1 }),
     );
     expect(search).toHaveBeenLastCalledWith(
       expect.objectContaining({ sort: 'DISTANCE_ASC', originLatitude: 0, originLongitude: -1 }),
+      undefined,
       undefined,
       undefined,
     );
@@ -88,7 +90,7 @@ describe('DiscoverService', () => {
     expect(sql.sql).toContain('LAG(price_pence)');
     expect(sql.sql).toContain("INTERVAL '14 days'");
     expect(sql.sql).toContain("l.status IN ('LIVE', 'RESERVED')");
-    expect(search).toHaveBeenCalledWith(expect.anything(), undefined, ['drop']);
+    expect(search).toHaveBeenCalledWith(expect.anything(), undefined, ['drop'], undefined);
   });
   it('preserves cold-start order and shares a diverse, spec-aware ranking with the homepage', async () => {
     const rows = [

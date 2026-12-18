@@ -32,6 +32,7 @@ import { ResearchModule } from './modules/research/research.module';
 import { SellerPerformanceModule } from './modules/seller-performance/seller-performance.module';
 import { NotificationJobsModule } from './modules/notifications/notification-jobs.module';
 import { ConversationsModule } from './modules/conversations/conversations.module';
+import { ModerationModule } from './modules/moderation/moderation.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 
 // This is the module template every future module-owning plan copies (see
@@ -88,6 +89,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
     VehiclesModule,
     AnalyticsModule,
     TrustVerificationModule,
+    ModerationModule,
     // Wildcard fallback — must stay last so every real module's routes are
     // matched first (see NotFoundFallbackController for why it exists).
     NotFoundFallbackModule,

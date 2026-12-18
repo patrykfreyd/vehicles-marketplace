@@ -185,6 +185,8 @@ export class VehicleDetailService {
         pageSize: 6,
       }),
       id,
+      undefined,
+      user.id,
     );
   }
 

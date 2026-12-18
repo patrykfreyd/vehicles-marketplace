@@ -34,7 +34,12 @@ export default function LoginScreen() {
   const onSubmit = form.handleSubmit(async ({ email, password }) => {
     const { data, error } = await authClient.signIn.email({ email, password });
     if (error) {
-      showToast('error', 'Incorrect email or password');
+      showToast(
+        'error',
+        error.message === 'Your account is suspended. Contact support at /support.'
+          ? 'Your account is suspended. Contact moderation support.'
+          : 'Incorrect email or password',
+      );
       return;
     }
     if (data?.token) void analytics.identify(data.user.id, 'LOGIN');
@@ -110,6 +115,12 @@ export default function LoginScreen() {
             </Button>
           </View>
         </FormProvider>
+        <Link
+          href="/support"
+          style={rnStyle({ color: tokens.primary, marginTop: 12, textAlign: 'center' })}
+        >
+          Suspended account? Contact moderation support
+        </Link>
         <View
           style={rnStyle({ marginTop: 16, flexDirection: 'row', justifyContent: 'center', gap: 4 })}
         >

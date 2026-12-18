@@ -18,6 +18,7 @@ import {
 } from '@vehicles-marketplace/validation';
 import { API_URL, apiClient } from '../../_lib/api-client';
 import { track } from '../../_lib/analytics';
+import { ReportButton, BlockUserButton } from '../../_components/moderation-actions';
 import { ArrangementControls, OfferCard, ViewingCard } from '../../_components/arrangements';
 import { MessagingSession, useMessagingVisible } from '../messaging-session';
 
@@ -51,6 +52,7 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
   const [photo, setPhoto] = useState<File>();
   const [sending, setSending] = useState(false);
   const [drafting, setDrafting] = useState(false);
+  const [locallyBlocked, setLocallyBlocked] = useState(false);
   const end = useRef<HTMLLIElement>(null);
   const latest = chat.thread?.items.at(-1)?.id;
   useEffect(() => {
@@ -112,7 +114,8 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
       <p role="status">Loading conversation…</p>
     );
   const { conversation, items, nextCursor } = chat.thread;
-  const arrange = user.emailVerified ? chat.arrange : undefined;
+  const blocked = locallyBlocked || conversation.blocked;
+  const arrange = user.emailVerified && !blocked ? chat.arrange : undefined;
   return (
     <>
       <header>
@@ -120,6 +123,19 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
         <Link href={`/listings/${conversation.listingId}`} className="text-sm underline">
           {conversation.listingTitle}
         </Link>
+        {conversation.participantId && (
+          <div className="flex gap-2">
+            <ReportButton
+              entityType="USER"
+              entityId={conversation.participantId}
+              label="Report user"
+            />
+            <BlockUserButton
+              userId={conversation.participantId}
+              onBlocked={() => setLocallyBlocked(true)}
+            />
+          </div>
+        )}
       </header>
       <section
         aria-label="Conversation"
@@ -152,6 +168,13 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
                       submit={arrange}
                     />
                   )}
+                  {!own && conversation.participantId && (
+                    <ReportButton
+                      entityType="MESSAGE"
+                      entityId={message.id}
+                      label="Report message"
+                    />
+                  )}
                 </li>
               );
             return (
@@ -182,6 +205,13 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
                         timeStyle: 'short',
                       })}
                     </time>
+                    {!own && conversation.participantId && (
+                      <ReportButton
+                        entityType="MESSAGE"
+                        entityId={message.id}
+                        label="Report message"
+                      />
+                    )}
                     {own && message.readAt && ' · Read'}
                   </div>
                 </div>
@@ -219,7 +249,14 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
           {conversation.participantName} is typing…
         </p>
       )}
-      {user.emailVerified ? (
+      {blocked ? (
+        <p>
+          Messaging is unavailable.{' '}
+          <Link href="/blocked-users" className="underline">
+            Manage blocked users
+          </Link>
+        </p>
+      ) : user.emailVerified ? (
         <form onSubmit={(event) => void send(event)} className="space-y-3">
           <div className="flex flex-wrap gap-2">
             {conversation.role === 'buyer' &&

@@ -21,6 +21,7 @@ export const NOTIFICATION_TYPES = [
   'VIEWING_ALTERNATIVE_SUGGESTED',
   'VIEWING_REMINDER',
   'VIEWING_FOLLOWUP',
+  'MODERATION_WARNING',
 ] as const;
 export const NotificationTypeSchema = z.enum(NOTIFICATION_TYPES);
 export type NotificationType = z.infer<typeof NotificationTypeSchema>;
@@ -46,6 +47,7 @@ export const NOTIFICATION_LABELS: Record<NotificationType, string> = {
   VIEWING_ALTERNATIVE_SUGGESTED: 'Alternative viewing times',
   VIEWING_REMINDER: 'Viewing reminders',
   VIEWING_FOLLOWUP: 'Viewing follow-ups',
+  MODERATION_WARNING: 'Moderation warnings',
 };
 
 export const DIGEST_TYPES: ReadonlySet<NotificationType> = new Set([
@@ -58,6 +60,7 @@ const emailByDefault: ReadonlySet<NotificationType> = new Set([
   'NEW_ENQUIRY',
   'PRICE_REDUCTION',
   'AVAILABILITY_SOLD',
+  'MODERATION_WARNING',
 ]);
 
 export const NotificationPreferenceSchema = z.object({

@@ -27,6 +27,7 @@ import {
 } from '@vehicles-marketplace/validation';
 import { API_URL, apiClient } from '../../lib/api-client';
 import { track } from '../../lib/analytics';
+import { ReportButton, BlockUserButton } from '../../components/moderation-actions';
 import { ArrangementControls, OfferCard, ViewingCard } from '../../components/arrangements';
 import { useSession } from '../../lib/auth-client';
 import { appendPickedImage } from '../../lib/image-form';
@@ -102,6 +103,7 @@ function Conversation({
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset>();
   const [sending, setSending] = useState(false);
   const [drafting, setDrafting] = useState(false);
+  const [locallyBlocked, setLocallyBlocked] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const latest = chat.thread?.items.at(-1)?.id;
   useEffect(() => {
@@ -186,7 +188,8 @@ function Conversation({
   }
 
   const { conversation, items, nextCursor } = chat.thread;
-  const arrange = user.emailVerified ? chat.arrange : undefined;
+  const blocked = locallyBlocked || conversation.blocked;
+  const arrange = user.emailVerified && !blocked ? chat.arrange : undefined;
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -208,6 +211,19 @@ function Conversation({
         >
           {conversation.listingTitle}
         </Link>
+        {conversation.participantId && (
+          <View style={rnStyle({ flexDirection: 'row', flexWrap: 'wrap' })}>
+            <ReportButton
+              entityType="USER"
+              entityId={conversation.participantId}
+              label="Report user"
+            />
+            <BlockUserButton
+              userId={conversation.participantId}
+              onBlocked={() => setLocallyBlocked(true)}
+            />
+          </View>
+        )}
       </View>
       <ScrollView
         ref={scroll}
@@ -245,6 +261,9 @@ function Conversation({
                     role={conversation.role}
                     submit={arrange}
                   />
+                )}
+                {!own && conversation.participantId && (
+                  <ReportButton entityType="MESSAGE" entityId={message.id} label="Report message" />
                 )}
               </View>
             );
@@ -284,6 +303,9 @@ function Conversation({
                 })}
                 {own && message.readAt ? ' · Read' : ''}
               </Text>
+              {!own && conversation.participantId && (
+                <ReportButton entityType="MESSAGE" entityId={message.id} label="Report message" />
+              )}
             </View>
           );
         })}
@@ -316,7 +338,11 @@ function Conversation({
           {conversation.participantName} is typing…
         </Text>
       )}
-      {user.emailVerified ? (
+      {blocked ? (
+        <Link href="/blocked-users" style={rnStyle({ color: tokens.text })}>
+          Messaging unavailable. Manage blocked users.
+        </Link>
+      ) : user.emailVerified ? (
         <View style={rnStyle({ gap: 8 })}>
           {conversation.role === 'buyer' && !body.trim() && (
             <ScrollView

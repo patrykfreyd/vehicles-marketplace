@@ -40,7 +40,7 @@ export class AuthGuard implements CanActivate {
       headers: fromNodeHeaders(request.headers),
     });
 
-    if (!session) {
+    if (!session || session.user.bannedAt) {
       if (optional) return true;
       throw new UnauthorizedException('Authentication required');
     }

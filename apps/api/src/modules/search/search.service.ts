@@ -101,8 +101,14 @@ export class SearchService {
     input: SearchRequest,
     excludeListingId?: string,
     listingIds?: string[],
+    viewerId?: string,
   ): Promise<SearchResponse> {
     const conditions = this.buildConditions(input);
+    if (viewerId)
+      conditions.push(Prisma.sql`NOT EXISTS (
+      SELECT 1 FROM blocked_users b WHERE b.blocker_id = ${viewerId}
+      AND b.blocked_user_id = listings.seller_id
+    )`);
     if (listingIds) conditions.push(Prisma.sql`listings.id = ANY(${listingIds})`);
     if (excludeListingId) conditions.push(Prisma.sql`listings.id <> ${excludeListingId}`);
     const orderBySql = this.buildOrderBy(input);
@@ -184,6 +190,7 @@ export class SearchService {
     const conditions = this.buildConditions(input);
     conditions.push(Prisma.sql`
       listings.seller_id <> ${userId}
+      AND NOT EXISTS (SELECT 1 FROM blocked_users b WHERE b.blocker_id = ${userId} AND b.blocked_user_id = listings.seller_id)
       AND NOT EXISTS (
         SELECT 1 FROM saved_search_matches match
         WHERE match.saved_search_id = ${savedSearchId} AND match.listing_id = listings.id

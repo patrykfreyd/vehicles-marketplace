@@ -153,6 +153,9 @@ export class AiSearchService {
             ...filters,
             pageSize: feature === 'AI_CAR_FINDER' ? 100 : 20,
           }),
+          undefined,
+          undefined,
+          userId,
         );
         response.searchId = results.searchId;
         if (feature === 'AI_SEARCH') response.results = results;

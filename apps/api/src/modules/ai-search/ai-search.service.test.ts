@@ -74,12 +74,17 @@ describe('AI search pipeline', () => {
       message:
         'A fast German estate around £30k, petrol, automatic, 300+ bhp, adaptive cruise, 2021+',
     });
-    expect(search.search).toHaveBeenLastCalledWith({
-      ...filters,
-      sort: 'RELEVANCE',
-      page: 1,
-      pageSize: 20,
-    });
+    expect(search.search).toHaveBeenLastCalledWith(
+      {
+        ...filters,
+        sort: 'RELEVANCE',
+        page: 1,
+        pageSize: 20,
+      },
+      undefined,
+      undefined,
+      'user',
+    );
     const second = await service.message('user', 'AI_SEARCH', {
       sessionId: first.sessionId,
       message: 'make it under £27k',
@@ -188,6 +193,9 @@ describe('AI search pipeline', () => {
     expect(JSON.stringify(provider.call.mock.calls[1]?.[4])).not.toContain('user');
     expect(search.search).toHaveBeenCalledWith(
       expect.objectContaining({ pageSize: 100, maxPricePence: 3000000 }),
+      undefined,
+      undefined,
+      'user',
     );
   });
   it('skips the explanation call when there are no real matches', async () => {

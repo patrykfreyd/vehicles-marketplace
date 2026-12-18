@@ -19,6 +19,7 @@ enum NotificationType {
   VIEWING_ALTERNATIVE_SUGGESTED
   VIEWING_REMINDER
   VIEWING_FOLLOWUP
+  MODERATION_WARNING
 }
 
 enum NotificationCadence {

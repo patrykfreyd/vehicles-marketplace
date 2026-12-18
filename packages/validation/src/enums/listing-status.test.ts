@@ -3,7 +3,7 @@ import { ListingStatusSchema } from './listing-status';
 
 describe('ListingStatusSchema', () => {
   it('accepts every documented status, including PAUSED', () => {
-    for (const value of ['DRAFT', 'LIVE', 'PAUSED', 'RESERVED', 'SOLD', 'ARCHIVED']) {
+    for (const value of ['DRAFT', 'LIVE', 'PAUSED', 'RESERVED', 'SOLD', 'ARCHIVED', 'SUSPENDED']) {
       expect(ListingStatusSchema.safeParse(value).success).toBe(true);
     }
   });

@@ -12,6 +12,7 @@ import {
 } from '@vehicles-marketplace/db';
 import type { DiscoverRequest } from '@vehicles-marketplace/validation';
 import { z } from 'zod';
+import { unblockedSeller } from '../moderation/blocking';
 import { diversify } from './ranking';
 
 const CANDIDATE_LIMIT = 500;
@@ -80,7 +81,7 @@ export class PersonalizationService {
   async rank(userId?: string, origin?: Origin) {
     const [recent, profile] = await Promise.all([
       db.listing.findMany({
-        where: discoverVisibility,
+        where: { ...discoverVisibility, ...unblockedSeller(userId) },
         orderBy: [{ publishedAt: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }],
         take: CANDIDATE_LIMIT,
         select: { id: true, vehicle: { select: { derivativeId: true } } },
@@ -94,7 +95,7 @@ export class PersonalizationService {
     if (!profile || !candidates.length) return fallback;
 
     const rows = await db.listing.findMany({
-      where: { ...discoverVisibility, id: { in: fallback.ids } },
+      where: { ...discoverVisibility, ...unblockedSeller(userId), id: { in: fallback.ids } },
       select: personalizationListingSelect,
     });
     const listings = new Map(rows.map((row) => [row.id, row]));

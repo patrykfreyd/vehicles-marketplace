@@ -1,3 +1,4 @@
+import { lockBlockPair, requireUnblocked } from '../moderation/blocking';
 import { NotFoundException } from '@nestjs/common';
 import {
   dailyMetricsId,
@@ -64,15 +65,17 @@ export function toMessage({
 
 export async function lockConversation(tx: Prisma.TransactionClient, id: string) {
   const [conversation] = await tx.$queryRaw<
-    { lastMessageAt: Date | null; listingTitle: string | null }[]
+    { lastMessageAt: Date | null; listingTitle: string | null; buyerId: string; sellerId: string }[]
   >`
-    SELECT c.last_message_at AS "lastMessageAt", l.title AS "listingTitle"
+    SELECT c.last_message_at AS "lastMessageAt", l.title AS "listingTitle", c.buyer_id AS "buyerId", c.seller_id AS "sellerId"
     FROM conversations c
     JOIN listings l ON l.id = c.listing_id
     WHERE c.id = ${id}
     FOR UPDATE OF c
   `;
   if (!conversation) throw new NotFoundException('Conversation not found');
+  await lockBlockPair(tx, conversation.buyerId, conversation.sellerId);
+  await requireUnblocked(conversation.buyerId, conversation.sellerId, tx);
   return conversation;
 }
 

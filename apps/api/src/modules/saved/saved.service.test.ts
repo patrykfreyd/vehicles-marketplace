@@ -120,7 +120,7 @@ describe('SavedService', () => {
       createdAt: now,
     });
     await service.runSavedSearch('usr_a', 'ssr_a');
-    expect(search).toHaveBeenLastCalledWith(created.filters);
+    expect(search).toHaveBeenLastCalledWith(created.filters, undefined, undefined, 'usr_a');
   });
 
   it('scopes collection changes to the authenticated owner and makes adds idempotent', async () => {

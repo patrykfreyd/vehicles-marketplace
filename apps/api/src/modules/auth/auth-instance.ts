@@ -8,6 +8,7 @@
  */
 import type { PrismaClient } from '@prisma/client';
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { bearer } from 'better-auth/plugins/bearer';
 import type { Redis } from 'ioredis';
@@ -90,10 +91,38 @@ export function createAuthInstance(
       fields: { name: 'displayName' },
       additionalFields: {
         isAdmin: { type: 'boolean', input: false, defaultValue: false },
+        bannedAt: { type: 'date', required: false, input: false, returned: true },
         registrationIp: { type: 'string', required: false, input: false, returned: false },
       },
     },
     databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            const user = await db.user.findUnique({
+              where: { id: session.userId },
+              select: { bannedAt: true },
+            });
+            if (user?.bannedAt)
+              throw new APIError('FORBIDDEN', {
+                message: 'Your account is suspended. Contact support at /support.',
+              });
+          },
+          // A ban can commit after the pre-create check but before a new session is stored.
+          after: async (session) => {
+            const user = await db.user.findUnique({
+              where: { id: session.userId },
+              select: { bannedAt: true },
+            });
+            if (user?.bannedAt) {
+              await db.session.deleteMany({ where: { id: session.id } });
+              throw new APIError('FORBIDDEN', {
+                message: 'Your account is suspended. Contact support at /support.',
+              });
+            }
+          },
+        },
+      },
       user: {
         create: {
           before: async (user) => ({

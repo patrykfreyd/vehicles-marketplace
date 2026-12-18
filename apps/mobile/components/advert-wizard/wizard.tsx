@@ -281,6 +281,8 @@ const filters: { status: ListingStatus; label: string }[] = [
   { status: 'RESERVED', label: 'Reserved' },
   { status: 'PAUSED', label: 'Paused' },
   { status: 'SOLD', label: 'Sold' },
+  { status: 'ARCHIVED', label: 'Archived' },
+  { status: 'SUSPENDED', label: 'Suspended' },
 ];
 
 export function MyAdvertsScreen() {
@@ -408,7 +410,12 @@ function Adverts({ verified }: { verified: boolean }) {
             <Copy kind="muted">
               {listing.pricePence > 0 ? money(listing.pricePence) : 'Price pending'}
             </Copy>
-            {status === 'DRAFT' ? (
+            {status === 'SUSPENDED' ? (
+              <>
+                <Copy>Suspended by moderation.</Copy>
+                <WizardLink href="/support">Contact support</WizardLink>
+              </>
+            ) : status === 'DRAFT' ? (
               verified && (
                 <>
                   <WizardLink

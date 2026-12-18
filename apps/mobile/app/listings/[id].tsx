@@ -24,6 +24,7 @@ import {
   useListingSaves,
 } from '@vehicles-marketplace/api-client';
 import { useSession } from '../../lib/auth-client';
+import { ReportButton, BlockUserButton } from '../../components/moderation-actions';
 import { CollectionPicker } from '../../components/collection-picker';
 import { CompareLink, CompareToggle } from '../../components/compare-selection';
 
@@ -178,6 +179,11 @@ function Detail({
         <Text>Loading vehicle…</Text>
       ) : (
         <>
+          {detail.listing.status === 'SUSPENDED' && (
+            <Link href="/support" style={rnStyle({ color: tokens.text })}>
+              This advert is suspended. Contact support.
+            </Link>
+          )}
           <VehicleDetail
             detail={detail}
             verified={verified}
@@ -221,6 +227,13 @@ function Detail({
                   >
                     Request a viewing
                   </Button>
+                  <ReportButton entityType="LISTING" entityId={id} label="Report listing" />
+                  <ReportButton
+                    entityType="USER"
+                    entityId={detail.listing.sellerId}
+                    label="Report seller"
+                  />
+                  <BlockUserButton userId={detail.listing.sellerId} />
                   {messageError && (
                     <Text accessibilityRole="alert" style={rnStyle({ color: tokens.text })}>
                       {messageError}

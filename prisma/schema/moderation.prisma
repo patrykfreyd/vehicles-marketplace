@@ -1,0 +1,86 @@
+enum ReportEntityType {
+  LISTING
+  USER
+  MESSAGE
+}
+
+enum ReportReason {
+  MISLEADING_LISTING
+  INAPPROPRIATE_CONTENT
+  SUSPECTED_SCAM
+  ALREADY_SOLD
+  SPAM
+  HARASSMENT
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum ModerationActionType {
+  DISMISS
+  WARN
+  SUSPEND_LISTING
+  BAN_USER
+}
+
+model Report {
+  id         String           @id
+  reporterId String           @map("reporter_id")
+  entityType ReportEntityType @map("entity_type")
+  entityId   String           @map("entity_id")
+  reason     ReportReason
+  details    String?
+  status     ReportStatus     @default(OPEN)
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  @@index([entityType, entityId])
+  @@index([status])
+  @@index([reporterId, createdAt])
+  @@map("reports")
+}
+
+model BlockedUser {
+  id            String   @id
+  blockerId     String   @map("blocker_id")
+  blocker       User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedUserId String   @map("blocked_user_id")
+  blockedUser   User     @relation("Blocked", fields: [blockedUserId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@unique([blockerId, blockedUserId])
+  @@index([blockedUserId])
+  @@map("blocked_users")
+}
+
+model ModerationAction {
+  id          String               @id
+  moderatorId String               @map("moderator_id")
+  entityType  ReportEntityType     @map("entity_type")
+  entityId    String               @map("entity_id")
+  action      ModerationActionType
+  reason      String?
+  sourceId    String               @map("source_id")
+  source      String
+  targetUserId String?             @map("target_user_id")
+  createdAt   DateTime             @default(now()) @map("created_at")
+
+  @@index([entityType, entityId])
+  @@index([targetUserId])
+  @@map("moderation_actions")
+}
+
+model ModerationAppeal {
+  id         String    @id
+  email      String
+  details    String
+  createdAt  DateTime  @default(now()) @map("created_at")
+  reviewedAt DateTime? @map("reviewed_at")
+  reviewedBy String?   @map("reviewed_by")
+
+  @@index([reviewedAt, createdAt])
+  @@map("moderation_appeals")
+}

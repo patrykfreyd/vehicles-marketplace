@@ -1844,6 +1844,150 @@ export interface paths {
     patch: operations['VehicleVerificationController_override'];
     trace?: never;
   };
+  '/api/v1/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ModerationController_report'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/{id}/block': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ModerationController_block'];
+    delete: operations['ModerationController_unblock'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/me/blocked': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ModerationController_blocked'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/moderation/appeals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ModerationController_appeal'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/moderation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ModerationAdminController_queue'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/moderation/history/{entityType}/{entityId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ModerationAdminController_history'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/moderation/{source}/{id}/decision': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ModerationAdminController_decide'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/moderation/appeals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ModerationAdminController_appeals'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/moderation/appeals/{id}/review': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ModerationAdminController_review'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/{path}': {
     parameters: {
       query?: never;
@@ -2245,7 +2389,7 @@ export interface components {
       };
       sellerId: string;
       /** @enum {string} */
-      status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+      status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
       pricePence: number;
       title: string | null;
       description: string | null;
@@ -2344,7 +2488,7 @@ export interface components {
         };
         sellerId: string;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         pricePence: number;
         title: string | null;
         description: string | null;
@@ -2377,7 +2521,7 @@ export interface components {
     };
     UpdateListingStatusRequestDto: {
       /** @enum {string} */
-      status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+      status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
       soldPricePence?: number;
     };
     DetailDto_Output: {
@@ -2461,7 +2605,7 @@ export interface components {
         };
         sellerId: string;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         pricePence: number;
         title: string | null;
         description: string | null;
@@ -2704,7 +2848,7 @@ export interface components {
         title: string | null;
         thumbnailUrl: string | null;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         publishedAt: string | null;
         makeId: string;
         makeName: string;
@@ -2841,7 +2985,7 @@ export interface components {
         };
         sellerId: string;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         pricePence: number;
         title: string | null;
         description: string | null;
@@ -3177,7 +3321,7 @@ export interface components {
         title: string | null;
         thumbnailUrl: string | null;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         publishedAt: string | null;
         makeId: string;
         makeName: string;
@@ -3248,7 +3392,8 @@ export interface components {
           | 'VIEWING_ACCEPTED'
           | 'VIEWING_ALTERNATIVE_SUGGESTED'
           | 'VIEWING_REMINDER'
-          | 'VIEWING_FOLLOWUP';
+          | 'VIEWING_FOLLOWUP'
+          | 'MODERATION_WARNING';
         title: string;
         body: string;
         payload: {
@@ -3298,7 +3443,8 @@ export interface components {
           | 'VIEWING_ACCEPTED'
           | 'VIEWING_ALTERNATIVE_SUGGESTED'
           | 'VIEWING_REMINDER'
-          | 'VIEWING_FOLLOWUP';
+          | 'VIEWING_FOLLOWUP'
+          | 'MODERATION_WARNING';
         inAppEnabled: boolean;
         pushEnabled: boolean;
         emailEnabled: boolean;
@@ -3326,7 +3472,8 @@ export interface components {
         | 'VIEWING_ACCEPTED'
         | 'VIEWING_ALTERNATIVE_SUGGESTED'
         | 'VIEWING_REMINDER'
-        | 'VIEWING_FOLLOWUP';
+        | 'VIEWING_FOLLOWUP'
+        | 'MODERATION_WARNING';
       inAppEnabled: boolean;
       pushEnabled: boolean;
       emailEnabled: boolean;
@@ -3353,7 +3500,8 @@ export interface components {
         | 'VIEWING_ACCEPTED'
         | 'VIEWING_ALTERNATIVE_SUGGESTED'
         | 'VIEWING_REMINDER'
-        | 'VIEWING_FOLLOWUP';
+        | 'VIEWING_FOLLOWUP'
+        | 'MODERATION_WARNING';
       inAppEnabled: boolean;
       pushEnabled: boolean;
       emailEnabled: boolean;
@@ -3541,6 +3689,8 @@ export interface components {
       /** @enum {string} */
       role: 'buyer' | 'seller';
       participantName: string;
+      participantId?: string;
+      blocked?: boolean;
       lastMessage: {
         id: string;
         conversationId: string;
@@ -3594,6 +3744,8 @@ export interface components {
         /** @enum {string} */
         role: 'buyer' | 'seller';
         participantName: string;
+        participantId?: string;
+        blocked?: boolean;
         lastMessage: {
           id: string;
           conversationId: string;
@@ -3916,7 +4068,7 @@ export interface components {
         title: string | null;
         thumbnailUrl: string | null;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         publishedAt: string | null;
         makeId: string;
         makeName: string;
@@ -4019,7 +4171,7 @@ export interface components {
         title: string | null;
         thumbnailUrl: string | null;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         publishedAt: string | null;
         makeId: string;
         makeName: string;
@@ -4093,7 +4245,7 @@ export interface components {
         title: string | null;
         thumbnailUrl: string | null;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         publishedAt: string | null;
         makeId: string;
         makeName: string;
@@ -4147,7 +4299,7 @@ export interface components {
         title: string | null;
         thumbnailUrl: string | null;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         publishedAt: string | null;
         makeId: string;
         makeName: string;
@@ -4208,7 +4360,7 @@ export interface components {
           title: string | null;
           thumbnailUrl: string | null;
           /** @enum {string} */
-          status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+          status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
           publishedAt: string | null;
           makeId: string;
           makeName: string;
@@ -4267,7 +4419,7 @@ export interface components {
         title: string | null;
         thumbnailUrl: string | null;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         publishedAt: string | null;
         makeId: string;
         makeName: string;
@@ -4549,7 +4701,7 @@ export interface components {
         title: string | null;
         thumbnailUrl: string | null;
         /** @enum {string} */
-        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         publishedAt: string | null;
         makeId: string;
         makeName: string;
@@ -4732,7 +4884,7 @@ export interface components {
           title: string | null;
           thumbnailUrl: string | null;
           /** @enum {string} */
-          status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+          status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
           publishedAt: string | null;
           makeId: string;
           makeName: string;
@@ -4789,7 +4941,7 @@ export interface components {
           title: string | null;
           thumbnailUrl: string | null;
           /** @enum {string} */
-          status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+          status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
           publishedAt: string | null;
           makeId: string;
           makeName: string;
@@ -5332,6 +5484,147 @@ export interface components {
     VehicleVerificationStatusDto_Output: {
       verifiedVehicle: boolean;
     };
+    ReportDto: {
+      /** @enum {string} */
+      entityType: 'LISTING' | 'USER' | 'MESSAGE';
+      entityId: string;
+      /** @enum {string} */
+      reason:
+        | 'MISLEADING_LISTING'
+        | 'INAPPROPRIATE_CONTENT'
+        | 'SUSPECTED_SCAM'
+        | 'ALREADY_SOLD'
+        | 'SPAM'
+        | 'HARASSMENT'
+        | 'OTHER';
+      details?: string;
+    };
+    SuccessDto_Output: {
+      id: string;
+    };
+    BlockedDto_Output: {
+      id: string;
+      displayName: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    AppealDto: {
+      /** Format: email */
+      email: string;
+      details: string;
+    };
+    QueueDto_Output: {
+      items: {
+        id: string;
+        /** @enum {string} */
+        source: 'REPORT' | 'FRAUD_FLAG';
+        /** @enum {string} */
+        entityType: 'LISTING' | 'USER' | 'MESSAGE';
+        entityId: string;
+        reason:
+          | (
+              | 'MISLEADING_LISTING'
+              | 'INAPPROPRIATE_CONTENT'
+              | 'SUSPECTED_SCAM'
+              | 'ALREADY_SOLD'
+              | 'SPAM'
+              | 'HARASSMENT'
+              | 'OTHER'
+            )
+          | (
+              | 'DUPLICATE_PHOTO_SUSPECTED'
+              | 'SUSPICIOUSLY_LOW_PRICE'
+              | 'DUPLICATE_REGISTRATION'
+              | 'DEALER_VOLUME_HEURISTIC'
+              | 'SUSPECTED_OFFPLATFORM_CONTACT'
+              | 'UNUSUAL_LOCATION_CHANGE'
+            );
+        details: string | null;
+        /** @enum {string} */
+        status: 'OPEN' | 'RESOLVED' | 'DISMISSED' | 'CONFIRMED';
+        /** @enum {string} */
+        severity: 'LOW' | 'MEDIUM' | 'HIGH';
+        /** Format: date-time */
+        createdAt: string;
+        reporterId?: string;
+        content: {
+          title: string;
+          text: string;
+          userId: string;
+          userName: string | null;
+          banned: boolean;
+          listingStatus?: string;
+        } | null;
+      }[];
+      total: number;
+      page: number;
+      totalPages: number;
+    };
+    HistoryDto_Output: {
+      items: {
+        id: string;
+        /** @enum {string} */
+        source: 'REPORT' | 'FRAUD_FLAG';
+        /** @enum {string} */
+        entityType: 'LISTING' | 'USER' | 'MESSAGE';
+        entityId: string;
+        reason:
+          | (
+              | 'MISLEADING_LISTING'
+              | 'INAPPROPRIATE_CONTENT'
+              | 'SUSPECTED_SCAM'
+              | 'ALREADY_SOLD'
+              | 'SPAM'
+              | 'HARASSMENT'
+              | 'OTHER'
+            )
+          | (
+              | 'DUPLICATE_PHOTO_SUSPECTED'
+              | 'SUSPICIOUSLY_LOW_PRICE'
+              | 'DUPLICATE_REGISTRATION'
+              | 'DEALER_VOLUME_HEURISTIC'
+              | 'SUSPECTED_OFFPLATFORM_CONTACT'
+              | 'UNUSUAL_LOCATION_CHANGE'
+            );
+        details: string | null;
+        /** @enum {string} */
+        status: 'OPEN' | 'RESOLVED' | 'DISMISSED' | 'CONFIRMED';
+        /** @enum {string} */
+        severity: 'LOW' | 'MEDIUM' | 'HIGH';
+        /** Format: date-time */
+        createdAt: string;
+        reporterId?: string;
+      }[];
+      actions: {
+        id: string;
+        moderatorId: string;
+        /** @enum {string} */
+        entityType: 'LISTING' | 'USER' | 'MESSAGE';
+        entityId: string;
+        /** @enum {string} */
+        action: 'DISMISS' | 'WARN' | 'SUSPEND_LISTING' | 'BAN_USER';
+        reason: string | null;
+        sourceId: string;
+        /** @enum {string} */
+        source: 'REPORT' | 'FRAUD_FLAG';
+        targetUserId: string | null;
+        /** Format: date-time */
+        createdAt: string;
+      }[];
+    };
+    DecisionDto: {
+      /** @enum {string} */
+      action: 'DISMISS' | 'WARN' | 'SUSPEND_LISTING' | 'BAN_USER';
+      reason?: string;
+    };
+    AppealItemDto_Output: {
+      /** Format: email */
+      email: string;
+      details: string;
+      id: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
   };
   responses: never;
   parameters: never;
@@ -5700,7 +5993,7 @@ export interface operations {
     parameters: {
       query?: {
         sellerId?: string;
-        status?: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED';
+        status?: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         page?: number;
         pageSize?: number;
       };
@@ -8352,6 +8645,243 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['VehicleVerificationStatusDto_Output'];
+        };
+      };
+    };
+  };
+  ModerationController_report: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReportDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SuccessDto_Output'];
+        };
+      };
+    };
+  };
+  ModerationController_block: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SuccessDto_Output'];
+        };
+      };
+    };
+  };
+  ModerationController_unblock: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SuccessDto_Output'];
+        };
+      };
+    };
+  };
+  ModerationController_blocked: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockedDto_Output'][];
+        };
+      };
+    };
+  };
+  ModerationController_appeal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppealDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SuccessDto_Output'];
+        };
+      };
+    };
+  };
+  ModerationAdminController_queue: {
+    parameters: {
+      query?: {
+        source?: 'REPORT' | 'FRAUD_FLAG';
+        entityType?: 'LISTING' | 'USER' | 'MESSAGE';
+        reason?:
+          | (
+              | 'MISLEADING_LISTING'
+              | 'INAPPROPRIATE_CONTENT'
+              | 'SUSPECTED_SCAM'
+              | 'ALREADY_SOLD'
+              | 'SPAM'
+              | 'HARASSMENT'
+              | 'OTHER'
+            )
+          | (
+              | 'DUPLICATE_PHOTO_SUSPECTED'
+              | 'SUSPICIOUSLY_LOW_PRICE'
+              | 'DUPLICATE_REGISTRATION'
+              | 'DEALER_VOLUME_HEURISTIC'
+              | 'SUSPECTED_OFFPLATFORM_CONTACT'
+              | 'UNUSUAL_LOCATION_CHANGE'
+            );
+        severity?: 'LOW' | 'MEDIUM' | 'HIGH';
+        page?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['QueueDto_Output'];
+        };
+      };
+    };
+  };
+  ModerationAdminController_history: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entityType: 'LISTING' | 'USER' | 'MESSAGE';
+        entityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HistoryDto_Output'];
+        };
+      };
+    };
+  };
+  ModerationAdminController_decide: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        source: 'REPORT' | 'FRAUD_FLAG';
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DecisionDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SuccessDto_Output'];
+        };
+      };
+    };
+  };
+  ModerationAdminController_appeals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppealItemDto_Output'][];
+        };
+      };
+    };
+  };
+  ModerationAdminController_review: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SuccessDto_Output'];
         };
       };
     };

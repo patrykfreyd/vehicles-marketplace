@@ -1,5 +1,8 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Header, HttpCode, Post } from '@nestjs/common';
 import { ZodResponse } from 'nestjs-zod';
+import { OptionalAuth } from '../auth/optional-auth.decorator';
+import { OptionalCurrentUser } from '../auth/current-user.decorator';
+import type { CurrentUser } from '@vehicles-marketplace/validation';
 import { Public } from '../auth/public.decorator';
 import { SearchRequestDto, SearchResponseDto } from './dto/search.dto';
 import { SearchService } from './search.service';
@@ -17,10 +20,12 @@ export class SearchController {
   constructor(private readonly service: SearchService) {}
 
   @Public()
+  @OptionalAuth()
+  @Header('Cache-Control', 'private, no-store')
   @Post()
   @HttpCode(200)
   @ZodResponse({ status: 200, type: SearchResponseDto })
-  async search(@Body() body: SearchRequestDto) {
-    return this.service.search(body);
+  async search(@Body() body: SearchRequestDto, @OptionalCurrentUser() user?: CurrentUser) {
+    return this.service.search(body, undefined, undefined, user?.id);
   }
 }

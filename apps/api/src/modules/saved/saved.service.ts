@@ -236,7 +236,7 @@ export class SavedService {
 
   async runSavedSearch(userId: string, id: string) {
     const row = await this.ownedSavedSearch(userId, id);
-    return this.search.search(SearchRequestSchema.parse(row.filters));
+    return this.search.search(SearchRequestSchema.parse(row.filters), undefined, undefined, userId);
   }
 
   private async savedPage(ids: string[], query: SavedListQuery, total: number) {
