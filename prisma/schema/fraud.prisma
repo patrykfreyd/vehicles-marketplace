@@ -1,0 +1,49 @@
+enum FraudFlagEntityType {
+  LISTING
+  USER
+  MESSAGE
+}
+
+enum FraudFlagType {
+  DUPLICATE_PHOTO_SUSPECTED
+  SUSPICIOUSLY_LOW_PRICE
+  DUPLICATE_REGISTRATION
+  DEALER_VOLUME_HEURISTIC
+  SUSPECTED_OFFPLATFORM_CONTACT
+  UNUSUAL_LOCATION_CHANGE
+}
+
+enum FraudFlagStatus {
+  OPEN
+  DISMISSED
+  CONFIRMED
+}
+
+model FraudFlag {
+  id         String              @id
+  entityType FraudFlagEntityType @map("entity_type")
+  entityId   String              @map("entity_id")
+  flagType   FraudFlagType       @map("flag_type")
+  details    Json
+  status     FraudFlagStatus     @default(OPEN)
+  reviewedBy String?             @map("reviewed_by")
+  reviewedAt DateTime?           @map("reviewed_at")
+  createdAt  DateTime            @default(now()) @map("created_at")
+
+  @@index([entityType, entityId])
+  @@index([status])
+  @@map("fraud_flags")
+}
+
+model PhotoHash {
+  id        String @id
+  mediaId   String @unique @map("media_id")
+  media     Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  listingId String @map("listing_id")
+  sellerId  String @map("seller_id")
+  hash      String
+
+  @@index([hash])
+  @@index([listingId])
+  @@map("photo_hashes")
+}

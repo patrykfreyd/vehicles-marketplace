@@ -29,6 +29,9 @@ export const MessageSchema = z.object({
   viewingRequest: ViewingRequestSchema.nullable().optional(),
   revision: z.number().int().nonnegative().optional(),
 });
+export const SentMessageSchema = MessageSchema.extend({
+  safetyWarning: z.string().optional(),
+});
 export const OfferCreatedSchema = z.object({
   message: MessageSchema,
   withdrawn: z.array(MessageSchema),

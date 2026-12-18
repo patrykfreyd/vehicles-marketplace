@@ -10,6 +10,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Ip,
   Param,
   Patch,
   Post,
@@ -26,6 +27,7 @@ import { ListingDto, ListingPageDto } from './dto/listing.dto';
 import { UpdateListingRequestDto } from './dto/update-listing.dto';
 import { UpdateListingStatusRequestDto } from './dto/update-listing-status.dto';
 import { ListingsService } from './listings.service';
+import { normalizeCreationIp } from '../auth/creation-ip';
 
 @Controller('listings')
 export class ListingsController {
@@ -34,8 +36,12 @@ export class ListingsController {
   @Post()
   @UseGuards(EmailVerifiedGuard)
   @ZodResponse({ status: 201, type: ListingDto })
-  async create(@CurrentUser() user: CurrentUserType, @Body() body: CreateListingRequestDto) {
-    return this.service.create(user, body);
+  async create(
+    @CurrentUser() user: CurrentUserType,
+    @Body() body: CreateListingRequestDto,
+    @Ip() ip?: string,
+  ) {
+    return this.service.create(user, body, normalizeCreationIp(ip));
   }
 
   @Get()

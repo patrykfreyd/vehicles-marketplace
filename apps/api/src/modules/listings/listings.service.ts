@@ -11,7 +11,12 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import { db, type Listing as ListingRow, type Prisma } from '@vehicles-marketplace/db';
+import {
+  db,
+  lockFraudChecks,
+  type Listing as ListingRow,
+  type Prisma,
+} from '@vehicles-marketplace/db';
 import { createId, money } from '@vehicles-marketplace/utils';
 import type {
   CreateListingRequest,
@@ -23,12 +28,17 @@ import type {
 } from '@vehicles-marketplace/validation';
 import { maskRegistration } from '@vehicles-marketplace/validation';
 import { VehiclesService } from '../vehicles/vehicles.service';
-import { PostcodeNotFoundError, type PostcodeGeocoder } from './geocoding/postcode-geocoder';
+import {
+  PostcodeNotFoundError,
+  type GeocodedPostcode,
+  type PostcodeGeocoder,
+} from './geocoding/postcode-geocoder';
 import { POSTCODE_GEOCODER } from './geocoding/postcode-geocoder.tokens';
 import { DetailJobsService } from './detail-jobs.service';
 import { canTransitionListing } from './listing-status';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PricingService } from '../pricing/pricing.service';
+import { checkListingPublication, checkLocationChange, checkLowPrice } from './listing-fraud';
 
 /** §3's public-visibility rule: only these statuses are ever shown to anyone other than the owning seller or an admin. */
 const PUBLICLY_VISIBLE_STATUSES = new Set(['LIVE', 'RESERVED']);
@@ -44,7 +54,11 @@ export class ListingsService {
   ) {}
 
   /** §10's second acceptance criterion — creating against a vehicle the caller doesn't own is a 403 (`VehiclesService.requireOwnedVehicle` already draws exactly this line). */
-  async create(currentUser: CurrentUserType, input: CreateListingRequest): Promise<Listing> {
+  async create(
+    currentUser: CurrentUserType,
+    input: CreateListingRequest,
+    createdFromIp?: string,
+  ): Promise<Listing> {
     const vehicle = await this.vehiclesService.requireOwnedVehicle(input.vehicleId, currentUser);
 
     const existingListing = await db.listing.findUnique({ where: { vehicleId: vehicle.id } });
@@ -60,22 +74,7 @@ export class ListingsService {
      * postcode is a 404, not a 500 — same "don't surface the provider's raw
      * error" convention as `VehicleLookupService.lookupByRegistration`.
      */
-    let latitude: number | null = null;
-    let longitude: number | null = null;
-    let locationPostcodeArea = input.locationPostcodeArea ?? null;
-    if (input.postcode) {
-      try {
-        const geocoded = await this.postcodeGeocoder.geocode(input.postcode);
-        latitude = geocoded.latitude;
-        longitude = geocoded.longitude;
-        locationPostcodeArea = geocoded.postcodeArea;
-      } catch (error) {
-        if (error instanceof PostcodeNotFoundError) {
-          throw new NotFoundException("We couldn't find that postcode.");
-        }
-        throw error;
-      }
-    }
+    const location = input.postcode ? await this.geocodePostcode(input.postcode) : undefined;
 
     const listingId = createId('lst');
     const listing = await db.$transaction(async (tx) => {
@@ -84,14 +83,15 @@ export class ListingsService {
           id: listingId,
           vehicleId: vehicle.id,
           sellerId: currentUser.id,
+          createdFromIp,
           pricePence: input.pricePence,
           title: input.title,
           description: input.description,
           sellerPostcode: input.postcode,
-          locationPostcodeArea,
+          locationPostcodeArea: location?.postcodeArea ?? input.locationPostcodeArea ?? null,
           locationCountry: input.locationCountry,
-          latitude,
-          longitude,
+          latitude: location?.latitude ?? null,
+          longitude: location?.longitude ?? null,
         },
       });
       await tx.listingPriceHistory.create({
@@ -144,6 +144,7 @@ export class ListingsService {
     patch: UpdateListingRequest,
   ): Promise<Listing> {
     const listing = await this.requireOwnedListingForMutation(listingId, currentUser);
+    const location = patch.postcode ? await this.geocodePostcode(patch.postcode) : undefined;
 
     const updated = await db.$transaction(async (tx) => {
       const changed = await tx.listing.updateMany({
@@ -152,7 +153,10 @@ export class ListingsService {
           pricePence: patch.pricePence,
           title: patch.title,
           description: patch.description,
-          locationPostcodeArea: patch.locationPostcodeArea,
+          sellerPostcode: patch.postcode,
+          latitude: location?.latitude,
+          longitude: location?.longitude,
+          locationPostcodeArea: location?.postcodeArea ?? patch.locationPostcodeArea,
           locationCountry: patch.locationCountry,
           draftActivityAt: listing.status === 'DRAFT' ? new Date() : undefined,
         },
@@ -161,6 +165,7 @@ export class ListingsService {
         throw new ConflictException('The listing changed. Refresh it before saving.');
       const result = await tx.listing.findUniqueOrThrow({ where: { id: listingId } });
       const priceChanged = result.pricePence !== listing.pricePence;
+      if (location) await checkLocationChange(tx, listing, result);
       if (priceChanged) {
         if (listing.status === 'SOLD' || listing.status === 'ARCHIVED') {
           throw new ConflictException('Cannot change the price of a sold or archived listing.');
@@ -169,6 +174,8 @@ export class ListingsService {
         await tx.listingPriceHistory.create({
           data: { id: eventKey, listingId, pricePence: result.pricePence },
         });
+        if (this.pricing && PUBLICLY_VISIBLE_STATUSES.has(result.status))
+          await checkLowPrice(tx, result, this.pricing);
         if (PUBLICLY_VISIBLE_STATUSES.has(result.status) && result.pricePence < listing.pricePence)
           await this.notifyWatchers(
             tx,
@@ -191,6 +198,17 @@ export class ListingsService {
     return this.getById(currentUser, updated.id);
   }
 
+  private async geocodePostcode(postcode: string): Promise<GeocodedPostcode> {
+    try {
+      return await this.postcodeGeocoder.geocode(postcode);
+    } catch (error) {
+      if (error instanceof PostcodeNotFoundError) {
+        throw new NotFoundException("We couldn't find that postcode.");
+      }
+      throw error;
+    }
+  }
+
   /** §7's transition table, enforced here. `-> LIVE` additionally requires a confirmed derivative, a set price, and at least one photo (§7/§10) — checked on every transition into `LIVE`, not just the first `DRAFT -> LIVE`, since a later edit could otherwise leave a live listing without them. */
   async updateStatus(
     currentUser: CurrentUserType,
@@ -207,41 +225,52 @@ export class ListingsService {
     }
 
     const now = new Date();
-    await db.$transaction(async (tx) => {
-      const updated = await tx.listing.updateMany({
-        where: { id: listingId, status: listing.status },
-        data: {
-          status: targetStatus as ListingRow['status'],
-          publishedAt: targetStatus === 'LIVE' && !listing.publishedAt ? now : undefined,
-          reservedAt: targetStatus === 'RESERVED' ? now : undefined,
-          soldAt: targetStatus === 'SOLD' ? now : undefined,
-          soldPricePence: targetStatus === 'SOLD' ? (soldPricePence ?? null) : undefined,
-          archivedAt: targetStatus === 'ARCHIVED' ? now : undefined,
-        },
-      });
-      if (!updated.count)
-        throw new ConflictException(
-          'The listing status changed. Refresh the listing and try again.',
-        );
-      if (targetStatus === 'LIVE') {
-        const current = await tx.listing.findUniqueOrThrow({ where: { id: listingId } });
-        await this.requirePublishable(
-          tx,
-          current,
-          listing.status === 'DRAFT' && current.wizardStep !== null,
-        );
-        if (!listing.publishedAt) await this.notifyAlternatives(tx, current);
-      }
-      if (targetStatus === 'SOLD')
-        await this.notifyWatchers(
-          tx,
-          listing,
-          'AVAILABILITY_SOLD',
-          'A watched car has sold',
-          `${listing.title || 'A car on your watchlist'} has been marked as sold.`,
-          `sold:${listingId}`,
-        );
-    });
+    await db.$transaction(
+      async (tx) => {
+        if (PUBLICLY_VISIBLE_STATUSES.has(targetStatus)) await lockFraudChecks(tx);
+        const updated = await tx.listing.updateMany({
+          where: { id: listingId, status: listing.status },
+          data: {
+            status: targetStatus as ListingRow['status'],
+            publishedAt: targetStatus === 'LIVE' && !listing.publishedAt ? now : undefined,
+            reservedAt: targetStatus === 'RESERVED' ? now : undefined,
+            soldAt: targetStatus === 'SOLD' ? now : undefined,
+            soldPricePence: targetStatus === 'SOLD' ? (soldPricePence ?? null) : undefined,
+            archivedAt: targetStatus === 'ARCHIVED' ? now : undefined,
+          },
+        });
+        if (!updated.count)
+          throw new ConflictException(
+            'The listing status changed. Refresh the listing and try again.',
+          );
+        if (targetStatus === 'LIVE') {
+          const current = await tx.listing.findUniqueOrThrow({ where: { id: listingId } });
+          await this.requirePublishable(
+            tx,
+            current,
+            listing.status === 'DRAFT' && current.wizardStep !== null,
+          );
+          if (!listing.publishedAt) await this.notifyAlternatives(tx, current);
+        }
+        if (
+          PUBLICLY_VISIBLE_STATUSES.has(targetStatus) &&
+          !PUBLICLY_VISIBLE_STATUSES.has(listing.status)
+        ) {
+          const current = await tx.listing.findUniqueOrThrow({ where: { id: listingId } });
+          await checkListingPublication(tx, current, this.pricing);
+        }
+        if (targetStatus === 'SOLD')
+          await this.notifyWatchers(
+            tx,
+            listing,
+            'AVAILABILITY_SOLD',
+            'A watched car has sold',
+            `${listing.title || 'A car on your watchlist'} has been marked as sold.`,
+            `sold:${listingId}`,
+          );
+      },
+      { timeout: 15_000 },
+    );
 
     if (targetStatus === 'LIVE') await this.detailJobs?.refresh(listingId);
     return this.getById(currentUser, listingId);

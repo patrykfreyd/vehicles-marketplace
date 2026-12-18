@@ -11,6 +11,7 @@ import { Inject } from '@nestjs/common';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
 import type { PrismaClient } from '@prisma/client';
+import { lockFraudChecks, recordPhotoHash } from '@vehicles-marketplace/db';
 import sharp from 'sharp';
 import type { StorageService } from '@vehicles-marketplace/storage';
 import { DB } from '../../common/db/db.module';
@@ -24,6 +25,7 @@ import {
 } from './image-processing.constants';
 import type { VisionAiClient } from '@vehicles-marketplace/vehicle-intelligence';
 import { VISION_AI_CLIENT } from './vision-ai/vision-ai-client.tokens';
+import { perceptualPhotoHash } from './photo-hash';
 
 @Processor(IMAGE_PROCESSING_QUEUE)
 export class ImageProcessingProcessor extends WorkerHost {
@@ -50,6 +52,7 @@ export class ImageProcessingProcessor extends WorkerHost {
       Promise.all(Object.values(variantPaths).map((path) => this.storage.delete(path)));
     try {
       const original = await this.storage.download(media.originalPath);
+      const hash = await perceptualPhotoHash(original);
       let mediumBuffer: Buffer | undefined;
 
       for (const variant of IMAGE_VARIANTS) {
@@ -67,31 +70,37 @@ export class ImageProcessingProcessor extends WorkerHost {
 
       const classification = await this.visionAi.classify(mediumBuffer as Buffer);
 
-      const updated = await this.db.$transaction(async (tx) => {
-        const result = await tx.media.updateMany({
-          where: { id: mediaId },
-          data: {
-            status: 'DONE',
-            largePath: variantPaths.large,
-            mediumPath: variantPaths.medium,
-            thumbnailPath: variantPaths.thumbnail,
-            errorMessage: null,
-          },
-        });
-        if (result.count)
-          await tx.media.updateMany({
-            where: {
-              id: mediaId,
-              OR: [{ categorySource: null }, { categorySource: 'AI_DETECTED' }],
-            },
+      const updated = await this.db.$transaction(
+        async (tx) => {
+          await lockFraudChecks(tx);
+          const result = await tx.media.updateMany({
+            where: { id: mediaId },
             data: {
-              category: resolveClassifiedCategory(classification),
-              categoryConfidence: classification.confidence,
-              categorySource: 'AI_DETECTED',
+              status: 'DONE',
+              largePath: variantPaths.large,
+              mediumPath: variantPaths.medium,
+              thumbnailPath: variantPaths.thumbnail,
+              errorMessage: null,
             },
           });
-        return result.count > 0;
-      });
+          if (result.count) {
+            await tx.media.updateMany({
+              where: {
+                id: mediaId,
+                OR: [{ categorySource: null }, { categorySource: 'AI_DETECTED' }],
+              },
+              data: {
+                category: resolveClassifiedCategory(classification),
+                categoryConfidence: classification.confidence,
+                categorySource: 'AI_DETECTED',
+              },
+            });
+            await recordPhotoHash(tx, mediaId, hash);
+          }
+          return result.count > 0;
+        },
+        { timeout: 15_000 },
+      );
       if (!updated) await cleanup();
     } catch (error) {
       await cleanup();

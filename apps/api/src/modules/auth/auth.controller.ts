@@ -22,10 +22,15 @@
  */
 import type { INestApplication } from '@nestjs/common';
 import { toNodeHandler } from 'better-auth/node';
+import type { Request, Response } from 'express';
 import { AUTH_BASE_PATH, type Auth } from './auth-instance';
+import { normalizeCreationIp, registrationRequestIp } from './creation-ip';
 
 export function mountAuthHandler(app: INestApplication, auth: Auth): void {
   // Express 5's catch-all syntax — a bare trailing `*` is rejected by its
   // (path-to-regexp-based) router; a named wildcard is required instead.
-  app.use(`${AUTH_BASE_PATH}/*splat`, toNodeHandler(auth));
+  const handler = toNodeHandler(auth);
+  app.use(`${AUTH_BASE_PATH}/*splat`, (req: Request, res: Response) =>
+    registrationRequestIp.run(normalizeCreationIp(req.ip), () => handler(req, res)),
+  );
 }

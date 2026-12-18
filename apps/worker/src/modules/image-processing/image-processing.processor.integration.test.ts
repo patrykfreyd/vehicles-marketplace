@@ -99,6 +99,11 @@ describe.skipIf(!canRunAgainstRealRedis)('ImageProcessingProcessor', () => {
       expect(media.category).toBe('EXTERIOR');
       expect(media.categoryConfidence).toBe(0.95);
       expect(media.categorySource).toBe('AI_DETECTED');
+      expect(await db.photoHash.findUnique({ where: { mediaId } })).toMatchObject({
+        sellerId,
+        listingId,
+        hash: expect.stringMatching(/^[a-f0-9]{38}$/),
+      });
 
       const thumbnailBytes = await storage.download(media.thumbnailPath!);
       const meta = await sharp(thumbnailBytes).metadata();
@@ -107,6 +112,85 @@ describe.skipIf(!canRunAgainstRealRedis)('ImageProcessingProcessor', () => {
     },
     JOB_TIMEOUT_MS,
   );
+
+  it('flags identical cross-seller photos through the worker and ignores own photos', async () => {
+    const otherSeller = createId('usr');
+    const otherVehicle = createId('veh');
+    const otherListing = createId('lst');
+    const ownVehicle = createId('veh');
+    const ownListing = createId('lst');
+    await db.user.create({ data: { id: otherSeller, email: `${otherSeller}@example.com` } });
+    await db.vehicle.createMany({
+      data: [
+        { id: otherVehicle, ownerId: otherSeller, registration: 'IMG002Z', mileageMiles: 10_000 },
+        { id: ownVehicle, ownerId: sellerId, registration: 'IMG003Z', mileageMiles: 10_000 },
+      ],
+    });
+    await db.listing.createMany({
+      data: [
+        {
+          id: otherListing,
+          vehicleId: otherVehicle,
+          sellerId: otherSeller,
+          status: 'LIVE',
+          pricePence: 1_000_000,
+        },
+        { id: ownListing, vehicleId: ownVehicle, sellerId, status: 'LIVE', pricePence: 1_000_000 },
+      ],
+    });
+    await db.listing.update({ where: { id: listingId }, data: { status: 'LIVE' } });
+    const original = await sharp({
+      create: { width: 200, height: 150, channels: 3, background: { r: 88, g: 20, b: 140 } },
+    })
+      .jpeg()
+      .toBuffer();
+    async function processPhoto(id: string, buffer = original) {
+      const mediaId = createId('med');
+      const originalPath = `listings/${id}/original/${mediaId}.jpg`;
+      await storage.upload(buffer, originalPath);
+      await db.media.create({ data: { id: mediaId, listingId: id, originalPath } });
+      const job = await queue.add('process', { mediaId }, { attempts: 1 });
+      await job.waitUntilFinished(queueEvents, JOB_TIMEOUT_MS);
+      return mediaId;
+    }
+    try {
+      const source = await processPhoto(listingId);
+      await processPhoto(ownListing);
+      expect(await db.fraudFlag.count({ where: { entityId: ownListing } })).toBe(0);
+      const differentPhoto = await sharp({
+        create: { width: 200, height: 150, channels: 3, background: '#44cc11' },
+      })
+        .jpeg()
+        .toBuffer();
+      await processPhoto(otherListing, differentPhoto);
+      expect(await db.fraudFlag.count({ where: { entityId: otherListing } })).toBe(0);
+      const duplicated = await processPhoto(otherListing);
+      expect(
+        await db.fraudFlag.findFirst({
+          where: {
+            entityId: otherListing,
+            flagType: 'DUPLICATE_PHOTO_SUSPECTED',
+            details: { path: ['matchedMediaId'], equals: source },
+          },
+        }),
+      ).toMatchObject({
+        details: { mediaId: duplicated, matchedListingId: listingId, similarity: 1 },
+      });
+    } finally {
+      await db.fraudFlag.deleteMany({
+        where: { entityId: { in: [listingId, ownListing, otherListing] } },
+      });
+      await db.listing.deleteMany({ where: { id: { in: [ownListing, otherListing] } } });
+      await db.vehicle.deleteMany({ where: { id: { in: [ownVehicle, otherVehicle] } } });
+      await db.user.delete({ where: { id: otherSeller } });
+      await db.listing.update({ where: { id: listingId }, data: { status: 'DRAFT' } });
+      await Promise.all(
+        [ownListing, otherListing].map((id) =>
+          rm(resolve(uploadRoot, 'listings', id), { recursive: true, force: true }),
+        ),
+      );
+    }
+  }, 60_000);
 
   it(
     'marks Media FAILED with an error message once retries are exhausted',

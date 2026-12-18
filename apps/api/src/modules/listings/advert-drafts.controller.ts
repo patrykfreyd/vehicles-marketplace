@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  Ip,
   Param,
   Patch,
   Post,
@@ -24,6 +25,7 @@ import {
 import { CurrentUser } from '../auth/current-user.decorator';
 import { EmailVerifiedGuard } from '../auth/email-verified.guard';
 import { AdvertDraftsService } from './advert-drafts.service';
+import { normalizeCreationIp } from '../auth/creation-ip';
 
 class StartDraftDto extends createZodDto(DraftStartSchema) {}
 class DraftStateDto extends createZodDto(DraftStateSchema) {}
@@ -39,8 +41,8 @@ export class AdvertDraftsController {
   @Post('drafts')
   @UseGuards(EmailVerifiedGuard)
   @ZodResponse({ status: 201, type: DraftStateDto })
-  start(@CurrentUser() user: User, @Body() body: StartDraftDto) {
-    return this.drafts.start(user, body.attemptId, body.lookupId);
+  start(@CurrentUser() user: User, @Body() body: StartDraftDto, @Ip() ip?: string) {
+    return this.drafts.start(user, body.attemptId, body.lookupId, normalizeCreationIp(ip));
   }
 
   @Get('wizard/options')

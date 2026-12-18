@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import heicConvert from 'heic-convert';
 import sharp from 'sharp';
-import { db, type Prisma } from '@vehicles-marketplace/db';
+import { db, recordFraudFlag, type Prisma } from '@vehicles-marketplace/db';
 import type { StorageService } from '@vehicles-marketplace/storage';
 import { createId } from '@vehicles-marketplace/utils';
 import type { ConversationMessage, ConversationSummary } from '@vehicles-marketplace/validation';
@@ -24,6 +24,7 @@ import {
   toMessage,
 } from './conversation-message';
 import { ConversationsGateway } from './conversations.gateway';
+import { detectOffPlatformContact } from './off-platform-contact';
 
 const PAGE_SIZE = 25;
 const IMAGE_DIMENSION = 1600;
@@ -169,6 +170,7 @@ export class ConversationsService {
     // Express static serving excludes this dot directory. Clients fetch through the participant-only route.
     const path = attachmentId && `.messages/${attachmentId}.jpg`;
     let message: ConversationMessage;
+    const contact = detectOffPlatformContact(body);
     try {
       if (file && path) await this.storage.upload(await resizeMessageImage(file), path);
       message = await db.$transaction(
@@ -193,6 +195,23 @@ export class ConversationsService {
             current.lastMessageAt,
             fromBuyer ? conversation.listingId : undefined,
           );
+          if (contact) {
+            await recordFraudFlag(
+              tx,
+              {
+                entityType: 'MESSAGE',
+                entityId: row.id,
+                flagType: 'SUSPECTED_OFFPLATFORM_CONTACT',
+                details: {
+                  senderId: userId,
+                  conversationId: id,
+                  listingId: conversation.listingId,
+                  ...contact,
+                },
+              },
+              [row.id],
+            );
+          }
 
           if (!this.gateway.bothConnected(id, conversation.buyerId, conversation.sellerId)) {
             await this.notifications.notify(
@@ -222,7 +241,13 @@ export class ConversationsService {
       throw error;
     }
     this.gateway.emit(id, 'message:new', message);
-    return message;
+    return contact
+      ? {
+          ...message,
+          safetyWarning:
+            'For your safety, avoid sharing contact details before verifying the other person.',
+        }
+      : message;
   }
 
   async read(userId: string, id: string, through?: string) {

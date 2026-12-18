@@ -65,7 +65,9 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
       const form = photo ? new FormData() : undefined;
       form?.append('body', body);
       if (photo) form?.append('attachments', photo);
-      await chat.send(body, form);
+      const safetyWarning = await chat.send(body, form);
+      if (safetyWarning)
+        showToast('warning', 'Stay safe', { description: safetyWarning, durationMs: 8000 });
       if (chat.thread?.conversation.role === 'buyer')
         trackRecommendation(
           track,

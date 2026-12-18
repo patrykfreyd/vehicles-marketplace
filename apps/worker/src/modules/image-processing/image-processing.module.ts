@@ -6,11 +6,18 @@ import { IMAGE_PROCESSING_QUEUE } from './image-processing.constants';
 import { ImageProcessingProcessor } from './image-processing.processor';
 import { buildVisionAiClient } from '@vehicles-marketplace/vehicle-intelligence';
 import { VISION_AI_CLIENT } from './vision-ai/vision-ai-client.tokens';
+import {
+  PHOTO_HASH_BACKFILL_QUEUE,
+  PhotoHashBackfillProcessor,
+} from './photo-hash-backfill.processor';
 
 @Module({
-  imports: [BullModule.registerQueue({ name: IMAGE_PROCESSING_QUEUE })],
+  imports: [
+    BullModule.registerQueue({ name: IMAGE_PROCESSING_QUEUE }, { name: PHOTO_HASH_BACKFILL_QUEUE }),
+  ],
   providers: [
     ImageProcessingProcessor,
+    PhotoHashBackfillProcessor,
     {
       provide: VISION_AI_CLIENT,
       inject: [ConfigService],
