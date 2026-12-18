@@ -372,4 +372,32 @@ describe.skipIf(!canRunAgainstRealDb)('SearchService', () => {
     expect(first.total).toBeGreaterThanOrEqual(3);
     expect(first.totalPages).toBeGreaterThanOrEqual(1);
   });
+
+  it('filters by the computed badge and honours both override values', async () => {
+    await db.vehicle.update({
+      where: { id: compXdriveVehicleId },
+      data: { registrationVerified: true, mileageConsistencyFlag: true },
+    });
+    await db.vehicle.update({
+      where: { id: threeTwentyVehicleId },
+      data: { registrationVerified: true, mileageConsistencyFlag: false },
+    });
+    const filtered = await service.search(request({ verifiedOnly: true }));
+    expect(filtered.items).toMatchObject([
+      { listingId: compXdriveListingId, verifiedVehicle: true },
+    ]);
+    expect(filtered.total).toBe(1);
+
+    await db.vehicle.update({
+      where: { id: compXdriveVehicleId },
+      data: { manualVerificationOverride: false },
+    });
+    await db.vehicle.update({
+      where: { id: rs4VehicleId },
+      data: { manualVerificationOverride: true },
+    });
+    const overridden = await service.search(request({ verifiedOnly: true }));
+    expect(overridden.items).toMatchObject([{ listingId: rs4ListingId, verifiedVehicle: true }]);
+    expect(overridden.total).toBe(1);
+  });
 });

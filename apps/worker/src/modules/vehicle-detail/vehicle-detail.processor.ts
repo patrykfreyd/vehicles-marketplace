@@ -8,6 +8,7 @@ import type { Env } from '@vehicles-marketplace/config';
 import {
   DETAIL_QUEUE,
   createDvsaClient,
+  hasConsistentMileage,
   listingFacts,
   VehicleAi,
   type DvsaMotClient,
@@ -87,6 +88,20 @@ export class VehicleDetailProcessor extends WorkerHost implements OnModuleInit {
         return;
       const tests = await this.mot.lookup(listing.vehicle.registration);
       await db.$transaction(async (tx) => {
+        const [vehicle] = await tx.$queryRaw<
+          { registration: string; mileageMiles: number; motFetchedAt: Date | null }[]
+        >`
+          SELECT registration, mileage_miles AS "mileageMiles", mot_fetched_at AS "motFetchedAt"
+          FROM vehicles WHERE id = ${listing.vehicleId}
+          FOR UPDATE
+        `;
+        if (
+          !vehicle ||
+          vehicle.registration !== listing.vehicle.registration ||
+          (vehicle.motFetchedAt &&
+            vehicle.motFetchedAt > (listing.vehicle.motFetchedAt ?? new Date(0)))
+        )
+          return;
         await tx.vehicleMotHistory.deleteMany({ where: { vehicleId: listing.vehicleId } });
         if (tests.length)
           await tx.vehicleMotHistory.createMany({
@@ -100,7 +115,10 @@ export class VehicleDetailProcessor extends WorkerHost implements OnModuleInit {
           });
         await tx.vehicle.update({
           where: { id: listing.vehicleId },
-          data: { motFetchedAt: new Date() },
+          data: {
+            motFetchedAt: new Date(),
+            mileageConsistencyFlag: hasConsistentMileage(tests, vehicle.mileageMiles),
+          },
         });
       });
       return;

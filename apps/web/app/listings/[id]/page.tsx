@@ -6,7 +6,7 @@ import {
   type PublicListingPage,
 } from '@vehicles-marketplace/validation';
 import { money, specRows } from '@vehicles-marketplace/utils';
-import { Card, SpecRows } from '@vehicles-marketplace/ui-web';
+import { Badge, Card, SpecRows } from '@vehicles-marketplace/ui-web';
 import { VehicleDetailPage } from '../../_components/vehicle-detail-page';
 import { PageView } from '../../_components/analytics';
 import { JsonLd } from '../../_components/json-ld';
@@ -60,6 +60,20 @@ function PublicPreview({ listing }: { listing: PublicListingPage }) {
             {listing.status === 'RESERVED' ? 'Reserved' : 'For sale'}
           </p>
           <h1 className="text-3xl font-semibold">{listing.title}</h1>
+          {(listing.verifiedVehicle || listing.verifiedSeller) && (
+            <div className="flex flex-wrap gap-2">
+              {listing.verifiedVehicle && (
+                <Badge variant="success" title="Registration and MOT mileage checks">
+                  Verified Vehicle
+                </Badge>
+              )}
+              {listing.verifiedSeller && (
+                <Badge variant="success" title="Email and phone confirmed">
+                  Verified Seller
+                </Badge>
+              )}
+            </div>
+          )}
           <p className="text-3xl font-bold">{money(listing.pricePence, 'exact')}</p>
           <SpecRows rows={rows} />
           {listing.researchPath && (

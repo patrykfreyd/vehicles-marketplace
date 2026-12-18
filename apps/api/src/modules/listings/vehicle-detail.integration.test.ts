@@ -12,6 +12,7 @@ import { VehiclesService } from '../vehicles/vehicles.service';
 import { VehiclesController } from '../vehicles/vehicles.controller';
 import { SearchService } from '../search/search.service';
 import { PricingService } from '../pricing/pricing.service';
+import { PublicPagesService } from '../research/public-pages.service';
 import { FakePostcodeGeocoder } from './geocoding/postcode-geocoder.fake';
 import { VEHICLE_AI_RATE_SCRIPT } from './vehicle-ai-throttle.guard';
 import { FakeDvsaMotClient, listingFacts } from '@vehicles-marketplace/vehicle-intelligence';
@@ -33,6 +34,7 @@ describe.skipIf(!enabled)('Vehicle detail with real Postgres and Redis', () => {
   let listings: ListingsService;
   let search: SearchService;
   let pricing: PricingService;
+  let publicPages: PublicPagesService;
   const refresh = vi.fn().mockResolvedValue(undefined);
   beforeAll(async () => {
     redis = new Redis(process.env.REDIS_URL!);
@@ -44,6 +46,7 @@ describe.skipIf(!enabled)('Vehicle detail with real Postgres and Redis', () => {
       refresh,
     } as unknown as DetailJobsService);
     search = new SearchService(storage);
+    publicPages = new PublicPagesService(storage);
     pricing = new PricingService(search);
     service = new VehicleDetailService(
       listings,
@@ -170,6 +173,28 @@ describe.skipIf(!enabled)('Vehicle detail with real Postgres and Redis', () => {
     expect(await redis.ttl(keys[0]!)).toBeGreaterThanOrEqual(59);
     expect(await redis.ttl(keys[0]!)).toBeLessThanOrEqual(60);
     expect(await service.detail({ ...user, id: 'stranger' }, `${prefix}-0`)).toEqual(detail);
+  });
+  it('uses current verification flags when the rest of the detail response is cached', async () => {
+    const listingId = `${prefix}-0`;
+    await service.detail(user, listingId);
+    await db.vehicle.update({
+      where: { id: listingId },
+      data: { registrationVerified: true, mileageConsistencyFlag: true },
+    });
+    await db.user.update({
+      where: { id: prefix },
+      data: { emailVerified: true, phoneVerified: true },
+    });
+    const updated = await service.detail(user, listingId);
+    expect(updated.vehicle.verifiedVehicle).toBe(true);
+    expect(updated.listing.vehicle.verifiedVehicle).toBe(true);
+    expect(updated.sellerSummary.verifiedSeller).toBe(true);
+    expect(await publicPages.listing(listingId)).toMatchObject({
+      verifiedVehicle: true,
+      verifiedSeller: true,
+    });
+    await db.vehicle.update({ where: { id: listingId }, data: { mileageConsistencyFlag: false } });
+    expect((await service.detail(user, listingId)).vehicle.verifiedVehicle).toBe(false);
   });
   it('does not trigger summaries for price-only changes but triggers description changes', async () => {
     refresh.mockClear();

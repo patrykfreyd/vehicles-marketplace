@@ -4,6 +4,7 @@ import type Redis from 'ioredis';
 import { db } from '@vehicles-marketplace/db';
 import type { Env } from '@vehicles-marketplace/config';
 import type { StorageService } from '@vehicles-marketplace/storage';
+import { isVerifiedSeller, isVerifiedVehicle } from '@vehicles-marketplace/utils';
 import {
   VehicleDetailResponseSchema,
   SearchRequestSchema,
@@ -48,8 +49,17 @@ export class VehicleDetailService {
         status: true,
         updatedAt: true,
         pricePence: true,
+        seller: { select: { emailVerified: true, phoneVerified: true } },
         vehicle: {
-          select: { id: true, derivativeId: true, mileageMiles: true, firstRegisteredAt: true },
+          select: {
+            id: true,
+            derivativeId: true,
+            mileageMiles: true,
+            firstRegisteredAt: true,
+            registrationVerified: true,
+            mileageConsistencyFlag: true,
+            manualVerificationOverride: true,
+          },
         },
       },
     });
@@ -66,7 +76,15 @@ export class VehicleDetailService {
     const visible = await this.requireVisible(user, id);
     const key = `DETAIL:${id}:${visible.updatedAt.getTime()}:v2`;
     const cached = visible.status === 'DRAFT' ? null : await this.redis.get(key);
-    if (cached) return VehicleDetailResponseSchema.parse(JSON.parse(cached));
+    const verifiedSeller = isVerifiedSeller(visible.seller);
+    if (cached) {
+      const detail = VehicleDetailResponseSchema.parse(JSON.parse(cached));
+      const verifiedVehicle = isVerifiedVehicle(visible.vehicle);
+      detail.vehicle.verifiedVehicle = verifiedVehicle;
+      detail.listing.vehicle.verifiedVehicle = verifiedVehicle;
+      detail.sellerSummary.verifiedSeller = verifiedSeller;
+      return detail;
+    }
     const listing = await this.listings.getById(user, id);
     // Cache and return the same privacy-safe representation for every viewer, including owners.
     listing.vehicle.registration = maskRegistration(listing.vehicle.registration);
@@ -126,6 +144,7 @@ export class VehicleDetailService {
       motFetchedAt: vehicle.motFetchedAt?.toISOString() ?? null,
       mileageConsistency: mileageConsistency(motHistory, v.mileageMiles),
       sellerSummary: {
+        verifiedSeller,
         displayName: seller.displayName || 'Seller',
         type: seller.sellerProfile?.type ?? 'PRIVATE',
         memberSince: seller.createdAt.toISOString(),

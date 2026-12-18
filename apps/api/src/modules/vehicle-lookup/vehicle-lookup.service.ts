@@ -22,6 +22,7 @@ import type {
 } from '@vehicles-marketplace/validation';
 import { normalizeRegistration } from '@vehicles-marketplace/validation';
 import { DVLA_CLIENT } from './dvla/dvla-client.tokens';
+import { FakeDvlaClient } from './dvla/dvla-client.fake';
 import { DvlaNotFoundError, type DvlaClient, type DvlaVehicleData } from './dvla/dvla-client';
 import { mapDvlaFuelType } from './dvla/fuel-mapping';
 import { rankDerivativeCandidates, type RankableDerivative } from './derivative-matching';
@@ -52,6 +53,9 @@ export class VehicleLookupService {
         id: createId('vlk'),
         registration,
         requestedByUserId: userId,
+        registrationVerified:
+          !(this.dvlaClient instanceof FakeDvlaClient) &&
+          normalizeRegistration(vehicle.registrationNumber) === registration,
         dvlaMake: vehicle.make,
         dvlaYearOfManufacture: vehicle.yearOfManufacture,
         dvlaEngineCapacityCc: vehicle.engineCapacityCc,

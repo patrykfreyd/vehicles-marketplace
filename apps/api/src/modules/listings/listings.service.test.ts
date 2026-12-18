@@ -126,6 +126,7 @@ describe.skipIf(!canRunAgainstRealDb)('ListingsService', () => {
         registration: 'YA22XYZ',
         requestedByUserId: sellerId,
         selectedDerivativeId: derivativeId,
+        registrationVerified: true,
       },
     });
     const id = createId('lst');
@@ -138,6 +139,15 @@ describe.skipIf(!canRunAgainstRealDb)('ListingsService', () => {
     expect(await drafts.start(seller, id, lookup.id)).toEqual(confirmed);
     expect(manual.step).toBe('vehicle');
     expect(manual.listing.vehicleId).not.toBe(confirmed.listing.vehicleId);
+    expect(
+      await db.vehicle.findUnique({ where: { id: confirmed.listing.vehicleId } }),
+    ).toMatchObject({
+      registrationVerified: true,
+    });
+    await drafts.saveVehicle(seller, manual.listing.id, 'YA22XYZ', derivativeId);
+    expect(await db.vehicle.findUnique({ where: { id: manual.listing.vehicleId } })).toMatchObject({
+      registrationVerified: false,
+    });
     const listed = await service.list(seller, {
       sellerId: 'me',
       status: 'DRAFT',

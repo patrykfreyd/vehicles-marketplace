@@ -78,6 +78,7 @@ export const VehicleDetailResponseSchema = z.object({
   motFetchedAt: text.nullable(),
   mileageConsistency: z.enum(['NO_DECREASE_DETECTED', 'DECREASE_DETECTED', 'INSUFFICIENT_DATA']),
   sellerSummary: z.object({
+    verifiedSeller: z.boolean().optional(),
     displayName: text,
     type: z.enum(['PRIVATE', 'DEALER']),
     memberSince: text,

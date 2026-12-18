@@ -11,6 +11,7 @@ const { listing, summary, facts, select, lookup, tx } = vi.hoisted(() => ({
   select: vi.fn(),
   lookup: vi.fn(),
   tx: {
+    $queryRaw: vi.fn(),
     vehicleMotHistory: { deleteMany: vi.fn(), createMany: vi.fn() },
     vehicle: { update: vi.fn() },
   },
@@ -22,7 +23,8 @@ vi.mock('@vehicles-marketplace/db', () => ({
     $transaction: (fn: (transaction: typeof tx) => unknown) => fn(tx),
   },
 }));
-vi.mock('@vehicles-marketplace/vehicle-intelligence', () => ({
+vi.mock('@vehicles-marketplace/vehicle-intelligence', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@vehicles-marketplace/vehicle-intelligence')>()),
   DETAIL_QUEUE: 'vehicle-detail',
   listingFacts: facts,
   createDvsaClient: () => ({ lookup }),
@@ -45,6 +47,9 @@ const process = (name = 'refresh') =>
   } as Job<{ listingId?: string }>);
 beforeEach(() => {
   vi.clearAllMocks();
+  tx.$queryRaw.mockResolvedValue([
+    { registration: 'AB12CDE', mileageMiles: 16000, motFetchedAt: null },
+  ]);
   listing.mockResolvedValue({
     id: 'l',
     status: 'LIVE',
@@ -116,7 +121,33 @@ describe('Vehicle detail worker', () => {
     expect(tx.vehicleMotHistory.createMany).toHaveBeenCalledWith({
       data: [expect.objectContaining({ testId: 'test1', vehicleId: 'v', odometerValue: 12000 })],
     });
-    expect(tx.vehicle.update).toHaveBeenCalled();
+    expect(tx.vehicle.update).toHaveBeenCalledWith({
+      where: { id: 'v' },
+      data: { motFetchedAt: expect.any(Date), mileageConsistencyFlag: true },
+    });
+  });
+  it('stores a failed check when readings decrease between successive MOT tests', async () => {
+    lookup.mockResolvedValueOnce([
+      {
+        testId: 'new',
+        testDate: '2025-02-01',
+        odometerValue: 12000,
+        odometerUnit: 'MI',
+        fetchedAt: '2026-01-01',
+      },
+      {
+        testId: 'old',
+        testDate: '2025-01-01',
+        odometerValue: 13000,
+        odometerUnit: 'MI',
+        fetchedAt: '2026-01-01',
+      },
+    ]);
+    await process('mot');
+    expect(tx.vehicle.update).toHaveBeenCalledWith({
+      where: { id: 'v' },
+      data: { motFetchedAt: expect.any(Date), mileageConsistencyFlag: false },
+    });
   });
   it('does not refetch MOT before the 24-hour refresh deadline, including empty histories', async () => {
     listing.mockResolvedValue({ status: 'LIVE', vehicle: { motFetchedAt: new Date() } });

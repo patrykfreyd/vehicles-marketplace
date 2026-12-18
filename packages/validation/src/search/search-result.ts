@@ -21,6 +21,7 @@ import { TransmissionSchema } from '../enums/transmission';
 export const SearchResultSchema = z.object({
   listingId: z.string().min(1),
   vehicleId: z.string().min(1),
+  verifiedVehicle: z.boolean().optional(),
 
   pricePence: MoneyPenceSchema,
   title: z.string().min(1).nullable(),

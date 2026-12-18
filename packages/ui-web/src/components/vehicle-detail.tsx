@@ -11,6 +11,7 @@ import {
 } from '@vehicles-marketplace/utils';
 import { PhotoViewer } from './photo-viewer';
 import { Button } from './button';
+import { Badge } from './badge';
 import { Input } from './input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs';
 import { SpecRows } from './spec-rows';
@@ -57,6 +58,15 @@ export function VehicleDetail({
           <h1 className="text-3xl font-semibold">
             {d.listing.title ?? `${d.make?.name ?? ''} ${d.derivative?.name ?? 'Vehicle'}`}
           </h1>
+          {d.vehicle.verifiedVehicle && (
+            <div className="space-y-1">
+              <Badge variant="success">Verified Vehicle</Badge>
+              <p className="text-sm text-textMuted">
+                The badge covers registration and MOT mileage. A provenance report covers finance,
+                theft and insurance write-offs.
+              </p>
+            </div>
+          )}
           <p className="text-3xl font-bold">{money(d.listing.pricePence)}</p>
           <p>
             {d.vehicle.mileageMiles.toLocaleString('en-GB')} miles ·{' '}
@@ -75,6 +85,11 @@ export function VehicleDetail({
             {d.sellerSummary.displayName} ·{' '}
             {d.sellerSummary.type === 'DEALER' ? 'Trade seller' : 'Private seller'}
           </p>
+          {d.sellerSummary.verifiedSeller && (
+            <Badge variant="success" title="Email and phone confirmed">
+              Verified Seller
+            </Badge>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {savedAction ?? (
               <>

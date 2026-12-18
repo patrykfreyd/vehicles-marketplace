@@ -75,21 +75,39 @@ export async function listingFacts(listingId: string) {
   };
 }
 
-export function mileageConsistency(
-  tests: Array<{ testDate: string; odometerValue: number | null; odometerUnit: string | null }>,
-  currentMiles: number,
-) {
-  const readings = [...tests]
-    .sort((a, b) => a.testDate.localeCompare(b.testDate))
-    .flatMap((t) => {
-      if (t.odometerValue === null) return [];
-      if (t.odometerUnit === 'MI') return [t.odometerValue];
-      if (t.odometerUnit === 'KM') return [t.odometerValue / 1.609344];
-      return [];
-    });
+type MotReading = {
+  testDate: string | Date;
+  odometerValue: number | null;
+  odometerUnit: string | null;
+  testId?: string;
+};
+
+export function mileageConsistency(tests: MotReading[], currentMiles: number) {
+  const readings = tests
+    .flatMap(({ testDate, testId, odometerValue, odometerUnit }) => {
+      if (odometerValue === null || (odometerUnit !== 'MI' && odometerUnit !== 'KM')) return [];
+      return [
+        {
+          time: testDate instanceof Date ? testDate.getTime() : Date.parse(testDate),
+          id: testId ?? '',
+          miles: odometerUnit === 'KM' ? odometerValue / 1.609344 : odometerValue,
+          unit: odometerUnit,
+        },
+      ];
+    })
+    .sort((a, b) => a.time - b.time || a.id.localeCompare(b.id));
   if (!readings.length) return 'INSUFFICIENT_DATA' as const;
-  readings.push(currentMiles);
-  return readings.some((value, index) => index > 0 && value + 1 < readings[index - 1]!)
-    ? ('DECREASE_DETECTED' as const)
-    : ('NO_DECREASE_DETECTED' as const);
+  readings.push({ time: Infinity, id: '', miles: currentMiles, unit: 'MI' });
+  const decreased = readings.some((reading, index) => {
+    const previous = readings[index - 1];
+    if (!previous) return false;
+    // Whole-unit readings can round differently when the odometer unit changes.
+    const tolerance = reading.unit === previous.unit ? 0 : 1;
+    return reading.miles + tolerance < previous.miles;
+  });
+  return decreased ? ('DECREASE_DETECTED' as const) : ('NO_DECREASE_DETECTED' as const);
+}
+
+export function hasConsistentMileage(tests: MotReading[], currentMiles: number) {
+  return mileageConsistency(tests, currentMiles) === 'NO_DECREASE_DETECTED';
 }

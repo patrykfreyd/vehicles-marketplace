@@ -11,7 +11,8 @@ import {
   Optional,
 } from '@nestjs/common';
 import { db, type Vehicle as VehicleRow } from '@vehicles-marketplace/db';
-import { createId } from '@vehicles-marketplace/utils';
+import { createId, isVerifiedVehicle } from '@vehicles-marketplace/utils';
+import { hasConsistentMileage } from '@vehicles-marketplace/vehicle-intelligence';
 import { DetailJobsService } from '../listings/detail-jobs.service';
 import type {
   AddVehicleEquipmentRequest,
@@ -62,6 +63,7 @@ export class VehiclesService {
         derivativeId: derivative.id,
         vehicleLookupId: lookup.id,
         registration: lookup.registration,
+        registrationVerified: lookup.registrationVerified,
         dvlaTaxStatus: lookup.dvlaTaxStatus,
         dvlaMotStatus: lookup.dvlaMotStatus,
         dvlaMotExpiryDate: lookup.dvlaMotExpiryDate,
@@ -105,7 +107,7 @@ export class VehiclesService {
           wizardMileageSet: patch.mileageMiles === undefined ? undefined : true,
         },
       });
-      return tx.vehicle.update({
+      const vehicle = await tx.vehicle.update({
         where: { id: vehicleId },
         data: {
           firstRegisteredAt: patch.firstRegisteredAt
@@ -133,6 +135,15 @@ export class VehiclesService {
           writeOffCategory: patch.writeOffCategory,
         },
       });
+      if (patch.mileageMiles === undefined || !vehicle.motFetchedAt) return vehicle;
+      // The update holds the same vehicle row lock used by the MOT worker.
+      const tests = await tx.vehicleMotHistory.findMany({
+        where: { vehicleId },
+        select: { testId: true, testDate: true, odometerValue: true, odometerUnit: true },
+      });
+      const mileageConsistencyFlag = hasConsistentMileage(tests, vehicle.mileageMiles);
+      if (mileageConsistencyFlag === vehicle.mileageConsistencyFlag) return vehicle;
+      return tx.vehicle.update({ where: { id: vehicleId }, data: { mileageConsistencyFlag } });
     });
 
     await this.refreshDetail(vehicleId);
@@ -288,6 +299,7 @@ export class VehiclesService {
       derivativeId: vehicle.derivativeId,
       vehicleLookupId: vehicle.vehicleLookupId,
       registration: vehicle.registration,
+      verifiedVehicle: isVerifiedVehicle(vehicle),
       firstRegisteredAt: vehicle.firstRegisteredAt ? vehicle.firstRegisteredAt.toISOString() : null,
       mileageMiles: vehicle.mileageMiles,
       ownersCount: vehicle.ownersCount,

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { searchFilterSummary } from '@vehicles-marketplace/utils';
 import { CompareLink, CompareToggle } from './compare-selection';
-import { Button, Input, showToast } from '@vehicles-marketplace/ui-web';
+import { Badge, Button, Input, showToast } from '@vehicles-marketplace/ui-web';
 import {
   AiMessageResponseSchema,
   SearchRequestSchema,
@@ -49,7 +49,7 @@ function SearchForm({
   const [message, setMessage] = useState('');
   const [conversation, setConversation] = useState<Array<{ role: string; text: string }>>([]);
   const [answer, setAnswer] = useState<AiMessageResponse>();
-  const [filters, setFilters] = useState<AiSearchFilter>({});
+  const [filters, setFilters] = useState<AiSearchFilter & { verifiedOnly?: boolean }>({});
   const [regularResults, setRegularResults] = useState<SearchResponse>();
   const [busy, setBusy] = useState(false);
   const [savedSearchName, setSavedSearchName] = useState('');
@@ -328,6 +328,16 @@ function SearchForm({
                     }
                   />
                 </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={filters.verifiedOnly ?? false}
+                    onChange={(event) =>
+                      setFilters({ ...filters, verifiedOnly: event.target.checked || undefined })
+                    }
+                  />
+                  Verified vehicles only
+                </label>
                 <Button
                   type="button"
                   variant="secondary"
@@ -437,6 +447,7 @@ function SearchForm({
                 {car.makeName} {car.modelName} {car.derivativeName}
               </Link>
             </h2>
+            {car.verifiedVehicle && <Badge variant="success">Verified Vehicle</Badge>}
             <p>
               £{(car.pricePence / 100).toLocaleString('en-GB')} ·{' '}
               {car.mileageMiles.toLocaleString('en-GB')} miles

@@ -88,6 +88,7 @@ describe.skipIf(!canRunAgainstRealDb)('VehiclesService', () => {
         requestedByUserId: ownerId,
         selectedDerivativeId: approvedDerivativeId,
         matchedManually: true,
+        registrationVerified: true,
         dvlaTaxStatus: 'Taxed',
         dvlaMotStatus: 'Valid',
       },
@@ -135,6 +136,11 @@ describe.skipIf(!canRunAgainstRealDb)('VehiclesService', () => {
     expect(vehicle.ownerId).toBe(ownerId);
     expect(vehicle.derivativeId).toBe(approvedDerivativeId);
     expect(vehicle.registration).toBe('YA22XYZ');
+    expect(vehicle.verifiedVehicle).toBe(false);
+    expect(await db.vehicle.findUnique({ where: { id: vehicle.id } })).toMatchObject({
+      registrationVerified: true,
+      mileageConsistencyFlag: false,
+    });
     expect(vehicle.dvlaTaxStatus).toBe('Taxed');
     expect(vehicle.equipment).toEqual([]);
     expect(vehicle.modifications).toEqual([]);
@@ -210,6 +216,28 @@ describe.skipIf(!canRunAgainstRealDb)('VehiclesService', () => {
       const vehicle = await createVehicle();
       const updated = await service.update(user(ownerId), vehicle.id, { mileageMiles: 15_000 });
       expect(updated.mileageMiles).toBe(15_000);
+    });
+
+    it('rechecks cached MOT readings immediately when declared mileage changes', async () => {
+      const vehicle = await createVehicle();
+      await db.vehicle.update({ where: { id: vehicle.id }, data: { motFetchedAt: new Date() } });
+      await db.vehicleMotHistory.create({
+        data: {
+          id: createId('mot'),
+          vehicleId: vehicle.id,
+          testId: 'mileage-fixture',
+          testDate: new Date('2025-01-01'),
+          result: 'PASS',
+          odometerValue: 13000,
+          odometerUnit: 'MI',
+        },
+      });
+      expect(
+        (await service.update(user(ownerId), vehicle.id, { mileageMiles: 14_000 })).verifiedVehicle,
+      ).toBe(true);
+      expect(
+        (await service.update(user(ownerId), vehicle.id, { mileageMiles: 12_999 })).verifiedVehicle,
+      ).toBe(false);
     });
 
     it('lets an admin update a vehicle they do not own', async () => {

@@ -3,6 +3,7 @@ import { db, Prisma } from '@vehicles-marketplace/db';
 import { researchDerivativePath } from '@vehicles-marketplace/catalogue-types';
 import type { StorageService } from '@vehicles-marketplace/storage';
 import type { PublicListingPage } from '@vehicles-marketplace/validation';
+import { isVerifiedSeller, isVerifiedVehicle } from '@vehicles-marketplace/utils';
 import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 
 const visibleStatus = { in: ['LIVE', 'RESERVED'] as ['LIVE', 'RESERVED'] };
@@ -24,6 +25,7 @@ export class PublicPagesService {
         status: true,
         pricePence: true,
         locationPostcodeArea: true,
+        seller: { select: { emailVerified: true, phoneVerified: true } },
         media: {
           where: { status: 'DONE' },
           orderBy: [{ isCoverPhoto: 'desc' }, { position: 'asc' }, { id: 'asc' }],
@@ -32,6 +34,9 @@ export class PublicPagesService {
         vehicle: {
           select: {
             mileageMiles: true,
+            registrationVerified: true,
+            mileageConsistencyFlag: true,
+            manualVerificationOverride: true,
             firstRegisteredAt: true,
             derivative: {
               select: {
@@ -67,6 +72,8 @@ export class PublicPagesService {
       title: listing.title ?? (derivative ? `${make} ${derivative.name}` : 'Used car for sale'),
       description: listing.description,
       status: listing.status,
+      verifiedVehicle: isVerifiedVehicle(vehicle),
+      verifiedSeller: isVerifiedSeller(listing.seller),
       pricePence: listing.pricePence,
       location: listing.locationPostcodeArea,
       images: listing.media.map((item) =>
