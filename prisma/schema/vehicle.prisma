@@ -54,6 +54,9 @@ model Vehicle {
   vehicleLookup   VehicleLookup? @relation(fields: [vehicleLookupId], references: [id])
 
   registration      String
+  registrationVerified Boolean @default(false) @map("registration_verified")
+  mileageConsistencyFlag Boolean @default(false) @map("mileage_consistency_flag")
+  manualVerificationOverride Boolean? @map("manual_verification_override")
   firstRegisteredAt DateTime? @map("first_registered_at")
   mileageMiles      Int       @map("mileage_miles")
   ownersCount       Int?      @map("owners_count")

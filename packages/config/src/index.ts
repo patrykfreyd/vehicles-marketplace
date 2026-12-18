@@ -71,6 +71,26 @@ export const EnvSchema = z.object({
   EMAIL_FROM: z.string().default('Vehicles Marketplace <no-reply@example.co.uk>'),
   EXPO_PUSH_ACCESS_TOKEN: z.string().default(''),
 
+  TWILIO_ACCOUNT_SID: z
+    .string()
+    .regex(/^(?:AC[0-9a-f]{32})?$/i)
+    .default(''),
+  TWILIO_AUTH_TOKEN: z.string().default(''),
+  TWILIO_VERIFY_SERVICE_SID: z
+    .string()
+    .regex(/^(?:VA[0-9a-f]{32})?$/i)
+    .default(''),
+  DEALERPRICING_PROVENANCE_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  DEALERPRICING_API_KEY: z.string().default(''),
+  STRIPE_IDENTITY_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  STRIPE_IDENTITY_SECRET_KEY: z.string().default(''),
+
   // --- Plan 09 (Catalogue Import Tooling & Admin) ---
   // `catalogue enrich`'s AiClient wrapper (§3) — provisionally OpenAI, kept
   // behind that interface so swapping providers later (Plan 14 AI Search)

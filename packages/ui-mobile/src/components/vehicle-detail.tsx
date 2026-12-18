@@ -55,6 +55,15 @@ export function VehicleDetail({
       <Text accessibilityRole="header" style={heading}>
         {d.listing.title ?? `${d.make?.name ?? ''} ${d.derivative?.name ?? 'Vehicle'}`}
       </Text>
+      {d.vehicle.verifiedVehicle && (
+        <View>
+          <Text style={text}>✓ Verified Vehicle</Text>
+          <Text style={text}>
+            The badge covers registration and MOT mileage. A provenance report covers finance, theft
+            and insurance write-offs.
+          </Text>
+        </View>
+      )}
       <Text style={heading}>{money(d.listing.pricePence)}</Text>
       <Text style={text}>
         {preview ? 'LIVE' : d.listing.status} · {d.vehicle.mileageMiles.toLocaleString('en-GB')}{' '}
@@ -68,6 +77,9 @@ export function VehicleDetail({
       <View
         style={rnStyle({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 })}
       >
+        {d.sellerSummary.verifiedSeller && (
+          <Text style={text}>✓ Verified Seller · Email and phone confirmed</Text>
+        )}
         {savedAction ?? (
           <>
             <Button disabled variant="secondary">

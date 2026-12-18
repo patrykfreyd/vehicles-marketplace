@@ -1716,6 +1716,134 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/users/me/phone': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['UserVerificationController_phoneStatus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/me/phone/verify-request': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['UserVerificationController_requestPhone'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/me/phone/verify-confirm': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['UserVerificationController_confirmPhone'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/me/identity': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['UserVerificationController_identityStatus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/users/me/identity/session': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['UserVerificationController_startIdentity'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/vehicle-verification/provenance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['VehicleVerificationController_provenance'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/vehicle-verification/decode': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['VehicleVerificationController_decode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/vehicle-verification/{vehicleId}/override': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['VehicleVerificationController_override'];
+    trace?: never;
+  };
   '/api/v1/{path}': {
     parameters: {
       query?: never;
@@ -2041,6 +2169,7 @@ export interface components {
       id: string;
       vehicleId: string;
       vehicle: {
+        verifiedVehicle?: boolean;
         id: string;
         ownerId: string;
         derivativeId: string | null;
@@ -2139,6 +2268,7 @@ export interface components {
         id: string;
         vehicleId: string;
         vehicle: {
+          verifiedVehicle?: boolean;
           id: string;
           ownerId: string;
           derivativeId: string | null;
@@ -2254,6 +2384,7 @@ export interface components {
         id: string;
         vehicleId: string;
         vehicle: {
+          verifiedVehicle?: boolean;
           id: string;
           ownerId: string;
           derivativeId: string | null;
@@ -2348,6 +2479,7 @@ export interface components {
         }[];
       };
       vehicle: {
+        verifiedVehicle?: boolean;
         id: string;
         ownerId: string;
         derivativeId: string | null;
@@ -2533,6 +2665,7 @@ export interface components {
       /** @enum {string} */
       mileageConsistency: 'NO_DECREASE_DETECTED' | 'DECREASE_DETECTED' | 'INSUFFICIENT_DATA';
       sellerSummary: {
+        verifiedSeller?: boolean;
         displayName: string;
         /** @enum {string} */
         type: 'PRIVATE' | 'DEALER';
@@ -2565,6 +2698,7 @@ export interface components {
       items: {
         listingId: string;
         vehicleId: string;
+        verifiedVehicle?: boolean;
         pricePence: number;
         title: string | null;
         thumbnailUrl: string | null;
@@ -2630,6 +2764,7 @@ export interface components {
         id: string;
         vehicleId: string;
         vehicle: {
+          verifiedVehicle?: boolean;
           id: string;
           ownerId: string;
           derivativeId: string | null;
@@ -2786,6 +2921,7 @@ export interface components {
       writeOffCategory?: 'CAT_A' | 'CAT_B' | 'CAT_S' | 'CAT_N';
     };
     VehicleDto_Output: {
+      verifiedVehicle?: boolean;
       id: string;
       ownerId: string;
       derivativeId: string | null;
@@ -2968,6 +3104,7 @@ export interface components {
     };
     SearchRequestDto: {
       query?: string;
+      verifiedOnly?: boolean;
       makeIds?: string[];
       modelIds?: string[];
       generationIds?: string[];
@@ -3034,6 +3171,7 @@ export interface components {
       items: {
         listingId: string;
         vehicleId: string;
+        verifiedVehicle?: boolean;
         pricePence: number;
         title: string | null;
         thumbnailUrl: string | null;
@@ -3771,6 +3909,7 @@ export interface components {
       items: {
         listingId: string;
         vehicleId: string;
+        verifiedVehicle?: boolean;
         pricePence: number;
         title: string | null;
         thumbnailUrl: string | null;
@@ -3873,6 +4012,7 @@ export interface components {
       items: {
         listingId: string;
         vehicleId: string;
+        verifiedVehicle?: boolean;
         pricePence: number;
         title: string | null;
         thumbnailUrl: string | null;
@@ -3946,6 +4086,7 @@ export interface components {
       items: {
         listingId: string;
         vehicleId: string;
+        verifiedVehicle?: boolean;
         pricePence: number;
         title: string | null;
         thumbnailUrl: string | null;
@@ -3999,6 +4140,7 @@ export interface components {
       items: {
         listingId: string;
         vehicleId: string;
+        verifiedVehicle?: boolean;
         pricePence: number;
         title: string | null;
         thumbnailUrl: string | null;
@@ -4059,6 +4201,7 @@ export interface components {
         items: {
           listingId: string;
           vehicleId: string;
+          verifiedVehicle?: boolean;
           pricePence: number;
           title: string | null;
           thumbnailUrl: string | null;
@@ -4117,6 +4260,7 @@ export interface components {
       items: {
         listingId: string;
         vehicleId: string;
+        verifiedVehicle?: boolean;
         pricePence: number;
         title: string | null;
         thumbnailUrl: string | null;
@@ -4180,6 +4324,7 @@ export interface components {
         name: string;
         filters: {
           query?: string;
+          verifiedOnly?: boolean;
           makeIds?: string[];
           modelIds?: string[];
           generationIds?: string[];
@@ -4252,6 +4397,7 @@ export interface components {
       name: string;
       filters: {
         query?: string;
+        verifiedOnly?: boolean;
         makeIds?: string[];
         modelIds?: string[];
         generationIds?: string[];
@@ -4320,6 +4466,7 @@ export interface components {
       name: string;
       filters: {
         query?: string;
+        verifiedOnly?: boolean;
         makeIds?: string[];
         modelIds?: string[];
         generationIds?: string[];
@@ -4395,6 +4542,7 @@ export interface components {
       items: {
         listingId: string;
         vehicleId: string;
+        verifiedVehicle?: boolean;
         pricePence: number;
         title: string | null;
         thumbnailUrl: string | null;
@@ -4577,6 +4725,7 @@ export interface components {
         items: {
           listingId: string;
           vehicleId: string;
+          verifiedVehicle?: boolean;
           pricePence: number;
           title: string | null;
           thumbnailUrl: string | null;
@@ -4633,6 +4782,7 @@ export interface components {
         listing: {
           listingId: string;
           vehicleId: string;
+          verifiedVehicle?: boolean;
           pricePence: number;
           title: string | null;
           thumbnailUrl: string | null;
@@ -4700,6 +4850,7 @@ export interface components {
       }[];
       search?: {
         query?: string;
+        verifiedOnly?: boolean;
         makeIds?: string[];
         modelIds?: string[];
         generationIds?: string[];
@@ -4874,6 +5025,8 @@ export interface components {
       description: string | null;
       /** @enum {string} */
       status: 'LIVE' | 'RESERVED';
+      verifiedVehicle?: boolean;
+      verifiedSeller?: boolean;
       pricePence: number;
       location: string | null;
       images: string[];
@@ -5115,6 +5268,67 @@ export interface components {
         enquired: number;
         requestedViewing: number;
       }[];
+    };
+    PhoneStatusDto_Output: {
+      available: boolean;
+      phoneVerified: boolean;
+      verifiedSeller: boolean;
+      phoneLastFour: string | null;
+    };
+    PhoneRequestDto: {
+      phoneNumber: string;
+    };
+    PhoneConfirmDto: {
+      code: string;
+    };
+    IdentityStatusDto_Output: {
+      /** @enum {string} */
+      status: 'not_started' | 'requires_input' | 'processing' | 'verified' | 'canceled';
+      liveMode: boolean[];
+    };
+    IdentitySessionDto_Output: {
+      /** @enum {string} */
+      status: 'not_started' | 'requires_input' | 'processing' | 'verified' | 'canceled';
+      liveMode: boolean[];
+      url: string | null;
+    };
+    VehicleHistoryRequestDto: {
+      registration?: string;
+      vin?: string;
+    };
+    ProvenanceResultDto_Output: {
+      registration: string | null;
+      vin: string | null;
+      checkedAt: string | null;
+      outstandingFinance: boolean[];
+      stolen: boolean[];
+      policeMarkedStolen: boolean[];
+      insurerTheftRecorded: boolean[];
+      writtenOff: boolean[];
+      writeOffCategory: string | null;
+      writeOffRecords:
+        | {
+            category: string | null;
+            lossDate: string | null;
+            status: string | null;
+          }[]
+        | null;
+      sandbox: boolean;
+    };
+    VehicleDecodeResultDto_Output: {
+      registration: string | null;
+      vin: string | null;
+      make: string | null;
+      model: string | null;
+      year: number | null;
+      v5cIssueDates: string[] | null;
+      sandbox: boolean;
+    };
+    OverrideDto: {
+      override: boolean[];
+    };
+    VehicleVerificationStatusDto_Output: {
+      verifiedVehicle: boolean;
     };
   };
   responses: never;
@@ -7964,6 +8178,178 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AttributionReportDto_Output'];
+        };
+      };
+    };
+  };
+  UserVerificationController_phoneStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PhoneStatusDto_Output'];
+        };
+      };
+    };
+  };
+  UserVerificationController_requestPhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PhoneRequestDto'];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  UserVerificationController_confirmPhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PhoneConfirmDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PhoneStatusDto_Output'];
+        };
+      };
+    };
+  };
+  UserVerificationController_identityStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdentityStatusDto_Output'];
+        };
+      };
+    };
+  };
+  UserVerificationController_startIdentity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdentitySessionDto_Output'];
+        };
+      };
+    };
+  };
+  VehicleVerificationController_provenance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VehicleHistoryRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProvenanceResultDto_Output'];
+        };
+      };
+    };
+  };
+  VehicleVerificationController_decode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VehicleHistoryRequestDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VehicleDecodeResultDto_Output'];
+        };
+      };
+    };
+  };
+  VehicleVerificationController_override: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        vehicleId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OverrideDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VehicleVerificationStatusDto_Output'];
         };
       };
     };

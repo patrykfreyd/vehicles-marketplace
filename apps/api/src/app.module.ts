@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DiscoverModule } from './modules/discover/discover.module';
+import { TrustVerificationModule } from './modules/trust-verification/trust-verification.module';
 import { BullModule } from '@nestjs/bullmq';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -86,6 +87,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
     VehicleLookupModule,
     VehiclesModule,
     AnalyticsModule,
+    TrustVerificationModule,
     // Wildcard fallback — must stay last so every real module's routes are
     // matched first (see NotFoundFallbackController for why it exists).
     NotFoundFallbackModule,

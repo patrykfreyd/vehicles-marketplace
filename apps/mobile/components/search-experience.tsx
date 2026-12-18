@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { searchFilterSummary } from '@vehicles-marketplace/utils';
 import { CompareLink, CompareToggle } from './compare-selection';
 import { Link } from 'expo-router';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, Switch, Text, View } from 'react-native';
 import { Button, Input, rnStyle, showToast } from '@vehicles-marketplace/ui-mobile';
 import {
   AiMessageResponseSchema,
@@ -50,7 +50,7 @@ function SearchForm({
   const [message, setMessage] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [answer, setAnswer] = useState<AiMessageResponse>();
-  const [filters, setFilters] = useState<AiSearchFilter>({});
+  const [filters, setFilters] = useState<AiSearchFilter & { verifiedOnly?: boolean }>({});
   const [regularResults, setRegularResults] = useState<SearchResponse>();
   const [busy, setBusy] = useState(false);
   const [savedSearchName, setSavedSearchName] = useState('');
@@ -300,6 +300,16 @@ function SearchForm({
                       setFilters({ ...filters, maxMileage: value ? Number(value) : undefined })
                     }
                   />
+                  <View style={rnStyle({ flexDirection: 'row', alignItems: 'center', gap: 8 })}>
+                    <Text>Verified vehicles only</Text>
+                    <Switch
+                      accessibilityLabel="Verified vehicles only"
+                      value={filters.verifiedOnly ?? false}
+                      onValueChange={(value) =>
+                        setFilters({ ...filters, verifiedOnly: value || undefined })
+                      }
+                    />
+                  </View>
                   <Button
                     variant="secondary"
                     disabled={busy}
@@ -397,6 +407,7 @@ function SearchForm({
               {car.makeName} {car.modelName} {car.derivativeName}
             </Link>
           </Text>
+          {car.verifiedVehicle && <Text>✓ Verified Vehicle</Text>}
           <Text>
             £{(car.pricePence / 100).toLocaleString('en-GB')} ·{' '}
             {car.mileageMiles.toLocaleString('en-GB')} miles

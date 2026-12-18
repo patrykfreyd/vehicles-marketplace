@@ -49,6 +49,7 @@ export default function HomeScreen() {
       {session ? <Link href="/my-adverts">My Adverts</Link> : null}
       <CompareLink always />
       {session ? <Link href="/saved">My Garage</Link> : null}
+      {session ? <Link href="./verify-phone">Verify mobile number</Link> : null}
       <Link href="/dev-components" style={{ marginTop: 12, color: '#2151FF' } as TextStyle}>
         Component demo
       </Link>

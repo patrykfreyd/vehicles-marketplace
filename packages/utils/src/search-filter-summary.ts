@@ -26,6 +26,7 @@ const labels: Record<string, string> = {
 /** Customer-facing labels shared by web and mobile filter summaries. */
 export function searchFilterSummary(filters: Record<string, unknown>): string[] {
   return Object.entries(filters).flatMap(([key, value]) => {
+    if (key === 'verifiedOnly') return value === true ? ['Verified vehicles only'] : [];
     if (value === undefined || value === null || (Array.isArray(value) && !value.length)) return [];
     const formatted = Array.isArray(value)
       ? value.map((v: unknown) => String(v).replace(/[_-]/g, ' ')).join(', ')

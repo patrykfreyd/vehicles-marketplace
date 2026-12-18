@@ -40,6 +40,7 @@ const TRIGRAM_SIMILARITY_THRESHOLD = 0.2;
 interface SearchRow {
   listing_id: string;
   vehicle_id: string;
+  verified_vehicle: boolean;
   price_pence: number;
   title: string | null;
   status: string;
@@ -87,6 +88,10 @@ export type ComparableFilters = Pick<
   | 'maxYear'
 >;
 const publicVisibility = Prisma.sql`listings.status IN ('LIVE', 'RESERVED')`;
+const verifiedVehicle = Prisma.sql`COALESCE(
+  vehicles.manual_verification_override,
+  vehicles.registration_verified AND vehicles.mileage_consistency_flag
+)`;
 
 @Injectable()
 export class SearchService {
@@ -112,6 +117,7 @@ export class SearchService {
         SELECT
           listings.id AS listing_id,
           listings.vehicle_id AS vehicle_id,
+          ${verifiedVehicle} AS verified_vehicle,
           listings.price_pence AS price_pence,
           listings.title AS title,
           listings.status AS status,
@@ -230,6 +236,7 @@ export class SearchService {
       // Plan 09 §6's rule — only an approved derivative is searchable.
       Prisma.sql`derivatives.status = 'APPROVED'`,
     ];
+    if (input.verifiedOnly) conditions.push(verifiedVehicle);
 
     if (input.query) {
       conditions.push(this.buildFreeTextCondition(input.query));
@@ -412,6 +419,7 @@ export class SearchService {
     return {
       listingId: row.listing_id,
       vehicleId: row.vehicle_id,
+      verifiedVehicle: row.verified_vehicle,
       pricePence: row.price_pence,
       title: row.title,
       thumbnailUrl: row.thumbnail_path ? this.storage.getUrl(row.thumbnail_path) : null,

@@ -17,6 +17,12 @@ model User {
   id            String   @id
   email         String   @unique
   emailVerified Boolean  @default(false) @map("email_verified")
+  phoneNumber String? @map("phone_number")
+  phoneVerified Boolean @default(false) @map("phone_verified")
+  pendingPhoneNumber String? @map("pending_phone_number")
+  pendingPhoneVerificationSid String? @map("pending_phone_verification_sid")
+  pendingPhoneVerificationExpiresAt DateTime? @map("pending_phone_verification_expires_at")
+  stripeIdentitySessionId String? @map("stripe_identity_session_id")
   displayName   String?  @map("display_name")
   image         String?  @map("image_url")
   isAdmin       Boolean  @default(false) @map("is_admin")

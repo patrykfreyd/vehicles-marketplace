@@ -26,6 +26,9 @@ export function HomeAccount() {
           <Link href="/my-adverts" className="underline">
             My Adverts
           </Link>
+          <Link href="/verify-phone" className="underline">
+            Verify mobile number
+          </Link>
           <span className="text-sm text-textMuted">Signed in as {session.user.email}</span>
           <Button variant="secondary" onClick={() => void authClient.signOut()}>
             Log out

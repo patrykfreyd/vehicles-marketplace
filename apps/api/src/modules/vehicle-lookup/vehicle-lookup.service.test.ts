@@ -6,7 +6,7 @@
  * Competition xDrive above the F82 derivative.
  */
 import { NotFoundException } from '@nestjs/common';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@vehicles-marketplace/db';
 import {
   FakeDvlaClient,
@@ -16,6 +16,7 @@ import {
   FIXTURE_UNMATCHED_MAKE_TEXT,
 } from './dvla/dvla-client.fake';
 import { VehicleLookupService } from './vehicle-lookup.service';
+import { DvlaHttpClient } from './dvla/dvla-client.http';
 
 const canRunAgainstRealDb = process.env.API_TEST_HAS_REAL_DB === 'true';
 
@@ -101,6 +102,32 @@ describe.skipIf(!canRunAgainstRealDb)('VehicleLookupService', () => {
     expect(stored?.requestedByUserId).toBe(userId);
     expect(stored?.registration).toBe(FIXTURE_FOUND_REGISTRATION);
     expect(stored?.dvlaRawResponse).toBeTruthy();
+    expect(stored?.registrationVerified).toBe(false);
+  });
+
+  it('records verification from a successful VES response', async () => {
+    const local = new VehicleLookupService(
+      new DvlaHttpClient({ apiKey: 'fixture', baseUrl: 'https://example.test/dvla' }),
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json({
+          registrationNumber: 'AB12CDE',
+          make: 'BMW',
+          yearOfManufacture: 2022,
+          engineCapacity: 2993,
+        }),
+      ),
+    );
+    try {
+      const result = await local.lookupByRegistration(userId, 'AB12 CDE');
+      expect(await db.vehicleLookup.findUnique({ where: { id: result.id } })).toMatchObject({
+        registrationVerified: true,
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('throws NotFoundException for the fixture "not found" registration, without creating a row', async () => {

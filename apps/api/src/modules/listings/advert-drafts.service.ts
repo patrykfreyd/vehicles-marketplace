@@ -64,6 +64,7 @@ export class AdvertDraftsService {
               ownerId: user.id,
               vehicleLookupId: lookup?.id,
               registration: lookup?.registration ?? '',
+              registrationVerified: lookup?.registrationVerified ?? false,
               derivativeId: derivative?.id,
               mileageMiles: 0,
               dvlaTaxStatus: lookup?.dvlaTaxStatus,
@@ -145,7 +146,17 @@ export class AdvertDraftsService {
       }
       await tx.vehicle.update({
         where: { id: row.vehicleId },
-        data: { registration, derivativeId },
+        data: {
+          registration,
+          derivativeId,
+          ...(vehicle.registration !== registration && {
+            registrationVerified: false,
+            motFetchedAt: null,
+            mileageConsistencyFlag: false,
+            manualVerificationOverride: null,
+            motHistory: { deleteMany: {} },
+          }),
+        },
       });
       if (vehicle.derivativeId !== derivativeId || row.wizardStep === 'vehicle') {
         await tx.listing.update({

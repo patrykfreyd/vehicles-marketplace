@@ -34,6 +34,7 @@ export const VehicleModificationItemSchema = z.object({
 export type VehicleModificationItem = z.infer<typeof VehicleModificationItemSchema>;
 
 export const VehicleSchema = z.object({
+  verifiedVehicle: z.boolean().optional(),
   id: z.string().min(1),
   ownerId: z.string().min(1),
   derivativeId: z.string().min(1).nullable(),
