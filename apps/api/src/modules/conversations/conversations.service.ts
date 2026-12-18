@@ -16,6 +16,7 @@ import type { ConversationMessage, ConversationSummary } from '@vehicles-marketp
 import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 import { isHeicMimeType } from '../media/media.constants';
 import { NotificationsService } from '../notifications/notifications.service';
+import { blockPair, lockBlockPair, requireUnblocked } from '../moderation/blocking';
 import { conversationParticipant, requireConversation } from './conversation-access';
 import {
   appendMessage,
@@ -58,6 +59,7 @@ function toConversation(
     listingTitle:
       row.listing.title?.trim() || row.listing.vehicle.derivative?.name || 'Vehicle listing',
     role: isBuyer ? 'buyer' : 'seller',
+    participantId: isBuyer ? row.sellerId : row.buyerId,
     participantName:
       (isBuyer ? row.seller : row.buyer).displayName || (isBuyer ? 'Seller' : 'Buyer'),
     lastMessage: row.messages[0] ? toMessage(row.messages[0]) : null,
@@ -104,7 +106,10 @@ export class ConversationsService {
     const where = { listingId_buyerId: { listingId, buyerId: userId } };
     const include = conversationInclude(userId);
     const existing = await db.conversation.findUnique({ where, include });
-    if (existing) return toConversation(existing, userId);
+    if (existing) {
+      await requireUnblocked(existing.buyerId, existing.sellerId);
+      return toConversation(existing, userId);
+    }
 
     const listing = await db.listing.findFirst({
       where: { id: listingId, status: { in: ['LIVE', 'RESERVED'] } },
@@ -115,16 +120,29 @@ export class ConversationsService {
       throw new BadRequestException('You cannot message your own advert.');
 
     // A native ON CONFLICT handles repeat clicks and concurrent starts.
-    await db.conversation.createMany({
-      data: { id: createId('conv'), listingId, buyerId: userId, sellerId: listing.sellerId },
-      skipDuplicates: true,
+    await db.$transaction(async (tx) => {
+      await lockBlockPair(tx, userId, listing.sellerId);
+      await requireUnblocked(userId, listing.sellerId, tx);
+      await tx.conversation.createMany({
+        data: { id: createId('conv'), listingId, buyerId: userId, sellerId: listing.sellerId },
+        skipDuplicates: true,
+      });
     });
     return toConversation(await db.conversation.findUniqueOrThrow({ where, include }), userId);
   }
 
   async list(userId: string) {
+    const visible = {
+      blocks: { none: { blockedUserId: userId } },
+      blockedBy: { none: { blockerId: userId } },
+    };
     const rows = await db.conversation.findMany({
-      where: { OR: [{ buyerId: userId }, { sellerId: userId, lastMessageAt: { not: null } }] },
+      where: {
+        OR: [
+          { buyerId: userId, seller: visible },
+          { sellerId: userId, lastMessageAt: { not: null }, buyer: visible },
+        ],
+      },
       orderBy: [
         { lastMessageAt: { sort: 'desc', nulls: 'last' } },
         { createdAt: 'desc' },
@@ -157,7 +175,13 @@ export class ConversationsService {
       take: PAGE_SIZE + 1,
     });
     return {
-      conversation: toConversation(conversation, userId),
+      conversation: {
+        ...toConversation(conversation, userId),
+        blocked: !!(await db.blockedUser.findFirst({
+          where: blockPair(conversation.buyerId, conversation.sellerId),
+          select: { id: true },
+        })),
+      },
       items: rows.slice(0, PAGE_SIZE).reverse().map(toMessage),
       nextCursor: rows.length > PAGE_SIZE ? rows[PAGE_SIZE - 1]?.id : undefined,
     };

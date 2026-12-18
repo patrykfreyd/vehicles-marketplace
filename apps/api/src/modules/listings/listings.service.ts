@@ -420,6 +420,8 @@ export class ListingsService {
     if (listing.sellerId !== currentUser.id && !currentUser.isAdmin) {
       throw new ForbiddenException('You do not have access to this listing');
     }
+    if (listing.status === 'SUSPENDED')
+      throw new ConflictException('This listing is suspended. Contact support.');
     return listing;
   }
 

@@ -41,7 +41,12 @@ export default function LoginPage() {
     if (error) {
       // §3: deliberately not `error.message` — wording must stay identical
       // whether the account exists or the password is wrong.
-      showToast('error', 'Incorrect email or password');
+      showToast(
+        'error',
+        error.message === 'Your account is suspended. Contact support at /support.'
+          ? 'Your account is suspended. Contact moderation support.'
+          : 'Incorrect email or password',
+      );
       return;
     }
     if (data?.token) void analytics.identify(data.user.id, 'LOGIN');
@@ -104,6 +109,9 @@ export default function LoginPage() {
               </Button>
             </form>
           </FormProvider>
+          <Link href="/support" className="mt-4 block text-center text-sm text-primary underline">
+            Suspended account? Contact moderation support
+          </Link>
           <p className="mt-4 text-center text-sm text-textMuted">
             Don&apos;t have an account?{' '}
             <Link href="/register" className="text-primary underline">

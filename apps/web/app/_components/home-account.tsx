@@ -14,6 +14,9 @@ export function HomeAccount() {
         AI Search
       </Link>
       <CompareLink always />
+      <Link href="/support" className="underline">
+        Moderation support
+      </Link>
       {session ? (
         <>
           <NotificationLink key={session.user.id} userId={session.user.id} />
@@ -25,6 +28,9 @@ export function HomeAccount() {
           </Link>
           <Link href="/my-adverts" className="underline">
             My Adverts
+          </Link>
+          <Link href="/blocked-users" className="underline">
+            Blocked users
           </Link>
           <Link href="/verify-phone" className="underline">
             Verify mobile number

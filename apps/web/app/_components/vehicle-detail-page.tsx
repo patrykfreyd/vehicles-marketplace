@@ -23,6 +23,7 @@ import {
 import { useSession } from '../_lib/auth-client';
 import { CollectionPicker } from './collection-picker';
 import { CompareLink, CompareToggle } from './compare-selection';
+import { ReportButton, BlockUserButton } from './moderation-actions';
 import { MessageSeller } from './message-seller';
 
 export function VehicleDetailPage({
@@ -166,6 +167,14 @@ function Detail({
         <p role="status">Loading vehicle…</p>
       ) : (
         <>
+          {detail.listing.status === 'SUSPENDED' && (
+            <p role="status">
+              This advert is suspended.{' '}
+              <Link href="/support" className="underline">
+                Contact support
+              </Link>
+            </p>
+          )}
           <VehicleDetail
             detail={detail}
             verified={verified}
@@ -191,7 +200,18 @@ function Detail({
             messageAction={
               detail.listing.sellerId !== userId &&
               ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
-                <MessageSeller listingId={id} recommendation={recommendation} />
+                <>
+                  <MessageSeller listingId={id} recommendation={recommendation} />
+                  <div className="flex flex-wrap gap-2">
+                    <ReportButton entityType="LISTING" entityId={id} label="Report listing" />
+                    <ReportButton
+                      entityType="USER"
+                      entityId={detail.listing.sellerId}
+                      label="Report seller"
+                    />
+                    <BlockUserButton userId={detail.listing.sellerId} />
+                  </div>
+                </>
               )
             }
             onAsk={async (question) => {

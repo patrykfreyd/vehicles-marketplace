@@ -322,6 +322,8 @@ const filters: { status: ListingStatus; label: string }[] = [
   { status: 'RESERVED', label: 'Reserved' },
   { status: 'PAUSED', label: 'Paused' },
   { status: 'SOLD', label: 'Sold' },
+  { status: 'ARCHIVED', label: 'Archived' },
+  { status: 'SUSPENDED', label: 'Suspended' },
 ];
 
 export function MyAdvertsPage() {
@@ -458,7 +460,14 @@ function Adverts() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                {status === 'DRAFT' ? (
+                {status === 'SUSPENDED' ? (
+                  <p className="text-sm">
+                    Suspended by moderation.{' '}
+                    <Link href="/support" className="underline">
+                      Contact support
+                    </Link>
+                  </p>
+                ) : status === 'DRAFT' ? (
                   verified && (
                     <>
                       <Link href={`/sell/${listing.id}`} className={buttonVariants({})}>

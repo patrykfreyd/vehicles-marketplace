@@ -47,6 +47,8 @@ export class SellerCoachService {
   async coach(userId: string, id: string): Promise<SellerCoach> {
     const { listing, score, coverage, completeness, comparableCount } =
       await this.performance.score(userId, id);
+    if (listing.status === 'SUSPENDED')
+      return { diagnosis: 'This advert is suspended. Contact support.', recommendations: [] };
     if (listing.status === 'SOLD' || listing.status === 'ARCHIVED')
       return {
         diagnosis: listing.status === 'SOLD' ? 'This advert is sold.' : 'This advert is archived.',

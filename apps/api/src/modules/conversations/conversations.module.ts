@@ -12,5 +12,6 @@ import { DraftReplyService } from './draft-reply.service';
   imports: [NotificationsModule, ViewingNotificationsModule],
   controllers: [ConversationsController, ArrangementsController],
   providers: [ConversationsGateway, ConversationsService, DraftReplyService, ArrangementsService],
+  exports: [ConversationsGateway],
 })
 export class ConversationsModule {}

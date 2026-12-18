@@ -42,6 +42,8 @@ export const ConversationSchema = z.object({
   listingTitle: z.string(),
   role: ConversationRoleSchema,
   participantName: z.string(),
+  participantId: id.optional(),
+  blocked: z.boolean().optional(),
   lastMessage: MessageSchema.nullable(),
   unreadCount: z.number().int().nonnegative(),
 });

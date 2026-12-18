@@ -67,14 +67,14 @@ export class DiscoverService {
 
   async feed(input: DiscoverRequest, userId?: string): Promise<DiscoverResponse> {
     const query = JSON.stringify([input.tab, input.originLatitude, input.originLongitude]);
-    let cursor: Cursor = { query, page: 1 };
+    let cursor: Cursor = { query, page: 1, userId };
     if (input.cursor) {
       const stored = await this.redis.get(`DISCOVER:${input.cursor}`);
       if (!stored) throw new BadRequestException('This feed expired. Refresh to see more cars.');
       cursor = JSON.parse(stored) as Cursor;
       if (cursor.query !== query)
         throw new BadRequestException('Refresh after changing feed or location.');
-      if (input.tab === 'FOR_YOU' && cursor.userId !== userId)
+      if (cursor.userId !== userId)
         throw new BadRequestException('Refresh after changing accounts.');
     } else if (input.tab === 'FOR_YOU') {
       cursor = {
@@ -99,12 +99,13 @@ export class DiscoverService {
         SELECT l.id FROM drops d JOIN listings l ON l.id = d.listing_id
         JOIN vehicles v ON v.id = l.vehicle_id JOIN derivatives der ON der.id = v.derivative_id
         WHERE l.status IN ('LIVE', 'RESERVED') AND der.status = 'APPROVED'
+        ${userId ? Prisma.sql`AND NOT EXISTS (SELECT 1 FROM blocked_users b WHERE b.blocker_id = ${userId} AND b.blocked_user_id = l.seller_id)` : Prisma.empty}
         ORDER BY d.drop_pence DESC, d.changed_at DESC, l.id ASC LIMIT ${CANDIDATE_LIMIT}
       `);
       cursor.ids = rows.map((r) => r.id);
     }
     const ids = cursor.ids?.slice((cursor.page - 1) * PAGE_SIZE, cursor.page * PAGE_SIZE);
-    const response = await this.results(input, cursor.page, ids);
+    const response = await this.results(input, cursor.page, ids, userId);
     const total = cursor.ids?.length ?? response.total;
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     let nextCursor: string | null = null;
@@ -145,7 +146,7 @@ export class DiscoverService {
   async homeRecommendations(userId?: string) {
     const { ids, algorithmVersion } = await this.personalization.rank(userId);
     const page = ids.slice(0, PAGE_SIZE);
-    const { items } = await this.results({ tab: 'FOR_YOU' }, 1, page);
+    const { items } = await this.results({ tab: 'FOR_YOU' }, 1, page, userId);
     return {
       items,
       recommendations: recommendationContexts(
@@ -158,7 +159,7 @@ export class DiscoverService {
     };
   }
 
-  private async results(input: DiscoverRequest, page: number, ids?: string[]) {
+  private async results(input: DiscoverRequest, page: number, ids?: string[], userId?: string) {
     const response = await this.search.search(
       SearchRequestSchema.parse({
         sort: input.tab === 'NEARBY' ? 'DISTANCE_ASC' : 'NEWEST',
@@ -169,6 +170,7 @@ export class DiscoverService {
       }),
       undefined,
       ids,
+      userId,
     );
     if (ids) response.items.sort((a, b) => ids.indexOf(a.listingId) - ids.indexOf(b.listingId));
     return response;

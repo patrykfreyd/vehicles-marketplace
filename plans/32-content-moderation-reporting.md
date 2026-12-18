@@ -1,6 +1,6 @@
 # Plan 32 — Content Moderation & Reporting
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 31 (this plan's queue is the consumer of Plan 31's
 `FraudFlag` records — per that plan's explicit §3 decision), Plan 11
 (`Listing`, extended with a `SUSPENDED` status), Plan 07 (`User`, banning
@@ -151,9 +151,8 @@ validation on the reason selection, toast on submit success/failure).
 
 ## 8. Out of scope for this plan
 
-- An appeals process for suspension/ban decisions — no idea doc describes
-  one; flagged as a real gap worth a future decision (at minimum, a
-  support-contact path) rather than built here
+- Full appeal adjudication and automatic reinstatement. The small support
+  request flow is implemented below.
 - Payment disputes/chargebacks — not applicable until Plan 34 introduces
   payments
 - Any automated detection mechanism — that's entirely Plan 31's scope;
@@ -161,26 +160,55 @@ validation on the reason selection, toast on submit success/failure).
 
 ## 9. Acceptance criteria
 
-- [ ] A submitted report and a Plan 31 fraud flag both appear in the same
+- [x] A submitted report and a Plan 31 fraud flag both appear in the same
       moderation queue, filterable by type/reason/severity.
-- [ ] Suspending a listing sets `SUSPENDED` and hides it from every public
+- [x] Suspending a listing sets `SUSPENDED` and hides it from every public
       surface (search, detail, discover) exactly like `ARCHIVED` does,
       while the seller's own "My Adverts" view shows it distinctly.
-- [ ] Banning a user immediately invalidates their active sessions —
+- [x] Banning a user immediately invalidates their active sessions —
       verified by a previously-valid session token failing auth
       immediately after the ban.
-- [ ] Blocking a user prevents messages in both directions and hides
+- [x] Blocking a user prevents messages in both directions and hides
       their listings from the blocker's own search results only.
-- [ ] The queue's "prior history" panel correctly aggregates all past
+- [x] The queue's "prior history" panel correctly aggregates all past
       reports/flags/actions for a given entity.
-- [ ] The 20/day report limit is enforced with a clear error.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] The 20/day report limit is enforced with a clear error.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` pass. The test suite ran
+      against an isolated PostgreSQL database and Redis database with serial
+      workers for the retry.
 
-## 10. Open questions for you
+## 10. Confirmed decisions
 
-1. Confirm the report reason enum in §3 covers what you'd expect, or is
-   there a category worth adding?
-2. Is an appeals/support path for banned users worth scoping as a small
-   follow-up now, or genuinely fine to leave as a manual support-email
-   process indefinitely?
-3. Confirm the 20 reports/day per-user limit.
+1. The report reason enum in §3 was confirmed.
+2. Implement a small suspension/ban support path. Web and mobile have a
+   public support form, reachable from login and suspended adverts. Requests
+   are persisted and visible in the admin moderation screen, where a moderator
+   can contact the requester by email and mark a request reviewed.
+3. The 20 reports per user limit was confirmed. The API counts successful
+   report submissions in a rolling 24-hour window and serializes concurrent
+   submissions for that reporter.
+
+## 11. Implementation
+
+- `/admin/moderation` shows open reports and fraud flags together, with source,
+  entity, reason and severity filters, content previews, history and decisions.
+  Severity is derived from the report reason or fraud flag type. Suspected
+  scams, harassment, duplicate photos/registrations and suspiciously low prices
+  are high severity. Already sold and other reports are low severity. The
+  remaining signals are medium severity.
+- Decisions claim the open item once, update its review status and create an
+  audit record in one database transaction. Warnings use
+  `MODERATION_WARNING`, and bans revoke all database sessions and disconnect
+  messaging sockets. New sessions are rejected for banned users.
+- Blocking is directional for search and discovery and mutual for messaging.
+  It also covers existing conversations, offers and viewing changes. Web and
+  mobile provide reporting, blocking and blocked-user management.
+- Migration `20261218130000_plan_32_moderation` creates the reports, blocks,
+  action and support request tables and extends the existing enums and user model.
+- The PostgreSQL moderation integration test exercises combined queue filters,
+  decisions and audit history, warning notifications, listing visibility, both
+  directions of messaging, search filtering, session invalidation, the support
+  request flow and a concurrent report-limit boundary.
+- Live HTTP verification covered admin authorization, report validation,
+  blocking and unblocking, queue and history responses, audited dismissal,
+  and submitting and reviewing support requests.

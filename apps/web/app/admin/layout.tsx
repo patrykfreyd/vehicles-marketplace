@@ -58,6 +58,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <Link href="/admin/articles" className="text-text underline">
             Articles
           </Link>
+          <Link href="/admin/moderation" className="text-text underline">
+            Moderation
+          </Link>
           <Link href="/admin/analytics" className="text-text underline">
             Analytics
           </Link>

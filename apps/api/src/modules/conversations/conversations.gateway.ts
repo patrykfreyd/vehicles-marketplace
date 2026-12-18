@@ -12,9 +12,10 @@ import { buildCorsOrigins } from '../../common/security/cors';
 import type { Auth } from '../auth/auth-instance';
 import { AUTH } from '../auth/auth.tokens';
 import { EMAIL_VERIFICATION_GRACE_PERIOD_MS } from '../auth/email-verification-deadline.guard';
+import { requireUnblocked } from '../moderation/blocking';
 import { requireConversation } from './conversation-access';
 
-export type ConversationSocketData = { userId: string; expiresAt: number };
+export type ConversationSocketData = { userId: string; expiresAt: number; participantId?: string };
 type ChatNamespace = Namespace<
   ConversationClientEvents,
   ConversationServerEvents,
@@ -74,6 +75,23 @@ export class ConversationsGateway implements OnGatewayInit<ChatNamespace> {
     });
   }
 
+  disconnectPair(first: string, second: string) {
+    for (const socket of this.namespace?.sockets.values() ?? []) {
+      const { userId, participantId } = socket.data;
+      if (
+        (userId === first && participantId === second) ||
+        (userId === second && participantId === first)
+      )
+        socket.disconnect();
+    }
+  }
+
+  disconnectUser(userId: string) {
+    for (const socket of this.namespace?.sockets.values() ?? []) {
+      if (socket.data.userId === userId) socket.disconnect();
+    }
+  }
+
   bothConnected(conversationId: string, buyerId: string, sellerId: string) {
     const namespace = this.namespace;
     const socketIds = namespace?.adapter.rooms.get(roomFor(conversationId));
@@ -115,7 +133,11 @@ export class ConversationsGateway implements OnGatewayInit<ChatNamespace> {
     const session = await this.auth.api.getSession({
       headers: fromNodeHeaders(socket.handshake.headers),
     });
-    if (!session || (socket.data.userId && session.user.id !== socket.data.userId))
+    if (
+      !session ||
+      session.user.bannedAt ||
+      (socket.data.userId && session.user.id !== socket.data.userId)
+    )
       throw new Error('Invalid session');
     const expiresAt = Math.min(
       session.session.expiresAt.getTime(),
@@ -124,8 +146,11 @@ export class ConversationsGateway implements OnGatewayInit<ChatNamespace> {
         : session.user.createdAt.getTime() + EMAIL_VERIFICATION_GRACE_PERIOD_MS,
     );
     if (expiresAt <= Date.now()) throw new Error('Expired session');
-    await requireConversation(conversationId, session.user.id);
+    const conversation = await requireConversation(conversationId, session.user.id);
+    await requireUnblocked(conversation.buyerId, conversation.sellerId);
     socket.data.userId = session.user.id;
+    socket.data.participantId =
+      conversation.buyerId === session.user.id ? conversation.sellerId : conversation.buyerId;
     socket.data.expiresAt = expiresAt;
   }
 }

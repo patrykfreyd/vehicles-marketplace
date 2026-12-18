@@ -7,6 +7,7 @@ const ALLOWED_TRANSITIONS: Record<ListingStatus, readonly string[]> = {
   RESERVED: ['LIVE', 'SOLD', 'ARCHIVED'],
   SOLD: [],
   ARCHIVED: [],
+  SUSPENDED: [],
 };
 
 export function canTransitionListing(current: ListingStatus, target: string) {

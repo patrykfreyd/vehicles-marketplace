@@ -12,6 +12,7 @@ export const ListingStatusSchema = z.enum([
   'RESERVED',
   'SOLD',
   'ARCHIVED',
+  'SUSPENDED',
 ]);
 
 export type ListingStatus = z.infer<typeof ListingStatusSchema>;
