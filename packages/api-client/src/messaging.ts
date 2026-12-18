@@ -317,9 +317,11 @@ export function useConversation(
       ...(photo ? { bodySerializer: () => photo } : {}),
     });
     if (!data) throw messageError(failure, 'Unable to send your message. Try again.');
+    const { safetyWarning, ...message } = data;
     setThread(
-      (previous) => previous && { ...previous, items: mergeMessages(previous.items, [data]) },
+      (previous) => previous && { ...previous, items: mergeMessages(previous.items, [message]) },
     );
+    return safetyWarning;
   }
 
   async function draft() {

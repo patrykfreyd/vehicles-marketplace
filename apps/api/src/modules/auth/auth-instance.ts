@@ -16,6 +16,7 @@ import type { Env } from '@vehicles-marketplace/config';
 import { buildAuthRateLimitHook } from './auth-rate-limit.hook';
 import { cookieDomainForAppUrl } from './cookie-domain';
 import type { EmailService } from './email/email.service';
+import { registrationRequestIp } from './creation-ip';
 
 export const AUTH_BASE_PATH = '/api/v1/auth';
 
@@ -89,6 +90,16 @@ export function createAuthInstance(
       fields: { name: 'displayName' },
       additionalFields: {
         isAdmin: { type: 'boolean', input: false, defaultValue: false },
+        registrationIp: { type: 'string', required: false, input: false, returned: false },
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => ({
+            data: { ...user, registrationIp: registrationRequestIp.getStore() },
+          }),
+        },
       },
     },
 

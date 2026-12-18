@@ -22,7 +22,7 @@ import {
   MAX_MESSAGE_LENGTH,
   MessageHistoryQuerySchema,
   MessageHistorySchema,
-  MessageSchema,
+  SentMessageSchema,
   MessagesReadSchema,
   SendMessageSchema,
   StartConversationSchema,
@@ -39,7 +39,7 @@ class ConversationDto extends createZodDto(ConversationSchema) {}
 class MessageHistoryQueryDto extends createZodDto(MessageHistoryQuerySchema) {}
 class MessageHistoryDto extends createZodDto(MessageHistorySchema) {}
 class SendMessageDto extends createZodDto(SendMessageSchema) {}
-class MessageDto extends createZodDto(MessageSchema) {}
+class SentMessageDto extends createZodDto(SentMessageSchema) {}
 class MarkMessagesReadDto extends createZodDto(MarkMessagesReadSchema) {}
 class MessagesReadDto extends createZodDto(MessagesReadSchema) {}
 class DraftReplyDto extends createZodDto(DraftReplySchema) {}
@@ -101,7 +101,7 @@ export class ConversationsController {
       },
     },
   })
-  @ZodResponse({ status: 201, type: MessageDto })
+  @ZodResponse({ status: 201, type: SentMessageDto })
   send(
     @CurrentUser() user: User,
     @Param('id') id: string,

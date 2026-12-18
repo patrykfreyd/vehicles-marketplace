@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MoneyPenceSchema } from '../common/money';
+import { UkPostcodeSchema } from './postcode';
 
 /**
  * plans/11-vehicle-listing-data-model.md §6/§7/§8 — `PATCH /listings/:id`:
@@ -11,6 +12,7 @@ export const UpdateListingRequestSchema = z.object({
   pricePence: MoneyPenceSchema.optional(),
   title: z.string().min(1).nullable().optional(),
   description: z.string().min(1).nullable().optional(),
+  postcode: UkPostcodeSchema.optional(),
   locationPostcodeArea: z.string().min(1).optional(),
   locationCountry: z.string().min(1).optional(),
 });

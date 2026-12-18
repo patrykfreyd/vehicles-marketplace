@@ -2371,6 +2371,7 @@ export interface components {
       pricePence?: number;
       title?: string | null;
       description?: string | null;
+      postcode?: string;
       locationPostcodeArea?: string;
       locationCountry?: string;
     };
@@ -3683,7 +3684,7 @@ export interface components {
       }[];
       nextCursor?: string;
     };
-    MessageDto_Output: {
+    SentMessageDto_Output: {
       id: string;
       conversationId: string;
       senderId: string;
@@ -3725,6 +3726,7 @@ export interface components {
         createdAt: string;
       } | null;
       revision?: number;
+      safetyWarning?: string;
     };
     MarkMessagesReadDto: {
       through?: string;
@@ -6875,7 +6877,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['MessageDto_Output'];
+          'application/json': components['schemas']['SentMessageDto_Output'];
         };
       };
     };

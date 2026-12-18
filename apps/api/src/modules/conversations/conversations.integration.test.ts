@@ -219,6 +219,28 @@ describe.skipIf(!enabled)('Messaging with Postgres, Redis and Socket.IO', () => 
     );
   }, 30_000);
 
+  it('sends contact details successfully, flags the message and warns only its sender', async () => {
+    const { id } = await chats.start(buyer, fixture);
+    const message = await chats.send(buyer, id, 'Call me on 07700 900123 or WhatsApp.');
+    try {
+      expect(message).toMatchObject({ safetyWarning: expect.stringContaining('For your safety') });
+      expect(await db.fraudFlag.findFirst({ where: { entityId: message.id } })).toMatchObject({
+        entityType: 'MESSAGE',
+        flagType: 'SUSPECTED_OFFPLATFORM_CONTACT',
+        details: { senderId: buyer, conversationId: id, phoneCount: 1, platforms: ['whatsapp'] },
+      });
+      const history = await chats.history(seller, id);
+      expect(history.items.find((row) => row.id === message.id)).toMatchObject({
+        body: message.body,
+      });
+      expect(history.items.find((row) => row.id === message.id)).not.toHaveProperty(
+        'safetyWarning',
+      );
+    } finally {
+      await db.fraudFlag.deleteMany({ where: { entityId: message.id } });
+    }
+  });
+
   it('authorizes room membership, delivers live in under one second and falls back after disconnect', async () => {
     const { id } = await chats.start(buyer, fixture);
     const errors = await Promise.all(

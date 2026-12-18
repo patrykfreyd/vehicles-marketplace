@@ -29,6 +29,13 @@ export async function createApiApp() {
 
   const config = app.get(ConfigService<Env, true>);
 
+  // Deployed API containers receive traffic through exactly one Caddy proxy.
+  // Local direct requests use the socket IP, so client-supplied forwarding
+  // headers cannot determine the stored fraud signal.
+  if (config.get('APP_ENV', { infer: true }) !== 'local') {
+    app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  }
+
   app.use(helmet());
   app.enableCors({
     origin: buildCorsOrigins({ APP_URL: config.get('APP_URL', { infer: true }) }),

@@ -36,7 +36,12 @@ async function draftStep(tx: Prisma.TransactionClient, listing: Listing): Promis
 export class AdvertDraftsService {
   constructor(private readonly listings: ListingsService) {}
 
-  async start(user: CurrentUser, attemptId: string, lookupId?: string): Promise<DraftState> {
+  async start(
+    user: CurrentUser,
+    attemptId: string,
+    lookupId?: string,
+    createdFromIp?: string,
+  ): Promise<DraftState> {
     if (await db.listing.findUnique({ where: { id: attemptId }, select: { id: true } })) {
       return this.get(user, attemptId);
     }
@@ -54,6 +59,7 @@ export class AdvertDraftsService {
         data: {
           id: attemptId,
           seller: { connect: { id: user.id } },
+          createdFromIp,
           pricePence: 0,
           wizardStep: derivative ? 'details' : 'vehicle',
           wizardCreated: true,

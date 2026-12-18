@@ -26,6 +26,7 @@ model User {
   displayName   String?  @map("display_name")
   image         String?  @map("image_url")
   isAdmin       Boolean  @default(false) @map("is_admin")
+  registrationIp String? @map("registration_ip")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
@@ -54,6 +55,7 @@ model User {
   notificationDigestEvents NotificationDigestEvent[]
   deviceTokens DeviceToken[]
 
+  @@index([registrationIp])
   @@map("users")
 }
 

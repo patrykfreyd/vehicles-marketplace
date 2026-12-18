@@ -1,6 +1,6 @@
 # Plan 31 — Fraud Detection
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 12 (photo pipeline — perceptual hashing extends it),
 Plan 22 (comparable-set/price logic reused for price-anomaly detection),
 Plan 25 (message-send path — off-platform-contact detection extends it),
@@ -144,31 +144,56 @@ UNUSUAL_LOCATION_CHANGE
 
 ## 7. Acceptance criteria
 
-- [ ] Uploading an identical photo to two different sellers' active
+- [x] Uploading an identical photo to two different sellers' active
       listings produces a `DUPLICATE_PHOTO_SUSPECTED` flag; the same
       seller uploading the identical photo to two of their own listings
       does not.
-- [ ] A fixture listing priced well below its comparable market range
+- [x] A fixture listing priced well below its comparable market range
       produces a `SUSPICIOUSLY_LOW_PRICE` flag; a normally-priced one does
       not.
-- [ ] The same registration appearing on two simultaneously-`LIVE`
+- [x] The same registration appearing on two simultaneously-`LIVE`
       listings from different sellers produces `DUPLICATE_REGISTRATION`.
-- [ ] A `PRIVATE` seller with 6 simultaneously active listings produces
+- [x] A `PRIVATE` seller with 6 simultaneously active listings produces
       `DEALER_VOLUME_HEURISTIC`; one with 4 does not.
-- [ ] A message containing a phone number triggers
+- [x] A message containing a phone number triggers
       `SUSPECTED_OFFPLATFORM_CONTACT` and a non-blocking warning to the
       sender — the message still sends successfully.
-- [ ] Every `FraudFlag.details` payload contains enough information for a
+- [x] Every `FraudFlag.details` payload contains enough information for a
       human reviewer to understand why it fired without re-deriving it.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` pass. The test suite ran
+      against an isolated PostgreSQL database and Redis database.
 
-## 8. Open questions for you
+## 8. Confirmed decisions
 
-1. Capturing `registrationIp`/`createdFromIp` is a light PII collection
-   point — comfortable with this given it's used only for fraud
-   detection, or do you want a specific retention/access policy noted
-   for it?
-2. Confirm the 5-simultaneous-listing dealer-volume threshold, or would
-   you like it tuned differently?
-3. Confirm the warn-don't-block approach for off-platform-contact
-   detection, given its false-positive risk.
+1. Capturing `registrationIp`/`createdFromIp` for fraud detection was
+   approved.
+2. The five-simultaneous-active-listing dealer-volume threshold was
+   confirmed.
+3. The warn-don't-block approach to off-platform-contact detection was
+   confirmed.
+
+## 9. Implementation
+
+- Listing publication (including reopening a paused advert) checks active
+  registrations, processed photo hashes, private seller volume and pricing.
+  Price changes on active listings are assessed again. The existing price
+  band calculation supplies the median and lower market quartile. Both the
+  lower quartile and 50% of the median must exceed the asking price.
+- Photo processing stores two 64-bit difference hashes and average RGB.
+  Matches allow up to 10 changed gradient bits and a total RGB difference of
+  60. An hourly worker backfill covers existing processed media. Media
+  deletion also removes its hash. When both listings are active the later
+  upload is flagged, including when a historical photo is hashed later.
+- Private seller accounts sharing a creation IP are flagged when at least
+  two accounts together exceed five active listings. The flag records the
+  linked seller IDs and their listing counts.
+- The listing update endpoint accepts a full postcode and uses the existing
+  geocoder. Moves greater than 100 straight-line miles after publication
+  trigger a location flag.
+- Sign-up, direct listing creation and advert wizard creation capture their
+  request IP. Deployed traffic uses the existing single Caddy proxy.
+- Message submission records the flag in the send transaction and returns a
+  safety warning to the sender. Both web and mobile display the warning.
+- Flags carry the triggering evidence and thresholds where applicable. A
+  stable evidence ID prevents retries or republishing the same evidence
+  from duplicating a flag or resetting its review status.

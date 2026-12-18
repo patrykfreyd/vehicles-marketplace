@@ -138,7 +138,9 @@ function Conversation({
         form.append('body', body);
         appendPickedImage(form, 'attachments', photo, 'message-photo');
       }
-      await chat.send(body, form);
+      const safetyWarning = await chat.send(body, form);
+      if (safetyWarning)
+        showToast('warning', 'Stay safe', { description: safetyWarning, durationMs: 8000 });
       if (chat.thread?.conversation.role === 'buyer')
         trackRecommendation(
           track,
