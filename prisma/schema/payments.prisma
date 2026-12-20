@@ -1,0 +1,86 @@
+enum PackageType {
+  FEATURED_LISTING
+  BOOST
+  PREMIUM
+  VEHICLE_HISTORY_CHECK
+}
+
+enum PurchaseStatus {
+  PENDING
+  COMPLETED
+  REFUNDED
+  FAILED
+}
+
+model PromotionPackage {
+  id           String      @id
+  type         PackageType
+  name         String
+  description  String?
+  pricePence   Int         @map("price_pence")
+  durationDays Int?        @map("duration_days")
+  active       Boolean     @default(true)
+  purchases    Purchase[]
+
+  @@map("promotion_packages")
+}
+
+model Purchase {
+  id                    String           @id
+  userId                String           @map("user_id")
+  dealerId              String?          @map("dealer_id")
+  listingId             String?          @map("listing_id")
+  listing               Listing?         @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  packageId             String           @map("package_id")
+  package               PromotionPackage @relation(fields: [packageId], references: [id])
+  packageName           String           @map("package_name")
+  packageType           PackageType      @map("package_type")
+  durationDays          Int?             @map("duration_days")
+  amountPence           Int              @map("amount_pence")
+  stripeCheckoutId      String?          @unique @map("stripe_checkout_id")
+  stripePaymentIntentId String?          @unique @map("stripe_payment_intent_id")
+  stripeInvoiceUrl      String?          @map("stripe_invoice_url")
+  status                PurchaseStatus   @default(PENDING)
+  effectUntil           DateTime?        @map("effect_until")
+  createdAt             DateTime         @default(now()) @map("created_at")
+
+  @@index([listingId, status])
+  @@index([userId, createdAt])
+  @@index([dealerId, createdAt])
+  @@map("purchases")
+}
+
+model StripeEvent {
+  id          String   @id
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@map("stripe_events")
+}
+
+model DealerPlan {
+  id           String @id
+  name         String
+  pricePence   Int    @map("price_pence")
+  listingLimit Int?   @map("listing_limit")
+  active       Boolean @default(true)
+  subscriptions DealerSubscription[]
+
+  @@map("dealer_plans")
+}
+
+model DealerSubscription {
+  id                   String     @id
+  dealerId             String     @unique @map("dealer_id")
+  dealer               Dealer     @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  stripeSubscriptionId String?    @unique @map("stripe_subscription_id")
+  stripeCustomerId     String?    @map("stripe_customer_id")
+  stripePriceId        String?    @map("stripe_price_id")
+  stripeCheckoutId     String?    @unique @map("stripe_checkout_id")
+  planId               String     @map("plan_id")
+  plan                 DealerPlan @relation(fields: [planId], references: [id])
+  status               String
+  currentPeriodEnd     DateTime?  @map("current_period_end")
+  createdAt            DateTime   @default(now()) @map("created_at")
+
+  @@map("dealer_subscriptions")
+}

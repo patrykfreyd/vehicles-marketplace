@@ -1,5 +1,7 @@
 'use client';
 
+import { DealerBillingPanel } from './payments';
+
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Button, Card, Input } from '@vehicles-marketplace/ui-web';
@@ -26,7 +28,7 @@ type Inventory = z.infer<typeof DealerInventorySchema>;
 type Staff = z.infer<typeof DealerStaffSchema>;
 type Invitation = z.infer<typeof DealerInvitationSchema>;
 const fieldClass = 'w-full rounded-md border border-border bg-surface px-3 py-2';
-const panels = ['Inventory', 'Staff', 'Bulk upload', 'Performance', 'Profile'] as const;
+const panels = ['Inventory', 'Staff', 'Bulk upload', 'Performance', 'Billing', 'Profile'] as const;
 
 export function DealerDashboard({ id }: { id: string }) {
   const { data: session, isPending } = useSession();
@@ -574,6 +576,7 @@ export function DealerDashboard({ id }: { id: string }) {
                   )}
                 </Card>
               )}
+              {panel === 'Billing' && <DealerBillingPanel id={id} />}
               {panel === 'Profile' && (
                 <Card className="p-5 space-y-4">
                   <h2 className="text-xl font-semibold">Dealer profile</h2>

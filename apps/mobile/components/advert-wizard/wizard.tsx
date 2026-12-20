@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Link, Stack, useFocusEffect, useRouter } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import {
   Button,
   ConfirmDialog,
@@ -25,10 +25,12 @@ import {
   nextStep,
   saveStepPosition,
   sellerListings,
+  startPromotionCheckout,
   stepLabel,
   useAdvertWizard,
   useAdvertStepTracking,
   useDraftDetail,
+  useDraftPromotion,
   useWizardAction,
   useWizardResource,
 } from '@vehicles-marketplace/advert-wizard';
@@ -40,6 +42,7 @@ import { AdvertForm, Completeness, DetailsForm, PriceForm, VehicleForm } from '.
 import { PhotosForm } from './photos';
 import { StartVehicle } from './lookup';
 import { Alert, Copy, Panel, storage, type StepProps } from './shared';
+import { CheckoutSummary, PackageChoice, PurchaseHistory } from '../payments';
 
 function route(listingId: string, step: AdvertStep) {
   return { pathname: '/sell/[listingId]/[step]' as const, params: { listingId, step } };
@@ -110,6 +113,7 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
   const wizard = useAdvertWizard(apiClient, id, segment, storage);
   const { step, data, ready, remember, reload } = wizard;
   const [published, setPublished] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
   const { begin: beginTracking, complete: completeTracking } = useAdvertStepTracking(
     track,
     id,
@@ -133,6 +137,10 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
       <>
         <Copy kind="title">Your advert is live</Copy>
         <WizardLink href={{ pathname: '/listings/[id]', params: { id } }}>View advert</WizardLink>
+        <WizardLink href={{ pathname: '/my-adverts/[listingId]', params: { listingId: id } }}>
+          Manage promotions and payments
+        </WizardLink>
+        <Alert>{checkoutError}</Alert>
       </>
     );
   if (wizard.error)
@@ -172,6 +180,9 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
     advert: AdvertForm,
     price: PriceForm,
     review: Review,
+    package: PackageStep,
+    promotion: PromotionStep,
+    checkout: CheckoutStep,
     publish: Publish,
   };
   const Current = pages[step];
@@ -198,11 +209,21 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
       {step === 'publish' ? (
         <Publish
           {...props}
-          publish={async () => {
+          publish={async (packageId) => {
             await wizard.publish();
             completeTracking();
             track('ADVERT_PUBLISHED', { listingId: id, vehicleId: data.listing.vehicleId });
             setPublished(true);
+            if (packageId) {
+              try {
+                const checkout = await startPromotionCheckout(apiClient, id, packageId);
+                await Linking.openURL(checkout.url);
+              } catch (error) {
+                setCheckoutError(
+                  error instanceof Error ? error.message : 'Unable to start checkout.',
+                );
+              }
+            }
           }}
         />
       ) : (
@@ -237,6 +258,77 @@ function Review({ draft, proceed, exit }: StepProps) {
         loading={action.busy}
         onPress={() => void action.run(proceed)}
       >
+        Choose package
+      </Button>
+      <Button variant="secondary" disabled={action.busy} onPress={() => void action.run(exit)}>
+        Save draft
+      </Button>
+    </>
+  );
+}
+
+function PackageStep(props: StepProps) {
+  return <PromotionSelection {...props} mode="package" />;
+}
+
+function PromotionStep(props: StepProps) {
+  return <PromotionSelection {...props} mode="promotion" />;
+}
+
+function PromotionSelection({
+  draft,
+  proceed,
+  exit,
+  mode,
+}: StepProps & { mode: 'package' | 'promotion' }) {
+  const choice = useDraftPromotion(storage, draft.listing.id);
+  const action = useWizardAction();
+  if (!choice.ready) return <Copy>Loading selection…</Copy>;
+  return (
+    <>
+      <PackageChoice
+        mode={mode}
+        selection={choice.selection}
+        onSelect={choice.select}
+        busy={action.busy}
+      />
+      <Alert>{action.error}</Alert>
+      <Button
+        loading={action.busy}
+        onPress={() =>
+          void action.run(async () => {
+            await choice.save();
+            await proceed();
+          })
+        }
+      >
+        Continue
+      </Button>
+      <Button
+        variant="secondary"
+        disabled={action.busy}
+        onPress={() =>
+          void action.run(async () => {
+            await choice.save();
+            await exit();
+          })
+        }
+      >
+        Save draft
+      </Button>
+    </>
+  );
+}
+
+function CheckoutStep({ draft, proceed, exit }: StepProps) {
+  const choice = useDraftPromotion(storage, draft.listing.id);
+  const action = useWizardAction();
+  if (!choice.ready) return <Copy>Loading selection…</Copy>;
+  return (
+    <>
+      <CheckoutSummary selection={choice.selection} />
+      <Alert>{action.error}</Alert>
+      <Button loading={action.busy} onPress={() => void action.run(proceed)}>
         Continue to publish
       </Button>
       <Button variant="secondary" disabled={action.busy} onPress={() => void action.run(exit)}>
@@ -246,27 +338,30 @@ function Review({ draft, proceed, exit }: StepProps) {
   );
 }
 
-function Publish({ draft, exit, publish }: StepProps & { publish?: () => Promise<void> }) {
+function Publish({
+  draft,
+  exit,
+  publish,
+}: StepProps & { publish?: (packageId: string) => Promise<void> }) {
   const action = useWizardAction();
+  const choice = useDraftPromotion(storage, draft.listing.id);
+  const selection = choice.selection;
   return (
     <>
       <Panel>
         <Copy kind="heading">{draft.listing.title}</Copy>
-        <Copy>{money(draft.listing.pricePence)} · Free advert</Copy>
+        <Copy>{money(draft.listing.pricePence)}</Copy>
       </Panel>
-      <Panel>
-        <Copy kind="heading">Packages, promotion and checkout</Copy>
-        <Copy kind="muted">Coming soon. You can publish a free advert today.</Copy>
-      </Panel>
+      {choice.ready && <CheckoutSummary selection={selection} />}
       <Alert>{action.error}</Alert>
       <Button
         loading={action.busy}
-        disabled={!publish}
+        disabled={!publish || !choice.ready}
         onPress={() => {
-          if (publish) void action.run(publish);
+          if (publish) void action.run(() => publish(selection));
         }}
       >
-        Publish advert
+        {selection ? 'Publish and continue to checkout' : 'Publish advert'}
       </Button>
       <Button variant="secondary" disabled={action.busy} onPress={() => void action.run(exit)}>
         Save draft
@@ -292,7 +387,10 @@ export function MyAdvertsScreen() {
       <Copy kind="title">My Adverts</Copy>
       <WizardLink href={route('new', 'vehicle')}>Sell a car</WizardLink>
       {session ? (
-        <Adverts key={session.user.id} verified={session.user.emailVerified} />
+        <>
+          <Adverts key={session.user.id} verified={session.user.emailVerified} />
+          <PurchaseHistory />
+        </>
       ) : (
         <>
           <Copy>Sign in to see your adverts.</Copy>

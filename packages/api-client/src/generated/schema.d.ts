@@ -2308,6 +2308,166 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/promotion-packages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PaymentsController_packages'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealer-plans': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PaymentsController_plans'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/purchases': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PaymentsController_list'];
+    put?: never;
+    post: operations['PaymentsController_checkout'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/listings/{id}/confirm-availability': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['PaymentsController_confirm'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/payments/webhook': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['PaymentsController_receive'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/billing': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PaymentsController_dealerBilling'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/billing/checkout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['PaymentsController_dealerCheckout'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/billing/portal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['PaymentsController_portal'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/purchases': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PaymentsController_adminList'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/purchases/{id}/refund': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['PaymentsController_refund'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/{path}': {
     parameters: {
       query?: never;
@@ -3335,7 +3495,17 @@ export interface components {
         }[];
       };
       /** @enum {string} */
-      step: 'vehicle' | 'details' | 'photos' | 'advert' | 'price' | 'review' | 'publish';
+      step:
+        | 'vehicle'
+        | 'details'
+        | 'photos'
+        | 'advert'
+        | 'price'
+        | 'review'
+        | 'package'
+        | 'promotion'
+        | 'checkout'
+        | 'publish';
       vehicleName: string | null;
       mileageSet: boolean;
       lastGeneratedAdvert?: {
@@ -3353,7 +3523,17 @@ export interface components {
     };
     CompleteDraftStepDto: {
       /** @enum {string} */
-      step: 'vehicle' | 'details' | 'photos' | 'advert' | 'price' | 'review' | 'publish';
+      step:
+        | 'vehicle'
+        | 'details'
+        | 'photos'
+        | 'advert'
+        | 'price'
+        | 'review'
+        | 'package'
+        | 'promotion'
+        | 'checkout'
+        | 'publish';
     };
     CreateVehicleRequestDto: {
       vehicleLookupId: string;
@@ -6159,6 +6339,66 @@ export interface components {
         highDemand: boolean;
       }[];
       coach: string;
+    };
+    PackageDto_Output: {
+      id: string;
+      /** @enum {string} */
+      type: 'FEATURED_LISTING' | 'BOOST' | 'PREMIUM' | 'VEHICLE_HISTORY_CHECK';
+      name: string;
+      description: string[];
+      pricePence: number;
+      durationDays: number | null;
+    };
+    DealerPlanDto_Output: {
+      id: string;
+      name: string;
+      pricePence: number;
+      listingLimit: number | null;
+    };
+    PurchaseInput: {
+      packageId: string;
+      listingId: string;
+    };
+    CheckoutDto_Output: {
+      id: string;
+      /** Format: uri */
+      url: string;
+    };
+    PurchaseDto_Output: {
+      id: string;
+      listingId: string | null;
+      packageName: string;
+      /** @enum {string} */
+      packageType: 'FEATURED_LISTING' | 'BOOST' | 'PREMIUM' | 'VEHICLE_HISTORY_CHECK';
+      amountPence: number;
+      /** @enum {string} */
+      status: 'PENDING' | 'COMPLETED' | 'REFUNDED' | 'FAILED';
+      stripeInvoiceUrl: string | null;
+      effectUntil: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    WebhookDto_Output: {
+      received: boolean;
+    };
+    BillingDto_Output: {
+      plans: {
+        id: string;
+        name: string;
+        pricePence: number;
+        listingLimit: number | null;
+      }[];
+      subscription: {
+        planId: string;
+        status: string;
+        currentPeriodEnd: string | null;
+      } | null;
+      liveCount: number;
+      canManage: boolean;
+      canOpenPortal: boolean;
+    };
+    DealerCheckoutInput: {
+      planId: string;
     };
   };
   responses: never;
@@ -9968,6 +10208,238 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Performance_Output'];
+        };
+      };
+    };
+  };
+  PaymentsController_packages: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PackageDto_Output'][];
+        };
+      };
+    };
+  };
+  PaymentsController_plans: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DealerPlanDto_Output'][];
+        };
+      };
+    };
+  };
+  PaymentsController_list: {
+    parameters: {
+      query?: {
+        listingId?: string;
+        dealerId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PurchaseDto_Output'][];
+        };
+      };
+    };
+  };
+  PaymentsController_checkout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PurchaseInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CheckoutDto_Output'];
+        };
+      };
+    };
+  };
+  PaymentsController_confirm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PurchaseDto_Output'];
+        };
+      };
+    };
+  };
+  PaymentsController_receive: {
+    parameters: {
+      query?: never;
+      header: {
+        'stripe-signature': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WebhookDto_Output'];
+        };
+      };
+    };
+  };
+  PaymentsController_dealerBilling: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BillingDto_Output'];
+        };
+      };
+    };
+  };
+  PaymentsController_dealerCheckout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DealerCheckoutInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CheckoutDto_Output'];
+        };
+      };
+    };
+  };
+  PaymentsController_portal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CheckoutDto_Output'];
+        };
+      };
+    };
+  };
+  PaymentsController_adminList: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PurchaseDto_Output'][];
+        };
+      };
+    };
+  };
+  PaymentsController_refund: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PurchaseDto_Output'];
         };
       };
     };

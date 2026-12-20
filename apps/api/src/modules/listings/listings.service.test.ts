@@ -203,10 +203,13 @@ describe.skipIf(!canRunAgainstRealDb)('ListingsService', () => {
     await service.update(seller, id, { pricePence: 2_649_500 });
     expect((await drafts.complete(seller, id, 'price')).step).toBe('review');
     await expect(service.updateStatus(seller, id, 'LIVE')).rejects.toThrow(/review/i);
-    expect((await drafts.complete(seller, id, 'review')).step).toBe('publish');
+    expect((await drafts.complete(seller, id, 'review')).step).toBe('package');
+    expect((await drafts.complete(seller, id, 'package')).step).toBe('promotion');
+    expect((await drafts.complete(seller, id, 'promotion')).step).toBe('checkout');
+    expect((await drafts.complete(seller, id, 'checkout')).step).toBe('publish');
     expect((await service.updateStatus(seller, id, 'LIVE')).status).toBe('LIVE');
     await expect(drafts.discard(seller, id)).rejects.toThrow(ConflictException);
-  });
+  }, 30_000);
 
   it('discards only owned drafts and records photo cleanup with the deletion', async () => {
     const seller = user(sellerId);

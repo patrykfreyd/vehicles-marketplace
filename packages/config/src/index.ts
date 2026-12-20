@@ -132,6 +132,11 @@ export const EnvSchema = z.object({
 
   // Plan 33: Companies House company profile API, using HTTP Basic authentication.
   COMPANIES_HOUSE_API_KEY: z.string().default(''),
+  STRIPE_SECRET_KEY: z.string().default(''),
+  STRIPE_WEBHOOK_SECRET: z.string().default(''),
+  STRIPE_DEALER_STARTER_PRICE_ID: z.string().default(''),
+  STRIPE_DEALER_PRO_PRICE_ID: z.string().default(''),
+  STRIPE_DEALER_UNLIMITED_PRICE_ID: z.string().default(''),
 
   // --- Plan 12 (Image Upload & Processing Pipeline) ---
   // Where `LocalStorageService` (packages/storage) reads/writes originals

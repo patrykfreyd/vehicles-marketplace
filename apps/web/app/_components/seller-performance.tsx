@@ -1,5 +1,7 @@
 'use client';
 
+import { PurchaseHistory } from './payments';
+
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Button, Input } from '@vehicles-marketplace/ui-web';
@@ -110,6 +112,13 @@ function Dashboard({ id, verified }: { id: string; verified: boolean }) {
           </p>
         )}
       </header>
+      {listing.data && (
+        <PurchaseHistory
+          listingId={id}
+          canManage={verified}
+          live={listing.data.status === 'LIVE'}
+        />
+      )}
       <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
         <section className={panel} aria-labelledby="funnel-heading">
           <div className="flex flex-wrap items-center justify-between gap-3">

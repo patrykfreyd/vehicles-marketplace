@@ -1,5 +1,6 @@
 import { LandingPage } from '../_components/landing-page';
 import { publicMetadata } from '../_lib/public-pages';
+import { PricingCatalogue } from './pricing-catalogue';
 
 export const metadata = publicMetadata('Pricing', 'Marketplace pricing for sellers.', '/pricing');
 
@@ -8,9 +9,9 @@ export default function PricingPage() {
     <LandingPage
       path="/pricing"
       title="Pricing"
-      links={[{ href: '/sell', label: 'Selling a car' }]}
+      links={[{ href: '/sell/new/vehicle', label: 'Sell a car' }]}
     >
-      <p className="text-textMuted">Seller pricing will be published here.</p>
+      <PricingCatalogue />
     </LandingPage>
   );
 }

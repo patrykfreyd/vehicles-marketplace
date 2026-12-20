@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { PurchaseHistory } from './payments';
 import { Link, Stack } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { Button, Input, Select, rnStyle, useTheme } from '@vehicles-marketplace/ui-mobile';
@@ -109,6 +110,13 @@ function Dashboard({ id, verified }: { id: string; verified: boolean }) {
   return (
     <>
       {listing.data && <Copy kind="title">{draftTitle(listing.data)}</Copy>}
+      {listing.data && (
+        <PurchaseHistory
+          listingId={id}
+          canManage={verified}
+          live={listing.data.status === 'LIVE'}
+        />
+      )}
       <Panel>
         <Copy kind="heading">Conversion funnel</Copy>
         <View style={buttonRow}>

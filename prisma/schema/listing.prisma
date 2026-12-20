@@ -47,6 +47,9 @@ model Listing {
   longitude      Float?  @map("longitude")
 
   publishedAt DateTime? @map("published_at")
+  featuredUntil DateTime? @map("featured_until")
+  boostedUntil DateTime? @map("boosted_until")
+  premiumUntil DateTime? @map("premium_until")
   reservedAt  DateTime? @map("reserved_at")
   soldAt      DateTime? @map("sold_at")
   archivedAt  DateTime? @map("archived_at")
@@ -60,6 +63,7 @@ model Listing {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   priceHistory ListingPriceHistory[]
+  purchases Purchase[]
   likes        Like[]
   watchlists   Watchlist[]
   collectionItems CollectionItem[]

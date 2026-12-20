@@ -400,26 +400,27 @@ export class SearchService {
 
   /** §6's `ORDER BY [relevance | price | mileage | year | distance]`. A `relevance`-sorted search with no free-text `query` falls back to newest-first, since there's no similarity score to rank by. */
   private buildOrderBy(input: SearchRequest): Prisma.Sql {
+    const promotion = Prisma.sql`(CASE WHEN listings.premium_until > CURRENT_TIMESTAMP THEN 2 WHEN listings.featured_until > CURRENT_TIMESTAMP THEN 1 ELSE 0 END) DESC, COALESCE(listings.boosted_until > CURRENT_TIMESTAMP, false) DESC`;
     switch (input.sort) {
       case 'NEWEST':
-        return Prisma.sql`listings.published_at DESC NULLS LAST, listings.id ASC`;
+        return Prisma.sql`listings.published_at DESC NULLS LAST, ${promotion}, listings.id ASC`;
       case 'PRICE_ASC':
-        return Prisma.sql`listings.price_pence ASC, listings.id ASC`;
+        return Prisma.sql`listings.price_pence ASC, ${promotion}, listings.id ASC`;
       case 'PRICE_DESC':
-        return Prisma.sql`listings.price_pence DESC, listings.id ASC`;
+        return Prisma.sql`listings.price_pence DESC, ${promotion}, listings.id ASC`;
       case 'MILEAGE_ASC':
-        return Prisma.sql`vehicles.mileage_miles ASC, listings.id ASC`;
+        return Prisma.sql`vehicles.mileage_miles ASC, ${promotion}, listings.id ASC`;
       case 'YEAR_DESC':
-        return Prisma.sql`vehicles.first_registered_at DESC NULLS LAST, listings.id ASC`;
+        return Prisma.sql`vehicles.first_registered_at DESC NULLS LAST, ${promotion}, listings.id ASC`;
       case 'DISTANCE_ASC':
         // §5's own `.refine()` guarantees origin* is set whenever this sort is chosen.
-        return Prisma.sql`${this.haversineExpression(input.originLatitude as number, input.originLongitude as number)} ASC NULLS LAST, listings.id ASC`;
+        return Prisma.sql`${this.haversineExpression(input.originLatitude as number, input.originLongitude as number)} ASC NULLS LAST, ${promotion}, listings.id ASC`;
       case 'RELEVANCE':
       default:
         if (input.query) {
-          return Prisma.sql`${this.relevanceExpression(input.query)} DESC, listings.published_at DESC NULLS LAST, listings.id ASC`;
+          return Prisma.sql`${this.relevanceExpression(input.query)} DESC, ${promotion}, listings.published_at DESC NULLS LAST, listings.id ASC`;
         }
-        return Prisma.sql`listings.published_at DESC NULLS LAST, listings.id ASC`;
+        return Prisma.sql`${promotion}, listings.published_at DESC NULLS LAST, listings.id ASC`;
     }
   }
 

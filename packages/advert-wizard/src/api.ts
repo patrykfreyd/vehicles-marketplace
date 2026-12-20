@@ -40,6 +40,9 @@ export const stepLabel: Record<AdvertStep, string> = {
   advert: 'Advert',
   price: 'Price',
   review: 'Review',
+  package: 'Package',
+  promotion: 'Promotion',
+  checkout: 'Checkout',
   publish: 'Publish',
 };
 
