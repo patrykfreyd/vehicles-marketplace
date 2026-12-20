@@ -2,6 +2,7 @@ enum ReportEntityType {
   LISTING
   USER
   MESSAGE
+  REVIEW
 }
 
 enum ReportReason {
@@ -24,6 +25,7 @@ enum ModerationActionType {
   DISMISS
   WARN
   SUSPEND_LISTING
+  HIDE_REVIEW
   BAN_USER
 }
 

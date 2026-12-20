@@ -23,6 +23,7 @@ export const ListingSchema = z.object({
   id: z.string().min(1),
   vehicleId: z.string().min(1),
   vehicle: VehicleSchema,
+  dealerId: z.string().nullable().optional(),
   sellerId: z.string().min(1),
 
   status: ListingStatusSchema,

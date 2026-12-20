@@ -1,3 +1,4 @@
+import { dealerListingAccess } from '../dealers/dealer-access';
 import { Inject, Injectable } from '@nestjs/common';
 import type Redis from 'ioredis';
 import {
@@ -41,7 +42,7 @@ export class ImpressionsService {
       where: {
         id: { in: [...new Set(listingIds)] },
         status: { in: ['LIVE', 'RESERVED'] },
-        sellerId: userId ? { not: userId } : undefined,
+        NOT: userId ? dealerListingAccess(userId) : undefined,
         vehicle: { derivative: { status: 'APPROVED' } },
       },
       select: { id: true },

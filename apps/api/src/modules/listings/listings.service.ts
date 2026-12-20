@@ -27,6 +27,12 @@ import type {
   UpdateListingRequest,
 } from '@vehicles-marketplace/validation';
 import { maskRegistration } from '@vehicles-marketplace/validation';
+import {
+  canAccessDealerListing,
+  dealerListingAccess,
+  lockDealer,
+  requireDealerRole,
+} from '../dealers/dealer-access';
 import { VehiclesService } from '../vehicles/vehicles.service';
 import {
   PostcodeNotFoundError,
@@ -59,6 +65,7 @@ export class ListingsService {
     input: CreateListingRequest,
     createdFromIp?: string,
   ): Promise<Listing> {
+    if (input.dealerId) await requireDealerRole(input.dealerId, currentUser.id);
     const vehicle = await this.vehiclesService.requireOwnedVehicle(input.vehicleId, currentUser);
 
     const existingListing = await db.listing.findUnique({ where: { vehicleId: vehicle.id } });
@@ -78,11 +85,16 @@ export class ListingsService {
 
     const listingId = createId('lst');
     const listing = await db.$transaction(async (tx) => {
+      if (input.dealerId) {
+        await lockDealer(tx, input.dealerId);
+        await requireDealerRole(input.dealerId, currentUser.id, undefined, tx);
+      }
       const created = await tx.listing.create({
         data: {
           id: listingId,
           vehicleId: vehicle.id,
           sellerId: currentUser.id,
+          dealerId: input.dealerId,
           createdFromIp,
           pricePence: input.pricePence,
           title: input.title,
@@ -110,7 +122,7 @@ export class ListingsService {
   async getById(currentUser: CurrentUserType, listingId: string): Promise<Listing> {
     const listing = await db.listing.findUnique({ where: { id: listingId } });
     const isOwnerOrAdmin =
-      !!listing && (listing.sellerId === currentUser.id || currentUser.isAdmin);
+      !!listing && (currentUser.isAdmin || (await canAccessDealerListing(listing, currentUser.id)));
     if (!listing || (!isOwnerOrAdmin && !PUBLICLY_VISIBLE_STATUSES.has(listing.status))) {
       throw new NotFoundException('Listing not found');
     }
@@ -147,6 +159,10 @@ export class ListingsService {
     const location = patch.postcode ? await this.geocodePostcode(patch.postcode) : undefined;
 
     const updated = await db.$transaction(async (tx) => {
+      if (listing.dealerId && !currentUser.isAdmin) {
+        await lockDealer(tx, listing.dealerId);
+        await requireDealerRole(listing.dealerId, currentUser.id, undefined, tx);
+      }
       const changed = await tx.listing.updateMany({
         where: { id: listingId, status: listing.status, updatedAt: listing.updatedAt },
         data: {
@@ -227,6 +243,10 @@ export class ListingsService {
     const now = new Date();
     await db.$transaction(
       async (tx) => {
+        if (listing.dealerId && !currentUser.isAdmin) {
+          await lockDealer(tx, listing.dealerId);
+          await requireDealerRole(listing.dealerId, currentUser.id, undefined, tx);
+        }
         if (PUBLICLY_VISIBLE_STATUSES.has(targetStatus)) await lockFraudChecks(tx);
         const updated = await tx.listing.updateMany({
           where: { id: listingId, status: listing.status },
@@ -343,7 +363,16 @@ export class ListingsService {
       throw new ForbiddenException("You do not have access to this seller's listings");
     }
 
-    const where = { sellerId: targetSellerId, ...(query.status ? { status: query.status } : {}) };
+    if (query.dealerId && !currentUser.isAdmin)
+      await requireDealerRole(query.dealerId, currentUser.id);
+    const where = {
+      ...(query.dealerId
+        ? { dealerId: query.dealerId }
+        : currentUser.isAdmin && targetSellerId !== currentUser.id
+          ? { sellerId: targetSellerId }
+          : dealerListingAccess(currentUser.id)),
+      ...(query.status ? { status: query.status } : {}),
+    };
     const [total, rows] = await Promise.all([
       db.listing.count({ where }),
       db.listing.findMany({
@@ -417,7 +446,7 @@ export class ListingsService {
   ): Promise<ListingRow> {
     const listing = await db.listing.findUnique({ where: { id: listingId } });
     if (!listing) throw new NotFoundException('Listing not found');
-    if (listing.sellerId !== currentUser.id && !currentUser.isAdmin) {
+    if (!currentUser.isAdmin && !(await canAccessDealerListing(listing, currentUser.id))) {
       throw new ForbiddenException('You do not have access to this listing');
     }
     if (listing.status === 'SUSPENDED')
@@ -435,6 +464,7 @@ export class ListingsService {
       vehicleId: listing.vehicleId,
       vehicle,
       sellerId: listing.sellerId,
+      ...(listing.dealerId ? { dealerId: listing.dealerId } : {}),
       status: listing.status,
       pricePence: listing.pricePence,
       title: listing.title,

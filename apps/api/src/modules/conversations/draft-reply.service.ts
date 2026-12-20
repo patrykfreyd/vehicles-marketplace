@@ -50,7 +50,7 @@ export class DraftReplyService {
 
   async suggest(userId: string, id: string) {
     const conversation = await requireConversation(id, userId);
-    if (conversation.sellerId !== userId)
+    if (conversation.buyerId === userId)
       throw new ForbiddenException('Only the seller can draft a reply.');
     const [listing, message] = await Promise.all([
       db.listing.findUniqueOrThrow({

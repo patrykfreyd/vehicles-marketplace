@@ -1,3 +1,5 @@
+import { lockDealer } from '../dealers/dealer-access';
+import { conversationParticipant } from './conversation-access';
 import { lockBlockPair, requireUnblocked } from '../moderation/blocking';
 import { NotFoundException } from '@nestjs/common';
 import {
@@ -63,18 +65,38 @@ export function toMessage({
   };
 }
 
-export async function lockConversation(tx: Prisma.TransactionClient, id: string) {
+export async function lockConversation(tx: Prisma.TransactionClient, id: string, userId?: string) {
   const [conversation] = await tx.$queryRaw<
-    { lastMessageAt: Date | null; listingTitle: string | null; buyerId: string; sellerId: string }[]
+    {
+      lastMessageAt: Date | null;
+      listingTitle: string | null;
+      buyerId: string;
+      sellerId: string;
+      dealerId: string | null;
+    }[]
   >`
-    SELECT c.last_message_at AS "lastMessageAt", l.title AS "listingTitle", c.buyer_id AS "buyerId", c.seller_id AS "sellerId"
+    SELECT c.last_message_at AS "lastMessageAt", l.title AS "listingTitle", c.buyer_id AS "buyerId", c.seller_id AS "sellerId", l.dealer_id AS "dealerId"
     FROM conversations c
     JOIN listings l ON l.id = c.listing_id
     WHERE c.id = ${id}
     FOR UPDATE OF c
   `;
   if (!conversation) throw new NotFoundException('Conversation not found');
+  if (conversation.dealerId && userId !== conversation.buyerId)
+    await lockDealer(tx, conversation.dealerId);
+  if (
+    userId &&
+    !(await tx.conversation.findFirst({
+      where: { id, ...conversationParticipant(userId) },
+      select: { id: true },
+    }))
+  )
+    throw new NotFoundException('Conversation not found');
   await lockBlockPair(tx, conversation.buyerId, conversation.sellerId);
+  if (userId && userId !== conversation.buyerId && userId !== conversation.sellerId) {
+    await lockBlockPair(tx, conversation.buyerId, userId);
+    await requireUnblocked(conversation.buyerId, userId, tx);
+  }
   await requireUnblocked(conversation.buyerId, conversation.sellerId, tx);
   return conversation;
 }

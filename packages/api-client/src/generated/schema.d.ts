@@ -1988,6 +1988,326 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/dealers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['DealersController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_memberships'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/invitations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_invitations'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/invitations/{invitationId}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['DealersController_accept'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_profile'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['DealersController_update'];
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/verify': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['DealersController_verify'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/staff': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_staff'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/invitations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_dealerInvitations'];
+    put?: never;
+    post: operations['DealersController_invite'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/invitations/{invitationId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['DealersController_revoke'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/staff/{userId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['DealersController_removeStaff'];
+    options?: never;
+    head?: never;
+    patch: operations['DealersController_changeRole'];
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/inventory': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_inventory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/stock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_stock'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_reviewList'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/reviews/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['DealersController_saveReview'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/reviews/{reviewId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['DealersController_deleteReview'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/reviews/{reviewId}/reply': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['DealersController_reply'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/reviews/{reviewId}/helpful': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['DealersController_helpful'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/bulk-upload': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_uploads'];
+    put?: never;
+    post: operations['DealersController_upload'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/bulk-upload/{uploadId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_report'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/dealers/{id}/performance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DealersController_rollup'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/{path}': {
     parameters: {
       query?: never;
@@ -2300,6 +2620,7 @@ export interface components {
       };
     };
     CreateListingRequestDto: {
+      dealerId?: string;
       vehicleId: string;
       pricePence: number;
       title?: string;
@@ -2387,6 +2708,7 @@ export interface components {
           description: string | null;
         }[];
       };
+      dealerId?: string[];
       sellerId: string;
       /** @enum {string} */
       status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
@@ -2486,6 +2808,7 @@ export interface components {
             description: string | null;
           }[];
         };
+        dealerId?: string | null;
         sellerId: string;
         /** @enum {string} */
         status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
@@ -2603,6 +2926,7 @@ export interface components {
             description: string | null;
           }[];
         };
+        dealerId?: string | null;
         sellerId: string;
         /** @enum {string} */
         status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
@@ -2809,8 +3133,13 @@ export interface components {
       motFetchedAt: string | null;
       /** @enum {string} */
       mileageConsistency: 'NO_DECREASE_DETECTED' | 'DECREASE_DETECTED' | 'INSUFFICIENT_DATA';
+      viewerCanManage?: boolean;
       sellerSummary: {
         verifiedSeller?: boolean;
+        dealerId?: string;
+        rating?: number | null;
+        reviewCount?: number;
+        logoUrl?: string | null;
         displayName: string;
         /** @enum {string} */
         type: 'PRIVATE' | 'DEALER';
@@ -2901,6 +3230,7 @@ export interface components {
       answer: string;
     };
     StartDraftDto: {
+      dealerId?: string;
       attemptId: string;
       lookupId?: string;
     };
@@ -2983,6 +3313,7 @@ export interface components {
             description: string | null;
           }[];
         };
+        dealerId?: string | null;
         sellerId: string;
         /** @enum {string} */
         status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
@@ -3249,6 +3580,7 @@ export interface components {
     };
     SearchRequestDto: {
       query?: string;
+      dealerId?: string;
       verifiedOnly?: boolean;
       makeIds?: string[];
       modelIds?: string[];
@@ -4478,6 +4810,7 @@ export interface components {
         name: string;
         filters: {
           query?: string;
+          dealerId?: string;
           verifiedOnly?: boolean;
           makeIds?: string[];
           modelIds?: string[];
@@ -4551,6 +4884,7 @@ export interface components {
       name: string;
       filters: {
         query?: string;
+        dealerId?: string;
         verifiedOnly?: boolean;
         makeIds?: string[];
         modelIds?: string[];
@@ -4620,6 +4954,7 @@ export interface components {
       name: string;
       filters: {
         query?: string;
+        dealerId?: string;
         verifiedOnly?: boolean;
         makeIds?: string[];
         modelIds?: string[];
@@ -5004,6 +5339,7 @@ export interface components {
       }[];
       search?: {
         query?: string;
+        dealerId?: string;
         verifiedOnly?: boolean;
         makeIds?: string[];
         modelIds?: string[];
@@ -5181,6 +5517,12 @@ export interface components {
       status: 'LIVE' | 'RESERVED';
       verifiedVehicle?: boolean;
       verifiedSeller?: boolean;
+      dealer?: {
+        id: string;
+        businessName: string;
+        rating: number | null;
+        reviewCount: number;
+      };
       pricePence: number;
       location: string | null;
       images: string[];
@@ -5486,7 +5828,7 @@ export interface components {
     };
     ReportDto: {
       /** @enum {string} */
-      entityType: 'LISTING' | 'USER' | 'MESSAGE';
+      entityType: 'LISTING' | 'USER' | 'MESSAGE' | 'REVIEW';
       entityId: string;
       /** @enum {string} */
       reason:
@@ -5519,7 +5861,7 @@ export interface components {
         /** @enum {string} */
         source: 'REPORT' | 'FRAUD_FLAG';
         /** @enum {string} */
-        entityType: 'LISTING' | 'USER' | 'MESSAGE';
+        entityType: 'LISTING' | 'USER' | 'MESSAGE' | 'REVIEW';
         entityId: string;
         reason:
           | (
@@ -5566,7 +5908,7 @@ export interface components {
         /** @enum {string} */
         source: 'REPORT' | 'FRAUD_FLAG';
         /** @enum {string} */
-        entityType: 'LISTING' | 'USER' | 'MESSAGE';
+        entityType: 'LISTING' | 'USER' | 'MESSAGE' | 'REVIEW';
         entityId: string;
         reason:
           | (
@@ -5599,10 +5941,10 @@ export interface components {
         id: string;
         moderatorId: string;
         /** @enum {string} */
-        entityType: 'LISTING' | 'USER' | 'MESSAGE';
+        entityType: 'LISTING' | 'USER' | 'MESSAGE' | 'REVIEW';
         entityId: string;
         /** @enum {string} */
-        action: 'DISMISS' | 'WARN' | 'SUSPEND_LISTING' | 'BAN_USER';
+        action: 'DISMISS' | 'WARN' | 'SUSPEND_LISTING' | 'HIDE_REVIEW' | 'BAN_USER';
         reason: string | null;
         sourceId: string;
         /** @enum {string} */
@@ -5614,7 +5956,7 @@ export interface components {
     };
     DecisionDto: {
       /** @enum {string} */
-      action: 'DISMISS' | 'WARN' | 'SUSPEND_LISTING' | 'BAN_USER';
+      action: 'DISMISS' | 'WARN' | 'SUSPEND_LISTING' | 'HIDE_REVIEW' | 'BAN_USER';
       reason?: string;
     };
     AppealItemDto_Output: {
@@ -5624,6 +5966,199 @@ export interface components {
       id: string;
       /** Format: date-time */
       createdAt: string;
+    };
+    ProfileInput: {
+      businessName: string;
+      description?: string | null;
+      logoUrl?: string | null;
+    };
+    Profile_Output: {
+      businessName: string;
+      description: string[];
+      logoUrl: string[];
+      id: string;
+      companiesHouseNumber: string[];
+      verifiedAt: string | null;
+      rating: number[];
+      reviewCount: number;
+      ratingDistribution: {
+        rating: number;
+        count: number;
+      }[];
+    };
+    Membership_Output: {
+      dealerId: string;
+      businessName: string;
+      /** @enum {string} */
+      role: 'OWNER' | 'MANAGER' | 'STAFF';
+    };
+    Invitation_Output: {
+      id: string;
+      dealerId: string;
+      businessName: string;
+      email: string;
+      /** @enum {string} */
+      role: 'MANAGER' | 'STAFF';
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    Id_Output: {
+      id: string;
+    };
+    VerifyInput: {
+      companyNumber: string;
+    };
+    Staff_Output: {
+      userId: string;
+      displayName: string[];
+      email: string;
+      /** @enum {string} */
+      role: 'OWNER' | 'MANAGER' | 'STAFF';
+    };
+    Invite: {
+      /** Format: email */
+      email: string;
+      /** @enum {string} */
+      role: 'MANAGER' | 'STAFF';
+    };
+    RoleInput: {
+      /** @enum {string} */
+      role: 'MANAGER' | 'STAFF';
+    };
+    Inventory_Output: {
+      items: {
+        id: string;
+        title: string | null;
+        registration: string;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
+        pricePence: number;
+        mileageMiles: number;
+      }[];
+      total: number;
+      page: number;
+    };
+    Stock_Output: {
+      items: {
+        listingId: string;
+        vehicleId: string;
+        verifiedVehicle?: boolean;
+        pricePence: number;
+        title: string | null;
+        thumbnailUrl: string | null;
+        /** @enum {string} */
+        status: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
+        publishedAt: string | null;
+        makeId: string;
+        makeName: string;
+        modelId: string;
+        modelName: string;
+        generationId: string;
+        generationCode: string;
+        derivativeId: string;
+        derivativeName: string;
+        /** @enum {string} */
+        bodyStyle:
+          'HATCHBACK' | 'SALOON' | 'ESTATE' | 'COUPE' | 'CONVERTIBLE' | 'SUV' | 'MPV' | 'PICKUP';
+        /** @enum {string} */
+        fuel: 'PETROL' | 'DIESEL' | 'HYBRID' | 'PHEV' | 'ELECTRIC' | 'HYDROGEN';
+        transmissions: ('MANUAL' | 'AUTOMATIC' | 'DCT' | 'CVT')[];
+        /** @enum {string} */
+        drivetrain: 'FWD' | 'RWD' | 'AWD';
+        powerBhp: number | null;
+        mileageMiles: number;
+        firstRegisteredAt: string | null;
+        colourFamily:
+          | (
+              | 'BLACK'
+              | 'WHITE'
+              | 'BLUE'
+              | 'RED'
+              | 'GREEN'
+              | 'GREY'
+              | 'SILVER'
+              | 'YELLOW'
+              | 'ORANGE'
+              | 'PURPLE'
+              | 'BROWN'
+              | 'BEIGE'
+            )
+          | null;
+        locationPostcodeArea: string | null;
+        distanceMiles: number | null;
+      }[];
+      page: number;
+      pageSize: number;
+      total: number;
+      totalPages: number;
+      searchId: string;
+    };
+    Reviews_Output: {
+      items: {
+        rating: number;
+        title: string | null;
+        comment: string | null;
+        id: string;
+        reviewerId: string;
+        reviewerName: string;
+        reply: string | null;
+        repliedAt: string | null;
+        /** Format: date-time */
+        createdAt: string;
+        /** Format: date-time */
+        updatedAt: string;
+        helpfulCount: number;
+        helpful: boolean;
+        mine: boolean;
+      }[];
+      total: number;
+      page: number;
+    };
+    ReviewInput: {
+      rating: number;
+      title?: string | null;
+      comment?: string | null;
+    };
+    Reply: {
+      reply: string | null;
+    };
+    Helpful: {
+      helpful: boolean;
+    };
+    Report_Output: {
+      id: string;
+      /** @enum {string} */
+      status: 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+      totalRows: number;
+      recordsCreated: number;
+      warnings: number;
+      errors: number;
+      rows: {
+        rowNumber: number;
+        registration: string;
+        listingId: string | null;
+        warnings: string[];
+        errors: string[];
+      }[];
+    };
+    Performance_Output: {
+      impressions: number;
+      views: number;
+      enquiries: number;
+      listings: {
+        id: string;
+        title: string;
+        impressions: number;
+        views: number;
+        enquiries: number;
+        ctr: number | null;
+        advertScore: number;
+        underperforming: boolean;
+        overpriced: boolean;
+        missingPhotos: boolean;
+        highDemand: boolean;
+      }[];
+      coach: string;
     };
   };
   responses: never;
@@ -5992,6 +6527,7 @@ export interface operations {
   ListingsController_list: {
     parameters: {
       query?: {
+        dealerId?: string;
         sellerId?: string;
         status?: 'DRAFT' | 'LIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'ARCHIVED' | 'SUSPENDED';
         page?: number;
@@ -8760,7 +9296,7 @@ export interface operations {
     parameters: {
       query?: {
         source?: 'REPORT' | 'FRAUD_FLAG';
-        entityType?: 'LISTING' | 'USER' | 'MESSAGE';
+        entityType?: 'LISTING' | 'USER' | 'MESSAGE' | 'REVIEW';
         reason?:
           | (
               | 'MISLEADING_LISTING'
@@ -8803,7 +9339,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        entityType: 'LISTING' | 'USER' | 'MESSAGE';
+        entityType: 'LISTING' | 'USER' | 'MESSAGE' | 'REVIEW';
         entityId: string;
       };
       cookie?: never;
@@ -8882,6 +9418,556 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['SuccessDto_Output'];
+        };
+      };
+    };
+  };
+  DealersController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProfileInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Profile_Output'];
+        };
+      };
+    };
+  };
+  DealersController_memberships: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Membership_Output'][];
+        };
+      };
+    };
+  };
+  DealersController_invitations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Invitation_Output'][];
+        };
+      };
+    };
+  };
+  DealersController_accept: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Id_Output'];
+        };
+      };
+    };
+  };
+  DealersController_profile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Profile_Output'];
+        };
+      };
+    };
+  };
+  DealersController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProfileInput'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Profile_Output'];
+        };
+      };
+    };
+  };
+  DealersController_verify: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VerifyInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Profile_Output'];
+        };
+      };
+    };
+  };
+  DealersController_staff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Staff_Output'][];
+        };
+      };
+    };
+  };
+  DealersController_dealerInvitations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Invitation_Output'][];
+        };
+      };
+    };
+  };
+  DealersController_invite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Invite'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Invitation_Output'];
+        };
+      };
+    };
+  };
+  DealersController_revoke: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Id_Output'];
+        };
+      };
+    };
+  };
+  DealersController_removeStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Id_Output'];
+        };
+      };
+    };
+  };
+  DealersController_changeRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RoleInput'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Id_Output'];
+        };
+      };
+    };
+  };
+  DealersController_inventory: {
+    parameters: {
+      query?: {
+        page?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Inventory_Output'];
+        };
+      };
+    };
+  };
+  DealersController_stock: {
+    parameters: {
+      query?: {
+        page?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Stock_Output'];
+        };
+      };
+    };
+  };
+  DealersController_reviewList: {
+    parameters: {
+      query?: {
+        page?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Reviews_Output'];
+        };
+      };
+    };
+  };
+  DealersController_saveReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReviewInput'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Id_Output'];
+        };
+      };
+    };
+  };
+  DealersController_deleteReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        reviewId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Id_Output'];
+        };
+      };
+    };
+  };
+  DealersController_reply: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        reviewId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Reply'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Id_Output'];
+        };
+      };
+    };
+  };
+  DealersController_helpful: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        reviewId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Helpful'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Id_Output'];
+        };
+      };
+    };
+  };
+  DealersController_uploads: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Id_Output'][];
+        };
+      };
+    };
+  };
+  DealersController_upload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Id_Output'];
+        };
+      };
+    };
+  };
+  DealersController_report: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        uploadId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Report_Output'];
+        };
+      };
+    };
+  };
+  DealersController_rollup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Performance_Output'];
         };
       };
     };

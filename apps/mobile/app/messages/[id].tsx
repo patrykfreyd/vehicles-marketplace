@@ -245,7 +245,10 @@ function Conversation({
           <Text style={rnStyle({ color: tokens.textMuted })}>No messages yet.</Text>
         )}
         {items.map((message) => {
-          const own = message.senderId === user.id;
+          const own =
+            conversation.role === 'seller'
+              ? message.senderId !== conversation.participantId
+              : message.senderId === user.id;
           if (message.offer || message.viewingRequest)
             return (
               <View

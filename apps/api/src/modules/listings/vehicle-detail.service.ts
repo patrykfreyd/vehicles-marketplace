@@ -19,6 +19,8 @@ import {
 } from '@vehicles-marketplace/vehicle-intelligence';
 import { REDIS } from '../../common/redis/redis.module';
 import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
+import { canAccessDealerListing } from '../dealers/dealer-access';
+import { publicDealer } from '../dealers/dealers.service';
 import { ListingsService } from './listings.service';
 import { SearchService } from '../search/search.service';
 import { PricingService } from '../pricing/pricing.service';
@@ -46,6 +48,7 @@ export class VehicleDetailService {
       where: { id },
       select: {
         sellerId: true,
+        dealerId: true,
         status: true,
         updatedAt: true,
         pricePence: true,
@@ -65,7 +68,9 @@ export class VehicleDetailService {
     });
     if (
       !row ||
-      (!['LIVE', 'RESERVED'].includes(row.status) && row.sellerId !== user.id && !user.isAdmin)
+      (!['LIVE', 'RESERVED'].includes(row.status) &&
+        !user.isAdmin &&
+        !(await canAccessDealerListing(row, user.id)))
     )
       throw new NotFoundException('Listing not found');
     return row;
@@ -74,16 +79,28 @@ export class VehicleDetailService {
   async detail(user: CurrentUser, id: string): Promise<VehicleDetailResponse> {
     // Check live authorization BEFORE cache access: a paused listing must disappear immediately.
     const visible = await this.requireVisible(user, id);
+    const viewerCanManage = await canAccessDealerListing(visible, user.id);
     const key = `DETAIL:${id}:${visible.updatedAt.getTime()}:v2`;
     const cached = visible.status === 'DRAFT' ? null : await this.redis.get(key);
-    const verifiedSeller = isVerifiedSeller(visible.seller);
+    const dealer = visible.dealerId ? await publicDealer(visible.dealerId) : null;
+    const verifiedSeller = dealer ? !!dealer.verifiedAt : isVerifiedSeller(visible.seller);
     if (cached) {
       const detail = VehicleDetailResponseSchema.parse(JSON.parse(cached));
       const verifiedVehicle = isVerifiedVehicle(visible.vehicle);
       detail.vehicle.verifiedVehicle = verifiedVehicle;
       detail.listing.vehicle.verifiedVehicle = verifiedVehicle;
       detail.sellerSummary.verifiedSeller = verifiedSeller;
-      return detail;
+      if (dealer)
+        Object.assign(detail.sellerSummary, {
+          dealerId: dealer.id,
+          displayName: dealer.businessName,
+          type: 'DEALER',
+          rating: dealer.rating,
+          reviewCount: dealer.reviewCount,
+          logoUrl: dealer.logoUrl,
+          memberSince: dealer.createdAt.toISOString(),
+        });
+      return { ...detail, viewerCanManage };
     }
     const listing = await this.listings.getById(user, id);
     // Cache and return the same privacy-safe representation for every viewer, including owners.
@@ -145,9 +162,17 @@ export class VehicleDetailService {
       mileageConsistency: mileageConsistency(motHistory, v.mileageMiles),
       sellerSummary: {
         verifiedSeller,
-        displayName: seller.displayName || 'Seller',
-        type: seller.sellerProfile?.type ?? 'PRIVATE',
-        memberSince: seller.createdAt.toISOString(),
+        displayName: dealer?.businessName || seller.displayName || 'Seller',
+        type: dealer ? 'DEALER' : (seller.sellerProfile?.type ?? 'PRIVATE'),
+        ...(dealer
+          ? {
+              dealerId: dealer.id,
+              rating: dealer.rating,
+              reviewCount: dealer.reviewCount,
+              logoUrl: dealer.logoUrl,
+            }
+          : {}),
+        memberSince: (dealer?.createdAt ?? seller.createdAt).toISOString(),
       },
       aiSummary:
         summary?.inputHash === facts.inputHash
@@ -160,7 +185,7 @@ export class VehicleDetailService {
       dimensions: { note: 'Dimensions are not available in the current catalogue.' },
     });
     if (visible.status !== 'DRAFT') await this.redis.set(key, JSON.stringify(result), 'EX', 60);
-    return result;
+    return { ...result, viewerCanManage };
   }
 
   async priceAssessment(user: CurrentUser, id: string) {

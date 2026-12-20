@@ -207,7 +207,7 @@ function Detail({
               )
             }
             messageAction={
-              detail.listing.sellerId !== userId &&
+              !(detail.viewerCanManage ?? detail.listing.sellerId === userId) &&
               ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
                 <View style={rnStyle({ gap: 8 })}>
                   <Button disabled={opening} onPress={() => openConversation()}>
@@ -227,6 +227,22 @@ function Detail({
                   >
                     Request a viewing
                   </Button>
+                  {detail.sellerSummary.dealerId && (
+                    <Link
+                      href={{
+                        pathname: '/dealers/[id]',
+                        params: { id: detail.sellerSummary.dealerId },
+                      }}
+                    >
+                      View dealer profile{' '}
+                      {detail.sellerSummary.rating != null
+                        ? detail.sellerSummary.rating.toFixed(1) +
+                          ' (' +
+                          detail.sellerSummary.reviewCount +
+                          ' reviews)'
+                        : ''}
+                    </Link>
+                  )}
                   <ReportButton entityType="LISTING" entityId={id} label="Report listing" />
                   <ReportButton
                     entityType="USER"

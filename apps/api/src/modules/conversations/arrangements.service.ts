@@ -13,10 +13,15 @@ import {
   type ViewingEntry,
   type ViewingOutcome,
 } from '@vehicles-marketplace/validation';
+import { listingSellerRecipients } from '../dealers/dealer-access';
 import { canTransitionListing } from '../listings/listing-status';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ViewingNotifications } from '../notifications/viewing-notifications';
-import { conversationParticipant, requireConversation } from './conversation-access';
+import {
+  conversationParticipant,
+  conversationSeller,
+  requireConversation,
+} from './conversation-access';
 import {
   appendMessage,
   lockConversation,
@@ -36,8 +41,8 @@ type ViewingResponse =
   | { action: 'outcome'; outcome: ViewingOutcome };
 
 function requireRole(conversation: Conversation, userId: string, role: ConversationRole) {
-  const expected = role === 'buyer' ? conversation.buyerId : conversation.sellerId;
-  if (userId !== expected) throw new ForbiddenException(`Only the ${role} can take this action.`);
+  if ((conversation.buyerId === userId) !== (role === 'buyer'))
+    throw new ForbiddenException(`Only the ${role} can take this action.`);
 }
 
 function requireFuture(time: Date) {
@@ -73,7 +78,7 @@ export class ArrangementsService {
     const conversation = await requireConversation(conversationId, userId);
     requireRole(conversation, userId, 'buyer');
     const { message, withdrawn } = await db.$transaction(async (tx) => {
-      const current = await lockConversation(tx, conversationId);
+      const current = await lockConversation(tx, conversationId, userId);
       // A counter and its replacement both acquire this lock before updating.
       const previous = await tx.offer.updateManyAndReturn({
         where: { conversationId, status: { in: ['PENDING', 'COUNTERED'] } },
@@ -108,13 +113,19 @@ export class ArrangementsService {
         current.lastMessageAt,
         conversation.listingId,
       );
-      await this.notifications.notify(
-        conversation.sellerId,
+      await this.notifications.notifyRecipients(
+        tx,
+        await listingSellerRecipients(
+          conversation.listingId,
+          conversation.sellerId,
+          tx,
+          conversation.buyerId,
+        ),
         'OFFER_RECEIVED',
         'New offer',
         'A buyer made an offer on your advert.',
         { listingId: conversation.listingId, conversationId },
-        { tx, eventKey: offerId },
+        offerId,
       );
       return { message, withdrawn };
     });
@@ -133,7 +144,7 @@ export class ArrangementsService {
     const buyerResponse = response.action === 'accept-counter';
     requireRole(conversation, userId, buyerResponse ? 'buyer' : 'seller');
     const message = await db.$transaction(async (tx) => {
-      await lockConversation(tx, conversationId);
+      await lockConversation(tx, conversationId, userId);
       const offer = await tx.offer.findUniqueOrThrow({ where: { id } });
       if (offer.status !== (buyerResponse ? 'COUNTERED' : 'PENDING')) {
         throw new ConflictException(
@@ -159,13 +170,21 @@ export class ArrangementsService {
         include: MESSAGE_INCLUDE,
       });
       const [type, title, body] = offerMessages[response.action];
-      await this.notifications.notify(
-        buyerResponse ? conversation.sellerId : conversation.buyerId,
+      await this.notifications.notifyRecipients(
+        tx,
+        buyerResponse
+          ? await listingSellerRecipients(
+              conversation.listingId,
+              conversation.sellerId,
+              tx,
+              conversation.buyerId,
+            )
+          : [conversation.buyerId],
         type,
         title,
         body,
         { listingId: conversation.listingId, conversationId },
-        { tx, eventKey: id },
+        id,
       );
       return toMessage(updated);
     });
@@ -192,7 +211,7 @@ export class ArrangementsService {
     const conversation = await requireConversation(conversationId, userId);
     requireRole(conversation, userId, 'buyer');
     const message = await db.$transaction(async (tx) => {
-      const current = await lockConversation(tx, conversationId);
+      const current = await lockConversation(tx, conversationId, userId);
       const viewingRequestId = createId('viewing');
       await tx.viewingRequest.create({
         data: {
@@ -214,13 +233,19 @@ export class ArrangementsService {
         current.lastMessageAt,
         conversation.listingId,
       );
-      await this.notifications.notify(
-        conversation.sellerId,
+      await this.notifications.notifyRecipients(
+        tx,
+        await listingSellerRecipients(
+          conversation.listingId,
+          conversation.sellerId,
+          tx,
+          conversation.buyerId,
+        ),
         'VIEWING_REQUESTED',
         'Viewing requested',
         'A buyer proposed a time to view your vehicle.',
         { listingId: conversation.listingId, conversationId },
-        { tx, eventKey: viewingRequestId },
+        viewingRequestId,
       );
       return message;
     });
@@ -242,7 +267,7 @@ export class ArrangementsService {
       action === 'accept-alternative' || action === 'outcome' ? 'buyer' : 'seller',
     );
     const message = await db.$transaction(async (tx) => {
-      await lockConversation(tx, conversationId);
+      await lockConversation(tx, conversationId, userId);
       const viewing = await tx.viewingRequest.findUniqueOrThrow({ where: { id } });
       const where = { viewingRequestId: id };
       const payload = { listingId: conversation.listingId, conversationId };
@@ -300,13 +325,21 @@ export class ArrangementsService {
             where: { id },
             data: { status: 'ACCEPTED', confirmedAt, respondedAt },
           });
-          await this.notifications.notify(
-            action === 'accept-alternative' ? conversation.sellerId : conversation.buyerId,
+          await this.notifications.notifyRecipients(
+            tx,
+            action === 'accept-alternative'
+              ? await listingSellerRecipients(
+                  conversation.listingId,
+                  conversation.sellerId,
+                  tx,
+                  conversation.buyerId,
+                )
+              : [conversation.buyerId],
             'VIEWING_ACCEPTED',
             'Viewing confirmed',
             'Your vehicle viewing time is confirmed.',
             payload,
-            { tx, eventKey: id },
+            id,
           );
         }
       }
@@ -326,13 +359,14 @@ export class ArrangementsService {
 
   async viewings(userId: string, role: ConversationRole): Promise<ViewingEntry[]> {
     const rows = await db.viewingRequest.findMany({
-      where: { conversation: role === 'buyer' ? { buyerId: userId } : { sellerId: userId } },
+      where: { conversation: role === 'buyer' ? { buyerId: userId } : conversationSeller(userId) },
       include: {
         conversation: {
           select: {
             listing: {
               select: {
                 title: true,
+                dealer: { select: { businessName: true } },
                 vehicle: { select: { derivative: { select: { name: true } } } },
               },
             },
@@ -350,7 +384,7 @@ export class ArrangementsService {
         'Vehicle listing',
       participantName:
         role === 'buyer'
-          ? conversation.seller.displayName || 'Seller'
+          ? conversation.listing.dealer?.businessName || conversation.seller.displayName || 'Seller'
           : conversation.buyer.displayName || 'Buyer',
     }));
   }

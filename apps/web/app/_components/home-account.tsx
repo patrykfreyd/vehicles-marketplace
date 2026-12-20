@@ -26,6 +26,9 @@ export function HomeAccount() {
           <Link href="/saved" className="underline">
             My Garage
           </Link>
+          <Link href="/dealers" className="underline">
+            Dealer dashboard
+          </Link>
           <Link href="/my-adverts" className="underline">
             My Adverts
           </Link>

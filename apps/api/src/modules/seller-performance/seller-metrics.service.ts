@@ -71,6 +71,21 @@ export class SellerMetricsService {
     };
   }
 
+  async stockTotals(listingIds: string[], now = Date.now()) {
+    const totals = new Map(listingIds.map((id) => [id, emptyFunnel()]));
+    const buckets = await this.impressions.metrics(listingIds, utcDay(now) - 29 * DAY_MS);
+    for (const bucket of buckets) {
+      const total = totals.get(bucket.listingId);
+      if (!total) continue;
+      total.searchImpressions += bucket.searchImpressions;
+      total.feedImpressions += bucket.feedImpressions;
+      total.views += bucket.views;
+      total.messages += bucket.messages;
+      total.viewingRequests += bucket.viewingRequests;
+    }
+    return totals;
+  }
+
   async benchmarks(listingId: string, peerIds: string[], now: number) {
     const listingIds = [listingId, ...peerIds];
     const since = utcDay(now) - 29 * DAY_MS;

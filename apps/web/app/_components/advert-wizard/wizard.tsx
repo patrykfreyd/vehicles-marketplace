@@ -64,7 +64,15 @@ function SellerAccess({ children, verified = true }: { children: ReactNode; veri
   return <div key={session.data.user.id}>{children}</div>;
 }
 
-export function AdvertWizardPage({ id, segment }: { id: string; segment?: string }) {
+export function AdvertWizardPage({
+  id,
+  segment,
+  dealerId,
+}: {
+  id: string;
+  segment?: string;
+  dealerId?: string;
+}) {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-8">
       <nav aria-label="Selling" className="flex flex-wrap gap-4 text-sm">
@@ -77,7 +85,7 @@ export function AdvertWizardPage({ id, segment }: { id: string; segment?: string
       </nav>
       <SellerAccess>
         {id === 'new' ? (
-          <StartVehicle />
+          <StartVehicle dealerId={dealerId} />
         ) : (
           <Wizard key={`${id}:${segment}`} id={id} segment={segment} />
         )}
@@ -86,7 +94,7 @@ export function AdvertWizardPage({ id, segment }: { id: string; segment?: string
   );
 }
 
-function StartVehicle() {
+function StartVehicle({ dealerId }: { dealerId?: string }) {
   const router = useRouter();
   const attempt = useRef<string | null>(null);
   const retry = useRef<(() => void) | undefined>(undefined);
@@ -102,7 +110,7 @@ function StartVehicle() {
     retry.current = () => start(lookupId);
     void action.run(async () => {
       attempt.current ??= createId('lst');
-      const result = await startDraft(apiClient, attempt.current, lookupId);
+      const result = await startDraft(apiClient, attempt.current, lookupId, dealerId);
       router.replace(stepUrl(result.listing.id, result.step));
     });
   }

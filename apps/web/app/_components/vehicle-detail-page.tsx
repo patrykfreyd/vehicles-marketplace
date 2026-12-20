@@ -198,10 +198,22 @@ function Detail({
               )
             }
             messageAction={
-              detail.listing.sellerId !== userId &&
+              !(detail.viewerCanManage ?? detail.listing.sellerId === userId) &&
               ['LIVE', 'RESERVED'].includes(detail.listing.status) && (
                 <>
                   <MessageSeller listingId={id} recommendation={recommendation} />
+                  {detail.sellerSummary.dealerId && (
+                    <Link className="underline" href={'/dealers/' + detail.sellerSummary.dealerId}>
+                      View dealer profile{' '}
+                      {detail.sellerSummary.rating != null
+                        ? '? ' +
+                          detail.sellerSummary.rating.toFixed(1) +
+                          ' (' +
+                          detail.sellerSummary.reviewCount +
+                          ' reviews)'
+                        : ''}
+                    </Link>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <ReportButton entityType="LISTING" entityId={id} label="Report listing" />
                     <ReportButton

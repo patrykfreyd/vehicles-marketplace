@@ -17,6 +17,7 @@ import {
   percentile,
   scorePhotos,
 } from './performance-calculations';
+import { dealerListingAccess } from '../dealers/dealer-access';
 import { SellerMetricsService } from './seller-metrics.service';
 
 @Injectable()
@@ -29,7 +30,7 @@ export class SellerPerformanceService {
 
   async ownedListing(userId: string, id: string) {
     const listing = await db.listing.findFirst({
-      where: { id, sellerId: userId },
+      where: { id, ...dealerListingAccess(userId) },
       include: {
         vehicle: {
           include: {
@@ -74,7 +75,14 @@ export class SellerPerformanceService {
       breakdown,
       engagement: benchmark.rates,
     };
-    return { listing, score, coverage, completeness, comparableCount: assessment.comparableCount };
+    return {
+      listing,
+      score,
+      coverage,
+      completeness,
+      assessment,
+      comparableCount: assessment.comparableCount,
+    };
   }
 
   async competitorIntelligence(userId: string, id: string): Promise<CompetitorIntelligence> {

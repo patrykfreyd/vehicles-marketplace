@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const id = z.string().min(1).max(128);
-export const ReportEntityTypeSchema = z.enum(['LISTING', 'USER', 'MESSAGE']);
+export const ReportEntityTypeSchema = z.enum(['LISTING', 'USER', 'MESSAGE', 'REVIEW']);
 export const ReportReasonSchema = z.enum([
   'MISLEADING_LISTING',
   'INAPPROPRIATE_CONTENT',
@@ -41,6 +41,7 @@ export const ModerationActionTypeSchema = z.enum([
   'DISMISS',
   'WARN',
   'SUSPEND_LISTING',
+  'HIDE_REVIEW',
   'BAN_USER',
 ]);
 export const ModerationQueueQuerySchema = z.object({

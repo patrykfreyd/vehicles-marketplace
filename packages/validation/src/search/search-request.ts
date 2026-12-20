@@ -46,6 +46,7 @@ export const SearchBoundingBoxSchema = z.object({
 export const SearchRequestSchema = z
   .object({
     query: z.string().min(1).optional(),
+    dealerId: z.string().min(1).optional(),
     verifiedOnly: z.boolean().optional(),
 
     makeIds: z.array(z.string().min(1)).optional(),

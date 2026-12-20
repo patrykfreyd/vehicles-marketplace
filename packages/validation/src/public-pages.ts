@@ -40,6 +40,14 @@ export const PublicListingPageSchema = z.object({
   status: z.enum(['LIVE', 'RESERVED']),
   verifiedVehicle: z.boolean().optional(),
   verifiedSeller: z.boolean().optional(),
+  dealer: z
+    .object({
+      id: z.string(),
+      businessName: z.string(),
+      rating: z.number().nullable(),
+      reviewCount: z.number().int(),
+    })
+    .optional(),
   pricePence: z.number().int(),
   location: z.string().min(0).nullable(),
   images: z.array(z.string()),

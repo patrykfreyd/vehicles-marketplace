@@ -1,8 +1,17 @@
 import { NotFoundException } from '@nestjs/common';
-import { db } from '@vehicles-marketplace/db';
+import { db, type Prisma } from '@vehicles-marketplace/db';
 
-export function conversationParticipant(userId: string) {
-  return { OR: [{ buyerId: userId }, { sellerId: userId }] };
+export function conversationSeller(userId: string): Prisma.ConversationWhereInput {
+  return {
+    OR: [
+      { sellerId: userId, listing: { dealerId: null } },
+      { listing: { dealer: { staff: { some: { userId } } } } },
+    ],
+  };
+}
+
+export function conversationParticipant(userId: string): Prisma.ConversationWhereInput {
+  return { OR: [{ buyerId: userId }, conversationSeller(userId)] };
 }
 
 export async function requireConversation(id: string, userId: string) {

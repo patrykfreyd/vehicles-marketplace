@@ -11,6 +11,7 @@ import { ListingStatusSchema } from '../enums/listing-status';
  * `ListPublishedDerivativesQuerySchema`.
  */
 export const ListListingsQuerySchema = z.object({
+  dealerId: z.string().min(1).optional(),
   sellerId: z.string().min(1).default('me'),
   status: ListingStatusSchema.optional(),
   page: z.coerce

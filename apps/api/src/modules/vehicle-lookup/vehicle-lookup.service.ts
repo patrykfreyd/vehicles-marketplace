@@ -22,9 +22,8 @@ import type {
 } from '@vehicles-marketplace/validation';
 import { normalizeRegistration } from '@vehicles-marketplace/validation';
 import { DVLA_CLIENT } from './dvla/dvla-client.tokens';
-import { FakeDvlaClient } from './dvla/dvla-client.fake';
+import { dvlaLookupFields } from '@vehicles-marketplace/vehicle-intelligence';
 import { DvlaNotFoundError, type DvlaClient, type DvlaVehicleData } from './dvla/dvla-client';
-import { mapDvlaFuelType } from './dvla/fuel-mapping';
 import { rankDerivativeCandidates, type RankableDerivative } from './derivative-matching';
 
 @Injectable()
@@ -45,26 +44,13 @@ export class VehicleLookupService {
       throw error;
     }
 
-    const fuel = mapDvlaFuelType(vehicle.fuelType);
     const matchedMakeId = await this.resolveMakeId(vehicle.make);
 
     const lookup = await db.vehicleLookup.create({
       data: {
         id: createId('vlk'),
-        registration,
         requestedByUserId: userId,
-        registrationVerified:
-          !(this.dvlaClient instanceof FakeDvlaClient) &&
-          normalizeRegistration(vehicle.registrationNumber) === registration,
-        dvlaMake: vehicle.make,
-        dvlaYearOfManufacture: vehicle.yearOfManufacture,
-        dvlaEngineCapacityCc: vehicle.engineCapacityCc,
-        dvlaFuel: fuel ?? undefined,
-        dvlaColour: vehicle.colour,
-        dvlaTaxStatus: vehicle.taxStatus,
-        dvlaMotStatus: vehicle.motStatus,
-        dvlaMotExpiryDate: vehicle.motExpiryDate ? new Date(vehicle.motExpiryDate) : undefined,
-        dvlaRawResponse: (vehicle.raw ?? {}) as Prisma.InputJsonValue,
+        ...dvlaLookupFields(this.dvlaClient, registration, vehicle),
       },
     });
 

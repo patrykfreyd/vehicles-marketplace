@@ -86,7 +86,14 @@ export function VehicleDetail({
             {d.sellerSummary.type === 'DEALER' ? 'Trade seller' : 'Private seller'}
           </p>
           {d.sellerSummary.verifiedSeller && (
-            <Badge variant="success" title="Email and phone confirmed">
+            <Badge
+              variant="success"
+              title={
+                d.sellerSummary.dealerId
+                  ? 'Companies House name and active status confirmed'
+                  : 'Email and phone confirmed'
+              }
+            >
               Verified Seller
             </Badge>
           )}

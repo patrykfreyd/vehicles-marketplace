@@ -130,6 +130,9 @@ export const EnvSchema = z.object({
     .url()
     .default('https://driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles'),
 
+  // Plan 33: Companies House company profile API, using HTTP Basic authentication.
+  COMPANIES_HOUSE_API_KEY: z.string().default(''),
+
   // --- Plan 12 (Image Upload & Processing Pipeline) ---
   // Where `LocalStorageService` (packages/storage) reads/writes originals
   // and generated variants — Plan 02's `/data/uploads` on Test/Production,

@@ -4,6 +4,7 @@ import { researchDerivativePath } from '@vehicles-marketplace/catalogue-types';
 import type { StorageService } from '@vehicles-marketplace/storage';
 import type { PublicListingPage } from '@vehicles-marketplace/validation';
 import { isVerifiedSeller, isVerifiedVehicle } from '@vehicles-marketplace/utils';
+import { publicDealer } from '../dealers/dealers.service';
 import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 
 const visibleStatus = { in: ['LIVE', 'RESERVED'] as ['LIVE', 'RESERVED'] };
@@ -25,6 +26,7 @@ export class PublicPagesService {
         status: true,
         pricePence: true,
         locationPostcodeArea: true,
+        dealerId: true,
         seller: { select: { emailVerified: true, phoneVerified: true } },
         media: {
           where: { status: 'DONE' },
@@ -64,6 +66,7 @@ export class PublicPagesService {
       throw new NotFoundException('Listing not found');
     }
     const { vehicle } = listing;
+    const dealer = listing.dealerId ? await publicDealer(listing.dealerId) : null;
     const derivative = vehicle.derivative?.status === 'APPROVED' ? vehicle.derivative : null;
     const make = derivative?.generation.model.make.name;
     const model = derivative?.generation.model.name;
@@ -73,7 +76,17 @@ export class PublicPagesService {
       description: listing.description,
       status: listing.status,
       verifiedVehicle: isVerifiedVehicle(vehicle),
-      verifiedSeller: isVerifiedSeller(listing.seller),
+      verifiedSeller: dealer ? !!dealer.verifiedAt : isVerifiedSeller(listing.seller),
+      ...(dealer
+        ? {
+            dealer: {
+              id: dealer.id,
+              businessName: dealer.businessName,
+              rating: dealer.rating,
+              reviewCount: dealer.reviewCount,
+            },
+          }
+        : {}),
       pricePence: listing.pricePence,
       location: listing.locationPostcodeArea,
       images: listing.media.map((item) =>

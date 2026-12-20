@@ -19,6 +19,7 @@ export type AdvertStep = z.infer<typeof AdvertStepSchema>;
 export const DRAFT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const DraftStartSchema = z.object({
+  dealerId: z.string().min(1).optional(),
   attemptId: z.string().regex(/^lst_[0-9A-HJKMNP-TV-Z]{26}$/),
   lookupId: z.string().min(1).optional(),
 });

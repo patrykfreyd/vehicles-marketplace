@@ -78,7 +78,11 @@ export function VehicleDetail({
         style={rnStyle({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 })}
       >
         {d.sellerSummary.verifiedSeller && (
-          <Text style={text}>✓ Verified Seller · Email and phone confirmed</Text>
+          <Text style={text}>
+            {d.sellerSummary.dealerId
+              ? 'Verified seller - Companies House name and active status confirmed'
+              : '✓ Verified Seller · Email and phone confirmed'}
+          </Text>
         )}
         {savedAction ?? (
           <>
@@ -92,6 +96,18 @@ export function VehicleDetail({
         )}
         {compareAction}
       </View>
+      {d.sellerSummary.dealerId && (
+        <Text style={text}>
+          {d.sellerSummary.displayName}
+          {d.sellerSummary.rating != null
+            ? ' - ' +
+              d.sellerSummary.rating.toFixed(1) +
+              ' (' +
+              d.sellerSummary.reviewCount +
+              ' reviews)'
+            : ''}
+        </Text>
+      )}
       {messageAction}
       <ScrollView
         horizontal

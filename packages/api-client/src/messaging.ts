@@ -264,7 +264,12 @@ export function useConversation(
     };
   }, [active, api, attempt, connection, id, userId]);
 
-  const through = thread?.items.some((message) => message.senderId !== userId && !message.readAt)
+  const through = thread?.items.some(
+    (message) =>
+      (thread.conversation.role === 'seller'
+        ? message.senderId === thread.conversation.participantId
+        : message.senderId !== userId) && !message.readAt,
+  )
     ? thread.items.at(-1)?.id
     : undefined;
   useEffect(() => {

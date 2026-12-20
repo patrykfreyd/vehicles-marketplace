@@ -1,3 +1,4 @@
+import { listingSellerRecipients } from '../dealers/dealer-access';
 import { Injectable } from '@nestjs/common';
 import { DAY_MS, db, type Prisma } from '@vehicles-marketplace/db';
 import { SearchRequestSchema } from '@vehicles-marketplace/validation';
@@ -108,13 +109,17 @@ export class NotificationAlertsService {
       if (!listing) continue;
       const name = listing.title || 'Your advert';
       const eventKey = `interest:${day.toISOString()}:${id}`;
-      await this.notifications.notify(
-        listing.sellerId,
-        'TRAFFIC_SPIKE',
-        'Advert traffic spike',
-        `${name} received ${views} views in a day, compared with a daily average of ${average.toFixed(1)} over the previous seven days.`,
-        { listingId: id, listingTitle: name, sellerAdvert: true },
-        { eventKey },
+      const sellerIds = await listingSellerRecipients(id, listing.sellerId);
+      await db.$transaction((tx) =>
+        this.notifications.notifyRecipients(
+          tx,
+          sellerIds,
+          'TRAFFIC_SPIKE',
+          'Advert traffic spike',
+          `${name} received ${views} views in a day, compared with a daily average of ${average.toFixed(1)} over the previous seven days.`,
+          { listingId: id, listingTitle: name, sellerAdvert: true },
+          eventKey,
+        ),
       );
 
       await db.$transaction(async (tx) => {
@@ -127,7 +132,7 @@ export class NotificationAlertsService {
           },
           select: { userId: true },
         });
-        const suppressed = new Set([listing.sellerId, ...recent.map(({ userId }) => userId)]);
+        const suppressed = new Set([...sellerIds, ...recent.map(({ userId }) => userId)]);
         const recipients = listing.watchlists
           .map(({ userId }) => userId)
           .filter((userId) => !suppressed.has(userId));
@@ -154,9 +159,9 @@ export class NotificationAlertsService {
       (
         await db.listing.findMany({
           where: { id: { in: [...drops] }, ...active },
-          select: { id: true, sellerId: true },
+          select: { id: true, sellerId: true, dealerId: true },
         })
-      ).map(({ id, sellerId }) => [id, sellerId]),
+      ).map(({ id, sellerId, dealerId }) => [id, dealerId || sellerId]),
     );
     let after: string | undefined;
     for (;;) {
@@ -167,6 +172,7 @@ export class NotificationAlertsService {
         select: {
           id: true,
           sellerId: true,
+          dealerId: true,
           title: true,
           publishedAt: true,
           vehicle: {
@@ -176,14 +182,17 @@ export class NotificationAlertsService {
       });
       if (!listings.length) return;
       for (const listing of listings) {
-        const { id, sellerId, title, publishedAt, vehicle } = listing;
+        const { id, sellerId: originalSellerId, title, publishedAt, vehicle } = listing;
+        const members = await listingSellerRecipients(id, originalSellerId);
+        const sellerId = members.includes(originalSellerId) ? originalSellerId : members[0];
+        if (!sellerId) continue;
         const name = title || 'your advert';
         const payload = { listingId: id, listingTitle: name, sellerAdvert: true };
         if (competitors.size) {
           const { comparables } = await this.pricing.comparablesFor(vehicle);
           const count = comparables.filter(({ listingId, status }) => {
             const owner = competitors.get(listingId);
-            return status !== 'SOLD' && owner && owner !== sellerId;
+            return status !== 'SOLD' && owner && owner !== (listing.dealerId || originalSellerId);
           }).length;
           if (count)
             await this.notifications.notify(

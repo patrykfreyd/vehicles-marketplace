@@ -99,3 +99,5 @@ export * from './admin-analytics';
 export * from './trust-verification';
 
 export * from './moderation';
+
+export * from './dealers';

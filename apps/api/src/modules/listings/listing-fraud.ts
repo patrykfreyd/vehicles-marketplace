@@ -64,9 +64,9 @@ async function checkDealerVolume(tx: Prisma.TransactionClient, listing: Listing)
     where: { id: listing.sellerId },
     select: { registrationIp: true, sellerProfile: { select: { type: true } } },
   });
-  if (seller.sellerProfile?.type === 'DEALER') return;
+  if (listing.dealerId || seller.sellerProfile?.type === 'DEALER') return;
   const activeCount = await tx.listing.count({
-    where: { sellerId: listing.sellerId, status: ACTIVE },
+    where: { sellerId: listing.sellerId, dealerId: null, status: ACTIVE },
   });
   if (activeCount > PRIVATE_LISTING_LIMIT) {
     await recordFraudFlag(
@@ -93,6 +93,7 @@ async function checkDealerVolume(tx: Prisma.TransactionClient, listing: Listing)
       by: ['sellerId'],
       where: {
         status: ACTIVE,
+        dealerId: null,
         seller: { OR: [{ sellerProfile: { type: 'PRIVATE' } }, { sellerProfile: null }] },
         OR: [{ createdFromIp: ip }, { seller: { registrationIp: ip } }],
       },

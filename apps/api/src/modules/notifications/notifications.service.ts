@@ -1,3 +1,4 @@
+import { dealerListingAccess } from '../dealers/dealer-access';
 import { Injectable } from '@nestjs/common';
 import { db, type Notification, type Prisma } from '@vehicles-marketplace/db';
 import { createId } from '@vehicles-marketplace/utils';
@@ -161,7 +162,7 @@ export class NotificationsService {
           where: {
             id: { in: [...new Set(events.map((event) => event.listingId))] },
             status: { in: ['LIVE', 'RESERVED'] },
-            sellerId: userId,
+            ...dealerListingAccess(userId),
           },
           select: { id: true },
         });
