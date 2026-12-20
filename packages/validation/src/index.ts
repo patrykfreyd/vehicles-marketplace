@@ -101,3 +101,4 @@ export * from './trust-verification';
 export * from './moderation';
 
 export * from './dealers';
+export * from './payments';

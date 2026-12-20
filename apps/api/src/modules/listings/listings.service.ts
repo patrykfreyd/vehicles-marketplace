@@ -42,6 +42,7 @@ import {
 import { POSTCODE_GEOCODER } from './geocoding/postcode-geocoder.tokens';
 import { DetailJobsService } from './detail-jobs.service';
 import { canTransitionListing } from './listing-status';
+import { requireDealerCapacity } from '../payments/promotion-effects';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PricingService } from '../pricing/pricing.service';
 import { checkListingPublication, checkLocationChange, checkLowPrice } from './listing-fraud';
@@ -246,6 +247,11 @@ export class ListingsService {
         if (listing.dealerId && !currentUser.isAdmin) {
           await lockDealer(tx, listing.dealerId);
           await requireDealerRole(listing.dealerId, currentUser.id, undefined, tx);
+          if (
+            PUBLICLY_VISIBLE_STATUSES.has(targetStatus) &&
+            !PUBLICLY_VISIBLE_STATUSES.has(listing.status)
+          )
+            await requireDealerCapacity(tx, listing.dealerId);
         }
         if (PUBLICLY_VISIBLE_STATUSES.has(targetStatus)) await lockFraudChecks(tx);
         const updated = await tx.listing.updateMany({

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
-import { json, static as serveStatic, urlencoded } from 'express';
+import { json, raw, static as serveStatic, urlencoded } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import type { Env } from '@vehicles-marketplace/config';
@@ -62,6 +62,7 @@ export async function createApiApp() {
   // parser — see auth.controller.ts's top comment for why this can't be a
   // Nest `@Controller()`.
   mountAuthHandler(app, app.get<Auth>(AUTH));
+  app.use('/api/v1/payments/webhook', raw({ type: 'application/json' }));
   app.use(json());
   app.use(urlencoded({ extended: true }));
 

@@ -12,6 +12,9 @@ export const ADVERT_STEPS = [
   'advert',
   'price',
   'review',
+  'package',
+  'promotion',
+  'checkout',
   'publish',
 ] as const;
 export const AdvertStepSchema = z.enum(ADVERT_STEPS);

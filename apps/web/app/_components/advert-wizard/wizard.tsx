@@ -29,10 +29,12 @@ import {
   saveStepPosition,
   sellerListings,
   startDraft,
+  startPromotionCheckout,
   stepLabel,
   useAdvertWizard,
   useAdvertStepTracking,
   useDraftDetail,
+  useDraftPromotion,
   useWizardAction,
   useWizardResource,
 } from '@vehicles-marketplace/advert-wizard';
@@ -44,6 +46,7 @@ import { VehicleLookupFlow } from '../vehicle-lookup/vehicle-lookup-flow';
 import { AdvertForm, Completeness, DetailsForm, PriceForm, VehicleForm } from './forms';
 import { PhotosForm } from './photos';
 import { Alert, storage, type StepProps } from './shared';
+import { CheckoutSummary, PackageChoice, PurchaseHistory } from '../payments';
 
 const stepUrl = (id: string, step: AdvertStep) => `/sell/${encodeURIComponent(id)}/${step}`;
 
@@ -153,6 +156,7 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
   const wizard = useAdvertWizard(apiClient, id, segment, storage);
   const { step, data, ready, remember } = wizard;
   const [published, setPublished] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
   const { begin: beginTracking, complete: completeTracking } = useAdvertStepTracking(
     track,
     id,
@@ -173,6 +177,10 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
         <Link className={buttonVariants({})} href={`/listings/${id}`}>
           View advert
         </Link>
+        <Link className="underline" href={`/my-adverts/${id}`}>
+          Manage promotions and payments
+        </Link>
+        <Alert>{checkoutError}</Alert>
       </section>
     );
   if (wizard.error)
@@ -210,6 +218,9 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
     advert: AdvertForm,
     price: PriceForm,
     review: Review,
+    package: PackageStep,
+    promotion: PromotionStep,
+    checkout: CheckoutStep,
     publish: Publish,
   };
   const Current = pages[step];
@@ -243,11 +254,21 @@ function Wizard({ id, segment }: { id: string; segment?: string }) {
       {step === 'publish' ? (
         <Publish
           {...props}
-          publish={async () => {
+          publish={async (packageId) => {
             await wizard.publish();
             completeTracking();
             track('ADVERT_PUBLISHED', { listingId: id, vehicleId: data.listing.vehicleId });
             setPublished(true);
+            if (packageId) {
+              try {
+                const checkout = await startPromotionCheckout(apiClient, id, packageId);
+                window.location.assign(checkout.url);
+              } catch (error) {
+                setCheckoutError(
+                  error instanceof Error ? error.message : 'Unable to start checkout.',
+                );
+              }
+            }
           }}
         />
       ) : (
@@ -283,7 +304,7 @@ function Review({ draft, proceed, exit }: StepProps) {
           loading={action.busy}
           onClick={() => void action.run(proceed)}
         >
-          Continue to publish
+          Choose package
         </Button>
         <Button variant="secondary" disabled={action.busy} onClick={() => void action.run(exit)}>
           Save draft
@@ -293,28 +314,106 @@ function Review({ draft, proceed, exit }: StepProps) {
   );
 }
 
-function Publish({ draft, exit, publish }: StepProps & { publish?: () => Promise<void> }) {
+function PackageStep(props: StepProps) {
+  return <PromotionSelection {...props} mode="package" />;
+}
+
+function PromotionStep(props: StepProps) {
+  return <PromotionSelection {...props} mode="promotion" />;
+}
+
+function PromotionSelection({
+  draft,
+  proceed,
+  exit,
+  mode,
+}: StepProps & { mode: 'package' | 'promotion' }) {
+  const choice = useDraftPromotion(storage, draft.listing.id);
   const action = useWizardAction();
+  if (!choice.ready) return <p>Loading selection…</p>;
   return (
-    <div className="space-y-5">
-      <div className="rounded-xl border border-border p-5">
-        <h2 className="text-xl font-semibold">{draft.listing.title}</h2>
-        <p className="mt-1 text-textMuted">{money(draft.listing.pricePence)} · Free advert</p>
-      </div>
-      <section className="rounded-lg bg-surface p-4">
-        <h2 className="font-semibold">Packages, promotion and checkout</h2>
-        <p className="text-sm text-textMuted">Coming soon. You can publish a free advert today.</p>
-      </section>
+    <section className="space-y-4">
+      <PackageChoice
+        mode={mode}
+        selection={choice.selection}
+        onSelect={choice.select}
+        busy={action.busy}
+      />
       <Alert>{action.error}</Alert>
       <div className="flex gap-3">
         <Button
           loading={action.busy}
-          disabled={!publish}
+          onClick={() =>
+            void action.run(async () => {
+              await choice.save();
+              await proceed();
+            })
+          }
+        >
+          Continue
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={action.busy}
+          onClick={() =>
+            void action.run(async () => {
+              await choice.save();
+              await exit();
+            })
+          }
+        >
+          Save draft
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function CheckoutStep({ draft, proceed, exit }: StepProps) {
+  const choice = useDraftPromotion(storage, draft.listing.id);
+  const action = useWizardAction();
+  if (!choice.ready) return <p>Loading selection…</p>;
+  return (
+    <section className="space-y-4">
+      <CheckoutSummary selection={choice.selection} />
+      <Alert>{action.error}</Alert>
+      <div className="flex gap-3">
+        <Button loading={action.busy} onClick={() => void action.run(proceed)}>
+          Continue to publish
+        </Button>
+        <Button variant="secondary" disabled={action.busy} onClick={() => void action.run(exit)}>
+          Save draft
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function Publish({
+  draft,
+  exit,
+  publish,
+}: StepProps & { publish?: (packageId: string) => Promise<void> }) {
+  const action = useWizardAction();
+  const choice = useDraftPromotion(storage, draft.listing.id);
+  const selection = choice.selection;
+  return (
+    <div className="space-y-5">
+      <div className="rounded-xl border border-border p-5">
+        <h2 className="text-xl font-semibold">{draft.listing.title}</h2>
+        <p className="mt-1 text-textMuted">{money(draft.listing.pricePence)}</p>
+      </div>
+      {choice.ready && <CheckoutSummary selection={selection} />}
+      <Alert>{action.error}</Alert>
+      <div className="flex gap-3">
+        <Button
+          loading={action.busy}
+          disabled={!publish || !choice.ready}
           onClick={() => {
-            if (publish) void action.run(publish);
+            if (publish) void action.run(() => publish(selection));
           }}
         >
-          Publish advert
+          {selection ? 'Publish and continue to checkout' : 'Publish advert'}
         </Button>
         <Button variant="secondary" disabled={action.busy} onClick={() => void action.run(exit)}>
           Save draft
@@ -345,6 +444,7 @@ export function MyAdvertsPage() {
       </div>
       <SellerAccess verified={false}>
         <Adverts />
+        <PurchaseHistory />
       </SellerAccess>
     </main>
   );

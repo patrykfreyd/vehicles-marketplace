@@ -19,6 +19,7 @@ import {
 import type { z } from 'zod';
 import { Copy, Panel, Alert } from '../../../components/advert-wizard/shared';
 import { DealerStockEditor } from '../../../components/dealer-stock-editor';
+import { DealerBillingPanel } from '../../../components/payments';
 import { apiClient } from '../../../lib/api-client';
 import { useSession } from '../../../lib/auth-client';
 
@@ -146,6 +147,7 @@ export default function ManageDealer() {
             Public profile and reviews
           </Link>
           <Link href="/messages">Shared leads and messages</Link>
+          <DealerBillingPanel id={id} />
           <Panel>
             <Copy kind="heading">Inventory ({inventory?.total ?? 0})</Copy>
             <Link

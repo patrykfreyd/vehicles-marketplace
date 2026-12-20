@@ -316,6 +316,32 @@ describe.skipIf(!canRunAgainstRealDb)('SearchService', () => {
     expect(ids).toEqual([rs4ListingId]);
   });
 
+  it('ranks paid visibility while active and automatically restores organic ranking at expiry', async () => {
+    const input = request({ makeIds: [bmwMakeId, audiMakeId] });
+    const ids = async () => (await service.search(input)).items.map((item) => item.listingId);
+    expect(await ids()).toEqual([rs4ListingId, threeTwentyListingId, compXdriveListingId]);
+    const future = new Date(Date.now() + 60_000);
+    await db.listing.update({
+      where: { id: compXdriveListingId },
+      data: { featuredUntil: future },
+    });
+    await db.listing.update({
+      where: { id: threeTwentyListingId },
+      data: { boostedUntil: future },
+    });
+    expect(await ids()).toEqual([compXdriveListingId, threeTwentyListingId, rs4ListingId]);
+    const expired = new Date(Date.now() - 60_000);
+    await db.listing.update({
+      where: { id: compXdriveListingId },
+      data: { featuredUntil: expired },
+    });
+    await db.listing.update({
+      where: { id: threeTwentyListingId },
+      data: { boostedUntil: expired },
+    });
+    expect(await ids()).toEqual([rs4ListingId, threeTwentyListingId, compXdriveListingId]);
+  });
+
   it('filters by a combined price and mileage range', async () => {
     const result = await service.search(
       request({

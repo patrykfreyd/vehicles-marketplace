@@ -17,6 +17,7 @@ model Dealer {
   reviews Review[]
   invitations DealerInvitation[]
   uploads DealerBulkUpload[]
+  subscription DealerSubscription?
   @@map("dealers")
 }
 model DealerStaff {
