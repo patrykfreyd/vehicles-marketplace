@@ -5,6 +5,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { canAccessDealerListing, listingSellerRecipients } from '../dealers/dealer-access';
 import { db, Prisma } from '@vehicles-marketplace/db';
 import { createId } from '@vehicles-marketplace/utils';
 import {
@@ -253,7 +254,7 @@ export class DiscoverService {
       enabled &&
       (await db.listing.findFirst({
         where: { ...visible, id: listingId },
-        select: { id: true, sellerId: true, title: true },
+        select: { id: true, sellerId: true, dealerId: true, title: true },
       }));
     if (enabled && !listing) throw new NotFoundException('Listing not found');
     // PostgreSQL resolves duplicate saves atomically using the unique constraint.
@@ -261,20 +262,24 @@ export class DiscoverService {
       if (enabled) await db.like.createMany({ data, skipDuplicates: true });
       else await db.like.deleteMany({ where });
     } else {
-      if (listing && this.notifications && listing.sellerId !== userId) {
+      if (listing && this.notifications && !(await canAccessDealerListing(listing, userId))) {
         const notifications = this.notifications;
         await db.$transaction(async (tx) => {
           const result = await tx.watchlist.createMany({ data, skipDuplicates: true });
           if (!result.count) return;
           const name = listing.title || 'your advert';
-          await notifications.notify(
-            listing.sellerId,
-            'NEW_WATCHLIST_DIGEST',
-            'New watchlist adds',
-            `A buyer added ${name} to their watchlist.`,
-            { listingId, listingTitle: name, sellerAdvert: true },
-            { tx, eventKey: data.id },
-          );
+          const recipients = listing.dealerId
+            ? await listingSellerRecipients(listingId, listing.sellerId, tx, userId)
+            : [listing.sellerId];
+          for (const recipient of recipients)
+            await notifications.notify(
+              recipient,
+              'NEW_WATCHLIST_DIGEST',
+              'New watchlist adds',
+              `A buyer added ${name} to their watchlist.`,
+              { listingId, listingTitle: name, sellerAdvert: true },
+              { tx, eventKey: data.id },
+            );
         });
       } else if (enabled) await db.watchlist.createMany({ data, skipDuplicates: true });
       else await db.watchlist.deleteMany({ where });

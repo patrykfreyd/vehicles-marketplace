@@ -1,6 +1,6 @@
 # Plan 33 — Dealer Functionality
 
-Status: Draft
+Status: Implemented
 Depends on: Plan 11 (`SellerType.DEALER`, extended here into a first-class
 `Dealer` entity), Plan 20 (bulk upload reuses the underlying Vehicle/
 Listing creation logic), Plan 23 (per-listing performance/Coach reused,
@@ -44,7 +44,7 @@ underperformers, and display a verified, review-carrying public profile.
 | Staff roles | Three tiers: **OWNER** (full control, billing, staff management), **MANAGER** (inventory/pricing, staff below manager level), **STAFF** (create/edit listings, respond to messages) — not a granular permission matrix | Sufficient for V1's actual described needs; a fine-grained permission system is complexity with no stated requirement behind it |
 | Bulk upload vs. stock-feed API | Ship **CSV bulk upload** now, reusing Plan 09's exact "import → validate → report" pattern (row-level errors, not an all-or-nothing failure); **defer automated stock-feed/DMS integration entirely** | Stock-feed integration isn't a single standard — different Dealer Management System providers use different, often proprietary formats. It genuinely can't be specced without knowing which specific DMS providers real dealers use, unlike CSV upload which needs no external negotiation at all |
 | Dealer verification | **Companies House API** (free, public, UK government) — verify a dealer's registered business name/number match | Continues this project's established pattern of using free government data sources where they exist (DVLA, DVSA, and now Companies House) rather than a paid KYB (know-your-business) provider |
-| Dealer reviews | A **minimal** `Review` model (rating + comment, moderated via Plan 32's existing reporting mechanism for abuse) — flagged as genuinely new, previously-unowned scope, same honesty as Plan 19's minimal article model | The mockups explicitly show a review count/rating on the dealer profile card, but no plan in this index owns a review system — rather than silently building a full review platform or silently omitting a visibly-mocked feature, this plan adds the smallest version that satisfies it, confirmed with you in the open questions |
+| Dealer reviews | A full review model with one review per verified-email account per dealership, rating and optional review title/comment, edit/delete, dealer replies, helpful votes, public rating distribution and moderation via Plan 32 reports | Implements the review functionality represented in the dealer profile and the confirmed scope in section 10 |
 
 ## 4. Data model
 
@@ -80,15 +80,34 @@ model DealerStaff {
 }
 
 model Review {
-  id         String   @id
-  dealerId   String   @map("dealer_id")
-  dealer     Dealer   @relation(fields: [dealerId], references: [id])
-  reviewerId String   @map("reviewer_id")
-  rating     Int                          // 1–5
-  comment    String?
-  createdAt  DateTime @default(now()) @map("created_at")
+  id          String   @id
+  dealerId    String   @map("dealer_id")
+  dealer      Dealer   @relation(fields: [dealerId], references: [id])
+  reviewerId  String   @map("reviewer_id")
+  reviewer    User     @relation(fields: [reviewerId], references: [id])
+  rating      Int      // DB check: 1-5
+  title       String?
+  comment     String?
+  reply       String?
+  repliedAt   DateTime? @map("replied_at")
+  hiddenAt    DateTime? @map("hidden_at")
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  helpfulVotes ReviewHelpfulVote[]
 
+  @@unique([dealerId, reviewerId])
   @@map("reviews")
+}
+
+model ReviewHelpfulVote {
+  reviewId String @map("review_id")
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  userId   String @map("user_id")
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([reviewId, userId])
+  @@map("review_helpful_votes")
 }
 ```
 
@@ -151,34 +170,36 @@ name/status match, sets `verifiedAt` on success.
   own scoping effort once specific dealer/DMS targets are known
 - Featured listings, boosts, dealer billing/finance → **Plan 34**
 - Fine-grained per-staff permissions beyond the three roles in §3
-- A full review-moderation workflow beyond reusing Plan 32's existing
-  report mechanism for abusive reviews
+- Standalone review moderation infrastructure (the review report and hide action extend Plan 32).
 
 ## 9. Acceptance criteria
 
-- [ ] A dealer with three staff members (OWNER, MANAGER, STAFF) each
+- [x] A dealer with three staff members (OWNER, MANAGER, STAFF) each
       correctly see and can act on the dealer's shared listings and
       conversations, with role-appropriate restrictions enforced (e.g.
       STAFF cannot invite new staff).
-- [ ] Bulk-uploading a fixture CSV with 2 invalid rows correctly reports
+- [x] Bulk-uploading a fixture CSV with 2 invalid rows correctly reports
       those 2 as errors while successfully creating the valid rows, per
       Plan 09's exact report format.
-- [ ] The dealer performance rollup correctly identifies a fixture
+- [x] The dealer performance rollup correctly identifies a fixture
       bottom-quartile-CTR listing as "underperforming" and a `HIGH_PRICE`
       listing as "potentially overpriced."
-- [ ] Companies House verification correctly sets `verifiedAt` for a
+- [x] Companies House verification correctly sets `verifiedAt` for a
       matching fixture company number and fails clearly for a mismatch.
-- [ ] A submitted review appears on the dealer's public profile and can
+- [x] A submitted review appears on the dealer's public profile and can
       be reported/moderated through Plan 32's existing mechanism.
-- [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green.
+- [x] `pnpm lint`/`typecheck`/`build`/`test` remain green.
 
-## 10. Open questions for you
+## 10. Confirmed decisions
 
-1. Confirm building the minimal `Review` model (§3) now, given it's
-   unowned elsewhere but visible in the mockups, versus dropping dealer
-   reviews from V1 scope entirely.
-2. Confirm the three-tier staff role model is sufficient, or is there a
-   specific permission split you already know you'll need?
-3. Confirm deferring stock-feed/DMS API integration — do you already have
-   specific dealer partners/DMS systems in mind that would change this
-   plan's priority?
+1. Build the full review model, including create/update/delete, dealer responses, helpful votes, rating summary/distribution, reporting and moderator removal.
+2. The three-tier OWNER, MANAGER and STAFF role model is confirmed.
+3. Automated stock-feed/DMS integration is deferred.
+
+## 11. Implementation details
+
+- Dealer accounts and invitations are available from the web and mobile dealer dashboards. Invitations expire after seven days and can be accepted by the matching verified email account. Owners manage managers and staff. Managers manage staff.
+- The CSV import requires the `registration`, `mileageMiles` and `pricePence` headers. `derivativeId`, `title` and `description` are optional. The worker creates drafts, reports row validation issues, and preserves completed rows if a job retries. The dashboard shows row-by-row progress and lets staff resume the advert wizard.
+- The performance dashboard uses the last 30 days of the existing listing metrics, comparable price assessments and photo coverage.
+- Companies House verification requires `COMPANIES_HOUSE_API_KEY` in the API environment. It checks an active company number and matching registered business name.
+- A verified-email account can review a dealership once. Current members cannot review or vote on their own dealership. Reviews can be edited and deleted, owners/managers can respond, and helpful votes are unique per user/review. Moderators can hide reported reviews, which also removes them from the public rating aggregate.

@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { db, Prisma, type Listing } from '@vehicles-marketplace/db';
+import { lookupVehicleFields } from '@vehicles-marketplace/vehicle-intelligence';
 import { createId } from '@vehicles-marketplace/utils';
 import {
   ADVERT_STEPS,
@@ -12,6 +13,7 @@ import {
   type DraftOptionsQuery,
   type DraftState,
 } from '@vehicles-marketplace/validation';
+import { lockDealer, requireDealerRole } from '../dealers/dealer-access';
 import { ListingsService } from './listings.service';
 
 async function draftStep(tx: Prisma.TransactionClient, listing: Listing): Promise<AdvertStep> {
@@ -41,7 +43,9 @@ export class AdvertDraftsService {
     attemptId: string,
     lookupId?: string,
     createdFromIp?: string,
+    dealerId?: string,
   ): Promise<DraftState> {
+    if (dealerId) await requireDealerRole(dealerId, user.id);
     if (await db.listing.findUnique({ where: { id: attemptId }, select: { id: true } })) {
       return this.get(user, attemptId);
     }
@@ -55,30 +59,34 @@ export class AdvertDraftsService {
         })
       : null;
     try {
-      await db.listing.create({
-        data: {
-          id: attemptId,
-          seller: { connect: { id: user.id } },
-          createdFromIp,
-          pricePence: 0,
-          wizardStep: derivative ? 'details' : 'vehicle',
-          wizardCreated: true,
-          draftActivityAt: new Date(),
-          vehicle: {
-            create: {
-              id: createId('veh'),
-              ownerId: user.id,
-              vehicleLookupId: lookup?.id,
-              registration: lookup?.registration ?? '',
-              registrationVerified: lookup?.registrationVerified ?? false,
-              derivativeId: derivative?.id,
-              mileageMiles: 0,
-              dvlaTaxStatus: lookup?.dvlaTaxStatus,
-              dvlaMotStatus: lookup?.dvlaMotStatus,
-              dvlaMotExpiryDate: lookup?.dvlaMotExpiryDate,
+      await db.$transaction(async (tx) => {
+        if (dealerId) {
+          await lockDealer(tx, dealerId);
+          await requireDealerRole(dealerId, user.id, undefined, tx);
+        }
+        await tx.listing.create({
+          data: {
+            id: attemptId,
+            seller: { connect: { id: user.id } },
+            ...(dealerId ? { dealer: { connect: { id: dealerId } } } : {}),
+            createdFromIp,
+            pricePence: 0,
+            wizardStep: derivative ? 'details' : 'vehicle',
+            wizardCreated: true,
+            draftActivityAt: new Date(),
+            vehicle: {
+              create: {
+                id: createId('veh'),
+                ownerId: user.id,
+                ...(lookup
+                  ? lookupVehicleFields(lookup)
+                  : { registration: '', registrationVerified: false }),
+                derivativeId: derivative?.id,
+                mileageMiles: 0,
+              },
             },
           },
-        },
+        });
       });
     } catch (error) {
       if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002')

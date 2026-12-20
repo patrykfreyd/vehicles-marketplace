@@ -42,7 +42,13 @@ export class AdvertDraftsController {
   @UseGuards(EmailVerifiedGuard)
   @ZodResponse({ status: 201, type: DraftStateDto })
   start(@CurrentUser() user: User, @Body() body: StartDraftDto, @Ip() ip?: string) {
-    return this.drafts.start(user, body.attemptId, body.lookupId, normalizeCreationIp(ip));
+    return this.drafts.start(
+      user,
+      body.attemptId,
+      body.lookupId,
+      normalizeCreationIp(ip),
+      body.dealerId,
+    );
   }
 
   @Get('wizard/options')

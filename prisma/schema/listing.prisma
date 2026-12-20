@@ -20,6 +20,8 @@ model Listing {
   vehicle   Vehicle @relation(fields: [vehicleId], references: [id])
   sellerId  String  @map("seller_id")
   seller    User    @relation(fields: [sellerId], references: [id])
+  dealerId String? @map("dealer_id")
+  dealer Dealer? @relation(fields: [dealerId], references: [id])
   createdFromIp String? @map("created_from_ip")
 
   status         ListingStatus @default(DRAFT)
@@ -71,6 +73,7 @@ model Listing {
   buyerIntentScores BuyerIntentScore[]
 
   @@index([sellerId])
+  @@index([dealerId, status])
   @@index([createdFromIp])
   @@index([status])
   @@index([status, draftActivityAt])

@@ -17,7 +17,12 @@ import { STORAGE_SERVICE } from '../../common/storage/storage.tokens';
 import { isHeicMimeType } from '../media/media.constants';
 import { NotificationsService } from '../notifications/notifications.service';
 import { blockPair, lockBlockPair, requireUnblocked } from '../moderation/blocking';
-import { conversationParticipant, requireConversation } from './conversation-access';
+import { canAccessDealerListing, listingSellerRecipients } from '../dealers/dealer-access';
+import {
+  conversationParticipant,
+  conversationSeller,
+  requireConversation,
+} from './conversation-access';
 import {
   appendMessage,
   lockConversation,
@@ -39,12 +44,16 @@ const MESSAGE_ORDER = [
 function conversationInclude(userId: string) {
   return {
     listing: {
-      select: { title: true, vehicle: { select: { derivative: { select: { name: true } } } } },
+      select: {
+        title: true,
+        dealer: { select: { businessName: true } },
+        vehicle: { select: { derivative: { select: { name: true } } } },
+      },
     },
     buyer: { select: { displayName: true } },
     seller: { select: { displayName: true } },
     messages: { take: 1, orderBy: MESSAGE_ORDER, include: MESSAGE_INCLUDE },
-    _count: { select: { messages: { where: { senderId: { not: userId }, readAt: null } } } },
+    _count: { select: { messages: { where: { readAt: null, senderId: { not: userId } } } } },
   } satisfies Prisma.ConversationInclude;
 }
 
@@ -61,7 +70,9 @@ function toConversation(
     role: isBuyer ? 'buyer' : 'seller',
     participantId: isBuyer ? row.sellerId : row.buyerId,
     participantName:
-      (isBuyer ? row.seller : row.buyer).displayName || (isBuyer ? 'Seller' : 'Buyer'),
+      (isBuyer
+        ? row.listing.dealer?.businessName || row.seller.displayName
+        : row.buyer.displayName) || (isBuyer ? 'Seller' : 'Buyer'),
     lastMessage: row.messages[0] ? toMessage(row.messages[0]) : null,
     unreadCount: row._count.messages,
   };
@@ -113,10 +124,10 @@ export class ConversationsService {
 
     const listing = await db.listing.findFirst({
       where: { id: listingId, status: { in: ['LIVE', 'RESERVED'] } },
-      select: { sellerId: true },
+      select: { sellerId: true, dealerId: true },
     });
     if (!listing) throw new NotFoundException('Listing not found');
-    if (listing.sellerId === userId)
+    if (await canAccessDealerListing(listing, userId))
       throw new BadRequestException('You cannot message your own advert.');
 
     // A native ON CONFLICT handles repeat clicks and concurrent starts.
@@ -140,7 +151,7 @@ export class ConversationsService {
       where: {
         OR: [
           { buyerId: userId, seller: visible },
-          { sellerId: userId, lastMessageAt: { not: null }, buyer: visible },
+          { ...conversationSeller(userId), lastMessageAt: { not: null }, buyer: visible },
         ],
       },
       orderBy: [
@@ -150,7 +161,17 @@ export class ConversationsService {
       ],
       include: conversationInclude(userId),
     });
-    return rows.map((row) => toConversation(row, userId));
+    return Promise.all(
+      rows.map(async (row) => ({
+        ...toConversation(row, userId),
+        unreadCount:
+          row.buyerId === userId
+            ? row._count.messages
+            : await db.message.count({
+                where: { conversationId: row.id, senderId: row.buyerId, readAt: null },
+              }),
+      })),
+    );
   }
 
   async history(userId: string, id: string, before?: string) {
@@ -177,8 +198,19 @@ export class ConversationsService {
     return {
       conversation: {
         ...toConversation(conversation, userId),
+        unreadCount:
+          conversation.buyerId === userId
+            ? conversation._count.messages
+            : await db.message.count({
+                where: { conversationId: id, senderId: conversation.buyerId, readAt: null },
+              }),
         blocked: !!(await db.blockedUser.findFirst({
-          where: blockPair(conversation.buyerId, conversation.sellerId),
+          where: {
+            OR: [
+              blockPair(conversation.buyerId, conversation.sellerId),
+              blockPair(conversation.buyerId, userId),
+            ],
+          },
           select: { id: true },
         })),
       },
@@ -200,7 +232,7 @@ export class ConversationsService {
       message = await db.$transaction(
         async (tx) => {
           // Serialize sends so the first enquiry and the inbox's last activity agree.
-          const current = await lockConversation(tx, id);
+          const current = await lockConversation(tx, id, userId);
           const first = current.lastMessageAt === null;
           const fromBuyer = conversation.buyerId === userId;
           if (first && !fromBuyer)
@@ -237,9 +269,21 @@ export class ConversationsService {
             );
           }
 
-          if (!this.gateway.bothConnected(id, conversation.buyerId, conversation.sellerId)) {
+          const recipients = fromBuyer
+            ? await listingSellerRecipients(
+                conversation.listingId,
+                conversation.sellerId,
+                tx,
+                conversation.buyerId,
+              )
+            : [conversation.buyerId];
+          for (const recipient of recipients) {
+            if (
+              this.gateway.bothConnected(id, conversation.buyerId, fromBuyer ? recipient : userId)
+            )
+              continue;
             await this.notifications.notify(
-              fromBuyer ? conversation.sellerId : conversation.buyerId,
+              recipient,
               first ? 'NEW_ENQUIRY' : 'NEW_MESSAGE',
               first ? 'New enquiry' : 'New message',
               first
@@ -275,7 +319,7 @@ export class ConversationsService {
   }
 
   async read(userId: string, id: string, through?: string) {
-    await requireConversation(id, userId);
+    const conversation = await requireConversation(id, userId);
     const cursor =
       through && (await db.message.findFirst({ where: { id: through, conversationId: id } }));
     if (through && !cursor) throw new BadRequestException('Invalid message cursor.');
@@ -283,7 +327,7 @@ export class ConversationsService {
     const messages = await db.message.updateManyAndReturn({
       where: {
         conversationId: id,
-        senderId: { not: userId },
+        senderId: conversation.buyerId === userId ? { not: userId } : conversation.buyerId,
         readAt: null,
         ...(cursor
           ? {

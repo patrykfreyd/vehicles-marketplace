@@ -12,7 +12,11 @@ import {
 } from '@nestjs/common';
 import { db, type Vehicle as VehicleRow } from '@vehicles-marketplace/db';
 import { createId, isVerifiedVehicle } from '@vehicles-marketplace/utils';
-import { hasConsistentMileage } from '@vehicles-marketplace/vehicle-intelligence';
+import {
+  hasConsistentMileage,
+  lookupVehicleFields,
+} from '@vehicles-marketplace/vehicle-intelligence';
+import { canAccessDealerListing } from '../dealers/dealer-access';
 import { DetailJobsService } from '../listings/detail-jobs.service';
 import type {
   AddVehicleEquipmentRequest,
@@ -61,12 +65,7 @@ export class VehiclesService {
         id: createId('veh'),
         ownerId: currentUser.id,
         derivativeId: derivative.id,
-        vehicleLookupId: lookup.id,
-        registration: lookup.registration,
-        registrationVerified: lookup.registrationVerified,
-        dvlaTaxStatus: lookup.dvlaTaxStatus,
-        dvlaMotStatus: lookup.dvlaMotStatus,
-        dvlaMotExpiryDate: lookup.dvlaMotExpiryDate,
+        ...lookupVehicleFields(lookup),
         firstRegisteredAt: input.firstRegisteredAt ? new Date(input.firstRegisteredAt) : undefined,
         mileageMiles: input.mileageMiles,
         ownersCount: input.ownersCount,
@@ -258,7 +257,14 @@ export class VehiclesService {
   async requireOwnedVehicle(vehicleId: string, currentUser: CurrentUserType): Promise<VehicleRow> {
     const vehicle = await db.vehicle.findUnique({ where: { id: vehicleId } });
     if (!vehicle) throw new NotFoundException('Vehicle not found');
-    if (vehicle.ownerId !== currentUser.id && !currentUser.isAdmin) {
+    const listing = await db.listing.findUnique({
+      where: { vehicleId },
+      select: { sellerId: true, dealerId: true },
+    });
+    const allowed = listing?.dealerId
+      ? await canAccessDealerListing(listing, currentUser.id)
+      : vehicle.ownerId === currentUser.id;
+    if (!allowed && !currentUser.isAdmin) {
       throw new ForbiddenException('You do not have access to this vehicle');
     }
     return vehicle;

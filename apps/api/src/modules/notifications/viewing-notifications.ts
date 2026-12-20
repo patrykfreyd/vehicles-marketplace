@@ -1,4 +1,5 @@
 import { BullModule, InjectQueue } from '@nestjs/bullmq';
+import { listingSellerRecipients } from '../dealers/dealer-access';
 import { Injectable, Logger, Module } from '@nestjs/common';
 import { NOTIFICATIONS_QUEUE } from '@vehicles-marketplace/config';
 import { db } from '@vehicles-marketplace/db';
@@ -111,7 +112,15 @@ export class ViewingNotifications {
         timeStyle: 'short',
         timeZone: 'Europe/London',
       }).format(viewing.confirmedAt);
-      for (const userId of [conversation.buyerId, conversation.sellerId]) {
+      for (const userId of [
+        conversation.buyerId,
+        ...(await listingSellerRecipients(
+          conversation.listingId,
+          conversation.sellerId,
+          tx,
+          conversation.buyerId,
+        )),
+      ]) {
         await this.notifications.notify(
           userId,
           'VIEWING_REMINDER',

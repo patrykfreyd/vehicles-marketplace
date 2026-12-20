@@ -34,6 +34,9 @@ model User {
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   sellerProfile SellerProfile?
+  dealerMemberships DealerStaff[]
+  dealerReviews Review[]
+  reviewHelpfulVotes ReviewHelpfulVote[]
   // Better Auth's own tables (prisma/schema/auth.prisma) — generated to
   // match the field/table shape its Prisma adapter expects, per §4's
   // handoff note in Plan 06 §7.

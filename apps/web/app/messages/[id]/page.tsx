@@ -154,7 +154,10 @@ function Conversation({ id, user }: { id: string; user: { id: string; emailVerif
         {!items.length && <p className="text-sm text-textMuted">No messages yet.</p>}
         <ol className="space-y-3">
           {items.map((message) => {
-            const own = message.senderId === user.id;
+            const own =
+              conversation.role === 'seller'
+                ? message.senderId !== conversation.participantId
+                : message.senderId === user.id;
             if (message.offer || message.viewingRequest)
               return (
                 <li key={message.id} className={`flex ${own ? 'justify-end' : 'justify-start'}`}>

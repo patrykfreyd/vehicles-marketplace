@@ -63,9 +63,14 @@ export function errorMessage(error: unknown) {
     : 'Could not complete the request. Try again.';
 }
 
-export async function startDraft(api: WizardApi, attemptId: string, lookupId?: string) {
+export async function startDraft(
+  api: WizardApi,
+  attemptId: string,
+  lookupId?: string,
+  dealerId?: string,
+) {
   return DraftStateSchema.parse(
-    checked(await api.POST('/api/v1/listings/drafts', { body: { attemptId, lookupId } })),
+    checked(await api.POST('/api/v1/listings/drafts', { body: { attemptId, lookupId, dealerId } })),
   );
 }
 

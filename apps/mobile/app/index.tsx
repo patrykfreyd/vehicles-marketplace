@@ -47,6 +47,7 @@ export default function HomeScreen() {
         Sell a car
       </Link>
       {session ? <Link href="/my-adverts">My Adverts</Link> : null}
+      {session ? <Link href="/dealers">Dealer dashboard</Link> : null}
       <CompareLink always />
       {session ? <Link href="/saved">My Garage</Link> : null}
       {session ? <Link href="/blocked-users">Blocked users</Link> : null}

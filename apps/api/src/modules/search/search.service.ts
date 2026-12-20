@@ -243,6 +243,7 @@ export class SearchService {
       // Plan 09 §6's rule — only an approved derivative is searchable.
       Prisma.sql`derivatives.status = 'APPROVED'`,
     ];
+    if (input.dealerId) conditions.push(Prisma.sql`listings.dealer_id = ${input.dealerId}`);
     if (input.verifiedOnly) conditions.push(verifiedVehicle);
 
     if (input.query) {

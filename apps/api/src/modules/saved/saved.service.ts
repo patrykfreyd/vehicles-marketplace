@@ -1,3 +1,4 @@
+import { canAccessDealerListing } from '../dealers/dealer-access';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { dailyMetricsId, db, Prisma, utcDay, utcHour } from '@vehicles-marketplace/db';
 import { createId } from '@vehicles-marketplace/utils';
@@ -75,16 +76,14 @@ export class SavedService {
     await db.$transaction(async (tx) => {
       const listing = await tx.listing.findUnique({
         where: { id: listingId },
-        select: { sellerId: true, status: true },
+        select: { sellerId: true, dealerId: true, status: true },
       });
-      if (
-        !listing ||
-        (!['LIVE', 'RESERVED'].includes(listing.status) && listing.sellerId !== userId)
-      )
+      const owns = !!listing && !!userId && (await canAccessDealerListing(listing, userId, tx));
+      if (!listing || (!['LIVE', 'RESERVED'].includes(listing.status) && !owns))
         throw new NotFoundException('Listing not found');
 
       // Record views without touching Listing.updatedAt, which guards seller edits and detail caching.
-      if (listing.sellerId !== userId) {
+      if (!owns) {
         const counted = await tx.$executeRaw`
           UPDATE listings SET view_count = view_count + 1
           WHERE id = ${listingId} AND status IN ('LIVE', 'RESERVED')

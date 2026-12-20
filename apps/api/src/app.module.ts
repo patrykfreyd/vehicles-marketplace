@@ -1,3 +1,4 @@
+import { DealersModule } from './modules/dealers/dealers.module';
 import { Module } from '@nestjs/common';
 import { DiscoverModule } from './modules/discover/discover.module';
 import { TrustVerificationModule } from './modules/trust-verification/trust-verification.module';
@@ -90,6 +91,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
     AnalyticsModule,
     TrustVerificationModule,
     ModerationModule,
+    DealersModule,
     // Wildcard fallback — must stay last so every real module's routes are
     // matched first (see NotFoundFallbackController for why it exists).
     NotFoundFallbackModule,

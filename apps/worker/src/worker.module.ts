@@ -6,6 +6,7 @@
  * pipeline works end-to-end (§9); every real queue (image processing,
  * notifications, ...) is registered by its owning plan the same way.
  */
+import { DealerBulkModule } from './modules/dealers/dealer-bulk.module';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -41,6 +42,7 @@ import { PersonalizationModule } from './modules/personalization/personalization
     AnalyticsRetentionModule,
     AnalyticsReportingModule,
     PersonalizationModule,
+    DealerBulkModule,
   ],
 })
 export class WorkerModule {}

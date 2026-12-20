@@ -148,6 +148,8 @@ export class ConversationsGateway implements OnGatewayInit<ChatNamespace> {
     if (expiresAt <= Date.now()) throw new Error('Expired session');
     const conversation = await requireConversation(conversationId, session.user.id);
     await requireUnblocked(conversation.buyerId, conversation.sellerId);
+    if (session.user.id !== conversation.buyerId && session.user.id !== conversation.sellerId)
+      await requireUnblocked(conversation.buyerId, session.user.id);
     socket.data.userId = session.user.id;
     socket.data.participantId =
       conversation.buyerId === session.user.id ? conversation.sellerId : conversation.buyerId;

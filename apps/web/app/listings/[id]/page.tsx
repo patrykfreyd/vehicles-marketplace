@@ -68,7 +68,10 @@ function PublicPreview({ listing }: { listing: PublicListingPage }) {
                 </Badge>
               )}
               {listing.verifiedSeller && (
-                <Badge variant="success" title="Email and phone confirmed">
+                <Badge
+                  variant="success"
+                  title={listing.dealer ? 'Companies House verified' : 'Email and phone confirmed'}
+                >
                   Verified Seller
                 </Badge>
               )}
@@ -76,6 +79,18 @@ function PublicPreview({ listing }: { listing: PublicListingPage }) {
           )}
           <p className="text-3xl font-bold">{money(listing.pricePence, 'exact')}</p>
           <SpecRows rows={rows} />
+          {listing.dealer && (
+            <Link href={'/dealers/' + listing.dealer.id} className="block underline">
+              {listing.dealer.businessName}
+              {listing.dealer.rating !== null
+                ? ' ? ' +
+                  listing.dealer.rating.toFixed(1) +
+                  ' (' +
+                  listing.dealer.reviewCount +
+                  ' reviews)'
+                : ''}
+            </Link>
+          )}
           {listing.researchPath && (
             <Link href={listing.researchPath} className="block text-primary underline">
               Research this car

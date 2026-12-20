@@ -1,3 +1,5 @@
+import { canAccessDealerListing } from '../dealers/dealer-access';
+import { conversationParticipant } from '../conversations/conversation-access';
 import {
   BadRequestException,
   ConflictException,
@@ -100,22 +102,29 @@ export class ModerationService {
       if (entityType === 'LISTING') {
         const listing = await tx.listing.findFirst({
           where: { id: entityId, status: { in: ['LIVE', 'RESERVED'] } },
-          select: { sellerId: true },
+          select: { sellerId: true, dealerId: true },
         });
         if (!listing) throw new NotFoundException('Listing not found');
-        if (listing.sellerId === reporterId)
+        if (await canAccessDealerListing(listing, reporterId, tx))
           throw new BadRequestException('You cannot report your own listing.');
       } else if (entityType === 'MESSAGE') {
         const message = await tx.message.findFirst({
           where: {
             id: entityId,
-            conversation: { OR: [{ buyerId: reporterId }, { sellerId: reporterId }] },
+            conversation: conversationParticipant(reporterId),
           },
           select: { senderId: true },
         });
         if (!message) throw new NotFoundException('Message not found');
         if (message.senderId === reporterId)
           throw new BadRequestException('You cannot report your own message.');
+      } else if (entityType === 'REVIEW') {
+        const review = await tx.review.findFirst({
+          where: { id: entityId, hiddenAt: null, deletedAt: null },
+        });
+        if (!review) throw new NotFoundException('Review not found');
+        if (review.reviewerId === reporterId)
+          throw new BadRequestException('You cannot report your own review.');
       } else {
         if (entityId === reporterId) throw new BadRequestException('You cannot report yourself.');
         if (!(await tx.user.findUnique({ where: { id: entityId }, select: { id: true } })))
@@ -178,16 +187,18 @@ export class ModerationService {
     } satisfies Prisma.ReportWhereInput;
     const fw = {
       status: 'OPEN',
-      entityType,
+      entityType: entityType === 'REVIEW' ? undefined : entityType,
       flagType: { in: flagReasons },
     } satisfies Prisma.FraudFlagWhereInput;
     const orderBy = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
     const take = page * PAGE_SIZE;
     const [reports, flags, reportCount, flagCount] = await Promise.all([
       source === 'FRAUD_FLAG' ? [] : db.report.findMany({ where: rw, orderBy: [...orderBy], take }),
-      source === 'REPORT' ? [] : db.fraudFlag.findMany({ where: fw, orderBy: [...orderBy], take }),
+      source === 'REPORT' || entityType === 'REVIEW'
+        ? []
+        : db.fraudFlag.findMany({ where: fw, orderBy: [...orderBy], take }),
       source === 'FRAUD_FLAG' ? 0 : db.report.count({ where: rw }),
-      source === 'REPORT' ? 0 : db.fraudFlag.count({ where: fw }),
+      source === 'REPORT' || entityType === 'REVIEW' ? 0 : db.fraudFlag.count({ where: fw }),
     ]);
     const items = [...reports.map(reportItem), ...flags.map(flagItem)]
       .sort(newest)
@@ -247,6 +258,24 @@ export class ModerationService {
         }
       );
     }
+    if (entityType === 'REVIEW') {
+      const review = await tx.review.findUnique({
+        where: { id: entityId },
+        include: { reviewer: { select: identity }, dealer: true },
+      });
+      return (
+        review && {
+          title: review.dealer.businessName + ' review',
+          text: [review.rating + '/5', review.title, review.comment, review.reply]
+            .filter(Boolean)
+            .join('\n'),
+          userId: review.reviewerId,
+          userName: review.reviewer.displayName,
+          banned: !!review.reviewer.bannedAt,
+          isAdmin: review.reviewer.isAdmin,
+        }
+      );
+    }
     const message = await tx.message.findUnique({
       where: { id: entityId },
       include: { sender: { select: identity } },
@@ -267,7 +296,7 @@ export class ModerationService {
     const where = { entityType, entityId };
     const [reports, flags, actions] = await Promise.all([
       db.report.findMany({ where }),
-      db.fraudFlag.findMany({ where }),
+      entityType === 'REVIEW' ? [] : db.fraudFlag.findMany({ where: { entityType, entityId } }),
       db.moderationAction.findMany({
         where: entityType === 'USER' ? { OR: [where, { targetUserId: entityId }] } : where,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -320,6 +349,14 @@ export class ModerationService {
           data: { status: 'SUSPENDED' },
         });
         if (!updated.count) throw new ConflictException('This listing is already suspended.');
+      }
+      if (action === 'HIDE_REVIEW') {
+        if (entityType !== 'REVIEW') throw new BadRequestException('Only reviews can be hidden.');
+        const updated = await tx.review.updateMany({
+          where: { id: entityId, hiddenAt: null },
+          data: { hiddenAt: new Date() },
+        });
+        if (!updated.count) throw new ConflictException('This review is already hidden.');
       }
       if (action === 'BAN_USER' && content) {
         if (content.isAdmin || targetUserId === moderatorId)

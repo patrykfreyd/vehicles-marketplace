@@ -24,6 +24,7 @@ const actionLabels = {
   DISMISS: 'Dismiss',
   WARN: 'Warn',
   SUSPEND_LISTING: 'Suspend listing',
+  HIDE_REVIEW: 'Hide review',
   BAN_USER: 'Ban user',
 };
 const selectClass = 'h-10 rounded-md border border-border bg-surface px-3 text-sm';
@@ -186,6 +187,15 @@ function QueueItem({ row, onDecided }: { row: Row; onDecided: () => void }) {
             Suspend listing
           </Button>
         )}
+        {row.entityType === 'REVIEW' && (
+          <Button
+            variant="destructive"
+            disabled={busy || !row.content}
+            onClick={() => setConfirm('HIDE_REVIEW')}
+          >
+            Hide review
+          </Button>
+        )}
         <Button
           variant="destructive"
           disabled={busy || !row.content || row.content.banned}
@@ -203,7 +213,9 @@ function QueueItem({ row, onDecided }: { row: Row; onDecided: () => void }) {
         description={
           confirm === 'BAN_USER'
             ? 'The user will lose access immediately and all active sessions will be revoked.'
-            : 'This advert will disappear from public surfaces and the seller will see it as suspended.'
+            : confirm === 'HIDE_REVIEW'
+              ? 'The review will be removed from the public profile and rating.'
+              : 'This advert will disappear from public surfaces and the seller will see it as suspended.'
         }
         confirmLabel={confirm ? actionLabels[confirm] : 'Confirm'}
         loading={busy}
@@ -368,6 +380,7 @@ export default function ModerationPage() {
             <option value="LISTING">Listings</option>
             <option value="USER">Users</option>
             <option value="MESSAGE">Messages</option>
+            <option value="REVIEW">Dealer reviews</option>
           </select>
         </label>
         <label className="grid gap-1 text-sm">

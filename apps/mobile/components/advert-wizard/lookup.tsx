@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { getRandomBytes } from 'expo-crypto';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -27,6 +27,7 @@ import { Alert, Copy, FormProvider, Panel, TextField } from './shared';
 
 export function StartVehicle() {
   const router = useRouter();
+  const { dealerId } = useLocalSearchParams<{ dealerId?: string }>();
   const started = useRef(false);
   useEffect(() => {
     if (!started.current) {
@@ -81,7 +82,7 @@ export function StartVehicle() {
 
   async function start(lookupId?: string) {
     attempt.current ??= createId('lst', () => getRandomBytes(1)[0]! / 256);
-    const result = await startDraft(apiClient, attempt.current, lookupId);
+    const result = await startDraft(apiClient, attempt.current, lookupId, dealerId);
     router.replace({
       pathname: '/sell/[listingId]/[step]',
       params: { listingId: result.listing.id, step: result.step },

@@ -17,6 +17,7 @@ import { UkPostcodeSchema } from './postcode';
  * when a `postcode` is actually given.
  */
 export const CreateListingRequestSchema = z.object({
+  dealerId: z.string().min(1).optional(),
   vehicleId: z.string().min(1, 'vehicleId is required'),
   pricePence: MoneyPenceSchema,
   title: z.string().min(1).optional(),
