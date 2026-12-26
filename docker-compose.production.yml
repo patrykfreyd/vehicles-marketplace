@@ -4,10 +4,9 @@
 # every dev plan is implemented and validated on Test, per
 # plans/02-environments-infrastructure.md §9/§11).
 #
-# Identical shape to docker-compose.test.yml: production-shaped images (no
-# bind mounts, no dev target), this host's real /data tree. Production's
-# domain (example.co.uk, currently a placeholder) is picked up automatically
-# by docker-compose.yml's Caddy service once APP_ENV=production is set.
+# Identical shape to docker-compose.test.yml, with this host's real /data
+# tree. CI layers docker-compose.registry.yml on top to pull the same SHA
+# validated on Test. Caddy reads APP_URL and API_URL from this host's .env.
 #
 # Config/secrets come from .env — an untracked file created directly on the
 # Production host (never committed; see docs/deployment-runbook.md), with

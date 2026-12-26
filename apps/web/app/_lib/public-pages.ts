@@ -19,7 +19,10 @@ export async function readPublicPage<T>(
   catalogue = false,
 ): Promise<T | null> {
   const origin =
-    process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    process.env.INTERNAL_API_URL ||
+    process.env.API_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    'http://localhost:3001';
   const response = await fetch(
     new URL(`/api/v1/research/${endpoint}`, origin),
     catalogue

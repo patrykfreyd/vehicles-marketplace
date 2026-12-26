@@ -1,11 +1,15 @@
 import { SearchExperience } from '../_components/search-experience';
 import { publicMetadata } from '../_lib/public-pages';
 
-export const metadata = publicMetadata(
-  'Cars for sale',
-  'Search for cars by make, model, price and more.',
-  '/search',
-);
+export const dynamic = 'force-dynamic';
+
+export function generateMetadata() {
+  return publicMetadata(
+    'Cars for sale',
+    'Search for cars by make, model, price and more.',
+    '/search',
+  );
+}
 
 export default function SearchPage() {
   return (

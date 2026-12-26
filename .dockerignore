@@ -28,3 +28,7 @@ plans
 .github
 .husky
 .data
+.env
+.env.*
+**/.env
+**/.env.*

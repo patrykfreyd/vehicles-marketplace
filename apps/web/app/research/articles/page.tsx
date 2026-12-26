@@ -5,11 +5,13 @@ import { Card } from '@vehicles-marketplace/ui-web';
 import { publicMetadata, readPublicPage } from '../../_lib/public-pages';
 
 export const dynamic = 'force-dynamic';
-export const metadata = publicMetadata(
-  'Car reviews and guides',
-  'Read the latest car reviews and buying guides.',
-  '/research/articles',
-);
+export function generateMetadata() {
+  return publicMetadata(
+    'Car reviews and guides',
+    'Read the latest car reviews and buying guides.',
+    '/research/articles',
+  );
+}
 
 export default async function ArticlesPage() {
   const articles = await readPublicPage('articles', z.array(ArticleSummarySchema));

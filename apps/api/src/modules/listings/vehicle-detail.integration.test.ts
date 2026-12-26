@@ -172,7 +172,11 @@ describe.skipIf(!enabled)('Vehicle detail with real Postgres and Redis', () => {
     const keys = await redis.keys(`DETAIL:${prefix}-0:*`);
     expect(await redis.ttl(keys[0]!)).toBeGreaterThanOrEqual(59);
     expect(await redis.ttl(keys[0]!)).toBeLessThanOrEqual(60);
-    expect(await service.detail({ ...user, id: 'stranger' }, `${prefix}-0`)).toEqual(detail);
+    expect(detail.viewerCanManage).toBe(true);
+    expect(await service.detail({ ...user, id: 'stranger' }, `${prefix}-0`)).toEqual({
+      ...detail,
+      viewerCanManage: false,
+    });
   });
   it('uses current verification flags when the rest of the detail response is cached', async () => {
     const listingId = `${prefix}-0`;

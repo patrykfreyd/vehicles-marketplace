@@ -1,11 +1,15 @@
 import { LandingPage } from '../_components/landing-page';
 import { publicMetadata } from '../_lib/public-pages';
 
-export const metadata = publicMetadata(
-  'Trust and verification',
-  'Vehicle checks and seller verification on Vehicles Marketplace.',
-  '/trust',
-);
+export const dynamic = 'force-dynamic';
+
+export function generateMetadata() {
+  return publicMetadata(
+    'Trust and verification',
+    'Vehicle checks and seller verification on Vehicles Marketplace.',
+    '/trust',
+  );
+}
 
 export default function TrustPage() {
   return (

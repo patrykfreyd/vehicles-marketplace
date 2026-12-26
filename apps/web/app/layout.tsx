@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import Script from 'next/script';
 import { ThemeProvider, Toaster } from '@vehicles-marketplace/ui-web';
 import { CompareProvider } from './_components/compare-selection';
 import { AnalyticsLifecycle, MarketingConsent } from './_components/analytics';
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // client's first paint — see next-themes' own docs on this exact line.
     <html lang="en" suppressHydrationWarning>
       <body>
+        <Script src="/runtime-config.js" strategy="beforeInteractive" />
         <ThemeProvider>
           <AnalyticsLifecycle />
           <CompareProvider>{children}</CompareProvider>

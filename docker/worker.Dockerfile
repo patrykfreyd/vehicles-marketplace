@@ -5,13 +5,16 @@
 # ts-node runtime model as docker/api.Dockerfile — see there for why.
 FROM node:22-alpine AS base
 WORKDIR /repo
-RUN corepack enable
+RUN apk add --no-cache openssl && corepack enable
 
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml turbo.json ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
+RUN pnpm fetch
+COPY turbo.json ./
 COPY apps ./apps
 COPY packages ./packages
 COPY prisma ./prisma
-RUN pnpm install --frozen-lockfile
+COPY prisma.config.ts ./
+RUN pnpm install --offline --frozen-lockfile
 
 FROM base AS dev
 ENV NODE_ENV=development

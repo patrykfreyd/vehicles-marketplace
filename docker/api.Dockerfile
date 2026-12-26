@@ -12,18 +12,21 @@
 #                environment (see plans/02-environments-infrastructure.md §2)
 FROM node:22-alpine AS base
 WORKDIR /repo
-RUN corepack enable
+RUN apk add --no-cache openssl && corepack enable
 
 # Whole-workspace install: pnpm's workspace resolution needs every
 # apps/*/package.json and packages/*/package.json present to match
 # pnpm-lock.yaml, and internal packages are consumed as raw TS source (no
-# per-package dist/ to selectively copy instead). Build-cache layering
-# beyond this is Plan 35's job (CI/CD), not this plan's.
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml turbo.json ./
+# per-package dist/ to selectively copy instead). Fetch dependencies in a
+# lockfile-keyed layer so source edits can reuse the registry downloads.
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
+RUN pnpm fetch
+COPY turbo.json ./
 COPY apps ./apps
 COPY packages ./packages
 COPY prisma ./prisma
-RUN pnpm install --frozen-lockfile
+COPY prisma.config.ts ./
+RUN pnpm install --offline --frozen-lockfile
 
 FROM base AS dev
 ENV NODE_ENV=development

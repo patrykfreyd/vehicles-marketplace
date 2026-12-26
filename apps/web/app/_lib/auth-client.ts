@@ -11,11 +11,7 @@
  * cookie jar already does the work `expoClient` does by hand on RN.
  */
 import { createAuthClient } from 'better-auth/react';
-
-// Next.js inlines NEXT_PUBLIC_* at build time; falls back to the Local API
-// port so `pnpm dev` works even before .env.local is copied from the
-// example (see .env.example's comment on this variable).
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+import { API_URL } from './api-origin';
 
 export const authClient = createAuthClient({
   baseURL: API_URL,

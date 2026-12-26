@@ -1,0 +1,20 @@
+# Layer after docker-compose.test.yml or docker-compose.production.yml.
+# Registry deployments pull the three application images built by CI.
+services:
+  web:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}/web:${IMAGE_TAG:?Set IMAGE_TAG}
+    environment:
+      NODE_ENV: production
+
+  api:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}/api:${IMAGE_TAG:?Set IMAGE_TAG}
+    environment:
+      NODE_ENV: production
+
+  worker:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}/worker:${IMAGE_TAG:?Set IMAGE_TAG}
+    environment:
+      NODE_ENV: production

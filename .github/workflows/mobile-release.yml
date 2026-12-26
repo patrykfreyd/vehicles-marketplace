@@ -1,0 +1,70 @@
+name: Mobile EAS release
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        required: true
+        type: choice
+        options: [all, android, ios]
+      submit:
+        description: Build for the stores and submit (otherwise build an internal preview)
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: mobile
+    concurrency:
+      group: mobile-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Validate Expo credentials
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [[ -z "$EXPO_TOKEN" ]]; then
+            echo 'Provision the Expo project and configure EXPO_TOKEN in the mobile environment first.' >&2
+            exit 1
+          fi
+
+      - name: Setup Expo EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: 28.5.0
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and optionally submit the exact build
+        working-directory: apps/mobile
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          SUBMIT: ${{ inputs.submit }}
+        run: |
+          [[ "$PLATFORM" =~ ^(all|android|ios)$ ]]
+          if [[ "$SUBMIT" == true ]]; then
+            eas build --platform "$PLATFORM" --profile production --non-interactive --wait --auto-submit
+          else
+            eas build --platform "$PLATFORM" --profile preview --non-interactive --wait
+          fi

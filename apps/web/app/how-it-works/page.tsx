@@ -1,11 +1,15 @@
 import { LandingPage } from '../_components/landing-page';
 import { publicMetadata } from '../_lib/public-pages';
 
-export const metadata = publicMetadata(
-  'How it works',
-  'Explore buying, selling and car research on Vehicles Marketplace.',
-  '/how-it-works',
-);
+export const dynamic = 'force-dynamic';
+
+export function generateMetadata() {
+  return publicMetadata(
+    'How it works',
+    'Explore buying, selling and car research on Vehicles Marketplace.',
+    '/how-it-works',
+  );
+}
 
 export default function HowItWorksPage() {
   return (
