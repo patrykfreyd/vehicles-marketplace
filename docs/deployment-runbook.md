@@ -260,9 +260,8 @@ is validated. When ready, provision Production using §2 with these changes:
    depends on the repository visibility and account plan. Required reviewers
    for private repositories require an eligible GitHub Enterprise plan.
 
-Before the first real Production deploy, also read Plan 36 (Backup &
-Disaster Recovery) — this plan only reserves `/data/backups` as a local
-staging directory (§4); the off-site sync job itself is Plan 36's.
+Before taking Production traffic, configure [nightly local backups and
+restore drills](restore-runbook.md) on the host.
 
 ### 3.1 Promote a release
 
@@ -299,13 +298,11 @@ any obvious, recoverable way:
 ├── uploads/       # StorageService local files: listings/<id>/{original,large,medium,thumbnail}
 │                  # (mounted into both `api` and `worker`, since the worker
 │                  #  does the image-processing writes — Plan 12)
-├── backups/       # local staging before off-site sync (Plan 36 owns the sync job)
+├── backups/       # local encrypted restic repository and temporary database dump
 └── catalogue/     # working directory for catalogue import runs, if needed on-host
 ```
 
-`backups/` and `catalogue/` aren't bind-mounted into any service by this
-plan — they're reserved directories that Plan 36 (backups) and Plan 09
-(catalogue import tooling) will wire up when they land.
+The host runs backups independently of the application containers.
 
 ## 5. Server sizing
 
