@@ -1,6 +1,10 @@
 # Plan 36 — Backup & Disaster Recovery
 
-Status: Draft
+Status: Local implementation and synthetic drill complete. Production setup
+and System admin sign-off pending. The [runbook](../docs/restore-runbook.md)
+supersedes the provider, monitoring and storage proposals below. Local
+encrypted storage only for now, System admin owns quarterly drills, 7/4/6
+retention confirmed. The existing OpenAI API key is for AI features only.
 Depends on: Plan 02 (`/data` layout, `/data/backups` staging directory
 already reserved), Plan 06 (the Postgres database this backs up), Plan 12
 (`/data/uploads` this backs up)
