@@ -6,5 +6,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     setupFiles: ['./vitest.setup.ts'],
+    // Integration tests initialize Nest and connect to shared CI services.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

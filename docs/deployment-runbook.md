@@ -1,28 +1,27 @@
 # Deployment Runbook
 
-Manual promotion steps for Local → Test → Production, per
+Local development and automated promotion through Test → Production, per
 [`plans/02-environments-infrastructure.md`](../plans/02-environments-infrastructure.md).
-Automating this via GitHub Actions is Plan 35's job — this document is the
-manual version it will eventually replace.
+GitHub Actions implements the deployment pipeline in
+[`plans/35-cicd-deployment-pipeline.md`](../plans/35-cicd-deployment-pipeline.md).
 
 ## Current status
 
 - **Local**: fully usable now (§1 below).
-- **Test**: not provisioned yet. Provisioning is deferred until Plan 05/06
-  land something worth deploying (a real API + database to validate
-  against) — see §2.
-- **Production**: not provisioned yet, and deliberately deferred further
-  than Test — the decision (2026-09) is to provision Production only once
-  every plan in [`plans/00-dev-plans-index.md`](../plans/00-dev-plans-index.md)
-  is implemented, not just "shortly before launch" as originally proposed.
+- **Test**: the first hosted development environment. Provision it and
+  configure GitHub using §2 before enabling routine deployments.
+- **Production**: provisioning and approval setup are deferred until every
+  development plan is implemented and validated on Test. The sole required
+  reviewer will be the repository owner.
   See §3.
+- **Mobile**: the EAS workflow is ready for project and store onboarding
+  when development moves to mobile distribution. See §8.
 - **VPS provider**: [OVH](https://www.ovhcloud.com/), VPS-2 tier, for both
   Test and Production when the time comes. Every command below is plain
   Ubuntu + Docker and works unchanged on any provider if that ever changes.
-- **Domain**: `example.co.uk` is a placeholder throughout this repo
-  (Caddyfiles, this document). Replace every occurrence with the real
-  domain when one is chosen — search the repo for `example.co.uk` to find
-  them all.
+- **Domain**: set each host's public HTTPS `APP_URL` and `API_URL` in its
+  `.env`. Caddy, web client configuration and canonical URLs use these
+  host-specific values at runtime.
 
 ## 1. Local
 
@@ -88,41 +87,49 @@ Bring everything down with `docker compose -f docker-compose.yml -f docker-compo
 
 ## 2. Test
 
-**Not provisioned yet.** These are the steps to follow once it's time —
-i.e. once Plan 05 (Backend API Foundation) and Plan 06 (Database Schema &
-Migrations Baseline) have landed something real to deploy.
+Test is the hosted development environment (`APP_ENV=test`). All three
+application images are built on GitHub and tagged with the full commit SHA.
+The images target `linux/amd64`, matching the planned VPS. Provision this
+server first and leave Production and mobile onboarding for later.
 
 ### 2.1 Provision the server
 
 1. Create an OVH VPS-2 instance, Ubuntu Server (latest LTS).
 2. Point `test.<domain>` and `api.test.<domain>` DNS records at its IP.
-3. SSH in and install Docker Engine + the Compose plugin
+3. SSH in and install Docker Engine + the Compose plugin (v2.24.4 or newer)
    ([official install steps](https://docs.docker.com/engine/install/ubuntu/)).
-4. Create the persistent data directories (§4):
+   Install `curl`, `jq` and `util-linux` on the host as well.
+4. Create a dedicated SSH deployment user (the commands below use `deploy`),
+   grant it Docker access and create the persistent data and release directories (§4):
 
    ```sh
+   sudo adduser --disabled-password --gecos '' deploy
+   sudo usermod -aG docker deploy
    sudo mkdir -p /data/postgres /data/uploads /data/backups /data/catalogue
+   sudo install -d -o deploy -g deploy -m 750 /opt/vehicles-marketplace /opt/vehicles-marketplace/releases
    ```
 
-5. Clone the repo into a deployment directory, e.g. `/opt/vehicles-marketplace`:
-
-   ```sh
-   git clone <repo-url> /opt/vehicles-marketplace
-   cd /opt/vehicles-marketplace
-   ```
-
-6. Create `.env` in that directory (**not** `.env.local` — see
+5. Create `/opt/vehicles-marketplace/.env` as the deployment user (mode `600` — see
    [`.env.example`](../.env.example)) with Test's real values:
-   `APP_ENV=test`, its own `AUTH_SECRET`, its own database credentials,
+   `APP_ENV=test`, `NODE_ENV=production`, its own `AUTH_SECRET` and database credentials,
+   `APP_URL=https://test.<domain>`, `API_URL=https://api.test.<domain>`,
+   `PUBLIC_UPLOAD_URL=https://api.test.<domain>/uploads`, `UPLOAD_ROOT=/data/uploads`,
+   non-empty `SWAGGER_USER`/`SWAGGER_PASSWORD`,
    `DATABASE_URL`/`REDIS_URL` pointed at the `postgres`/`redis` service
    names, and Test/sandbox values for `SMTP_*`/`AI_API_KEY`/`DVLA_API_KEY`
    where the providers that own those keys (Plans 07, 24, 14, 10) support a
-   sandbox mode (§2.1a below covers `SMTP_*`/Google specifically). This file
-   is never committed — deploying it securely via CI is Plan 35's job; for
-   now, create/edit it by hand over SSH.
-7. Replace the placeholder domain in
-   [`docker/Caddyfile.test`](../docker/Caddyfile.test) with the real one, if
-   it wasn't already updated repo-wide.
+   sandbox mode (§2.1a below covers `SMTP_*`/Google specifically). Create and
+   edit this file directly on the VPS. GitHub Actions uploads release
+   configuration and references the existing server file.
+6. Authorize a dedicated SSH key for the deployment user. Record the host's
+   SSH public host key in known_hosts format for GitHub. Verify its fingerprint
+   from the server console before trusting it. Allow inbound HTTPS/HTTP and SSH.
+
+The server needs no source checkout or long-lived registry token. The workflow
+uploads the selected commit's Compose files and Caddyfile into
+`/opt/vehicles-marketplace/releases/<sha>`, uses the Actions `GITHUB_TOKEN` for
+GHCR pulls during deployment and keeps the Compose project name fixed at
+`vehicles-marketplace` so releases reuse the same services and data.
 
 ### 2.1a Email (SMTP) and Google OAuth setup (Plan 07)
 
@@ -174,15 +181,50 @@ provider), so nothing is blocked on this. Steps for when a real key exists:
    switches from the fake client to `DvlaHttpClient` automatically as soon
    as `DVLA_API_KEY` is non-empty.
 
-### 2.2 Deploy
+### 2.2 Configure GitHub
 
-```sh
-cd /opt/vehicles-marketplace
-git pull
-docker compose --env-file .env -f docker-compose.yml -f docker-compose.test.yml build
-docker compose --env-file .env -f docker-compose.yml -f docker-compose.test.yml up -d
-docker compose --env-file .env -f docker-compose.yml -f docker-compose.test.yml run --rm api pnpm db:migrate:deploy
-```
+In the repository's **Settings → Environments**, create `test`. Restrict its
+deployment branches to `main` and leave approval disabled for continuous
+development. For private repositories, environment secrets require a supported
+GitHub plan. See [environment availability](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+
+| Type                 | Name              | Value                                  |
+| -------------------- | ----------------- | -------------------------------------- |
+| Environment variable | `DEPLOY_HOST`     | VPS hostname or IPv4 address           |
+| Environment variable | `DEPLOY_USER`     | SSH deployment user, e.g. `deploy`     |
+| Environment secret   | `SSH_PRIVATE_KEY` | Private half of the dedicated SSH key  |
+| Environment secret   | `SSH_KNOWN_HOSTS` | Verified known_hosts entry for the VPS |
+
+Use these environment-specific names for Production later as well. The default
+GitHub token publishes the GHCR packages and reads them during deployment.
+The package names are `ghcr.io/<owner>/<repo>/web`, `/api` and `/worker`.
+Keep repository Actions access enabled for all three packages and retain
+previous SHA-tagged versions for rollback.
+
+In **Settings → Rules → Rulesets** (or branch protection rules), protect
+`main`, require pull requests and require the `CI / ci` status check (select
+the `ci` job reported by the CI workflow after its first run). Apply the rule
+to the repository owner too. Set required PR approvals to zero while working
+alone. The PR job runs the install, lint, typecheck, build, database migration,
+application tests, generated-client check, workflow lint and deployment gate tests.
+See [GitHub's required status checks documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
+### 2.3 Deploy and monitor
+
+Merge a PR into `main`. The CI workflow builds the web, API and worker
+images once, pushes the full SHA tags to GHCR and invokes the Test deployment.
+A rerun reuses already-published SHA tags. The deployment steps are:
+
+1. Pull the three requested images and start healthy Postgres and Redis.
+2. Run `pnpm db:migrate:deploy` in a one-off container from the new API image.
+   A migration failure stops deployment before replacement app services start.
+3. Start web, API, worker and Caddy using the pulled images.
+4. Poll the public `API_URL/api/v1/health` until it returns a healthy JSON
+   response. Confirm all three app containers are running the chosen tag.
+
+An unhealthy deployment fails the Actions run. Enable GitHub Actions failure
+notifications for this repository so failures reach the owner. The server's
+`/opt/vehicles-marketplace/current-sha` records the last healthy deployment.
 
 The migration runs as a one-off `api` container rather than from the bare
 host: `postgres` isn't published to the host on Test/Production (no
@@ -192,38 +234,56 @@ repo, `pnpm`, and this host's `.env` (via `env_file`) available. Never run
 `db:migrate:dev` here — it's Local-only (§1).
 
 Caddy provisions its own HTTPS certificate automatically once DNS points at
-the server — nothing else to configure for TLS.
-
-### 2.3 Redeploy (routine updates)
-
-Same three commands as §2.2 (`git pull`, `build`, `up -d`), plus the
-`db:migrate:deploy` one-off run whenever the pulled commit includes new
-migrations.
+the server. Re-run a failed CI workflow after resolving its failure. Routine
+redeployments flow through `main`. Keep migrations compatible with the
+previous release's running code during the migration and restart window.
 
 ## 3. Production
 
-**Not provisioned yet — deferred until every dev plan is implemented and
-validated on Test** (see "Current status" above). When that time comes, the
-steps are identical to §2, with three differences:
+Production provisioning is deferred while the hosted development environment
+is validated. When ready, provision Production using §2 with these changes:
 
-1. Use `docker-compose.production.yml` instead of `docker-compose.test.yml`
-   in every command.
-2. Point `<domain>`/`api.<domain>` DNS at the Production server (a
+1. Point `<domain>`/`api.<domain>` DNS at the Production server (a
    **separate** OVH VPS-2 instance — see §5 on server sizing — from Test),
-   and update [`docker/Caddyfile.production`](../docker/Caddyfile.production)
-   if the placeholder domain hasn't already been replaced repo-wide.
-3. `.env` on this host gets Production's own strong secrets and live
+   set `APP_ENV=production`, and set its HTTPS `APP_URL` and `API_URL`.
+2. `.env` on this host gets Production's own strong secrets and live
    provider credentials (real email, real AI key, real DVLA key) — never
    copy Test's or Local's values here, and never point this environment's
    `DATABASE_URL`/`REDIS_URL`/`UPLOAD_ROOT` at Test's or Local's data.
+3. Create the GitHub `production` environment with its own SSH variables and
+   secrets (same names as §2.2). Restrict deployment branches to `main`.
+   Under **Required reviewers**, add the repository owner (`patrykfreyd`).
+   Leave **Prevent self-review** disabled while there is only one reviewer
+   and disable administrator bypass of protection rules. After verifying the
+   approval rule, set the environment variable `PRODUCTION_DEPLOY_ENABLED=true`.
+   GitHub's [environment protection availability](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#required-reviewers)
+   depends on the repository visibility and account plan. Required reviewers
+   for private repositories require an eligible GitHub Enterprise plan.
 
 Before the first real Production deploy, also read Plan 36 (Backup &
 Disaster Recovery) — this plan only reserves `/data/backups` as a local
 staging directory (§4); the off-site sync job itself is Plan 36's.
 
-Production deploys should promote the exact commit/image that already
-passed on Test, not an independently rebuilt one — see §2 of
-[`plans/02-environments-infrastructure.md`](../plans/02-environments-infrastructure.md).
+### 3.1 Promote a release
+
+In **Actions → Promote Production → Run workflow**, select `main` and enter
+the full commit SHA from a successful Test CI run. The workflow verifies the
+successful Test deployment, then waits for approval on the `production`
+environment. Review and approve the deployment in GitHub Actions. It pulls
+the same SHA-tagged images, runs migrations and performs the health gate.
+
+### 3.2 Roll back Test or Production
+
+Select a previous known-good full SHA from the successful deployment history.
+In **Actions → Rollback deployment → Run workflow**, select `main`, choose
+`test` or `production` and enter that SHA. Production rollback uses the same
+reviewer gate. The workflow pulls the previous tagged images and release
+configuration, restarts services and checks health. Migrations are skipped
+on rollback, so the previous release must be compatible with the current
+database schema. Any schema recovery requires a separate manual procedure.
+
+The same Compose project and `/data` directories remain in use. The accepted
+V1 deployment downtime is the brief container restart window.
 
 ## 4. Data layout
 
@@ -297,3 +357,32 @@ do not authenticate against the live providers.
   removing/anonymizing personally identifiable information first.
 - Never hand-edit the Production database schema outside a Prisma
   migration, except genuine emergency recovery.
+
+## 8. Mobile EAS Build and Submit
+
+Mobile onboarding is deferred while Test web/API development is the priority.
+When ready:
+
+1. Create the Expo project and link `apps/mobile` using `eas init` from that
+   directory. Commit the project ID, final iOS bundle identifier and Android
+   package name in `app.json`, together with the release version.
+2. Provision the Apple Developer and Google Play developer accounts and
+   create the corresponding store app records. Configure build signing and
+   submission credentials with EAS. Populate `ascAppId` in the iOS submit
+   profile if needed, and complete the Google Play first-upload prerequisite.
+3. Configure `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_EAS_PROJECT_ID` in the
+   EAS `preview` and `production` environments. Preview builds use the Test
+   API URL, store builds use the Production API URL.
+4. Run an interactive EAS build for each target platform from `apps/mobile`
+   to finish account-specific setup. See [Expo's CI prerequisites](https://docs.expo.dev/build/building-on-ci/)
+   and [submission setup](https://docs.expo.dev/submit/eas-json/).
+5. Create a GitHub `mobile` environment with the `EXPO_TOKEN` secret for the
+   Expo account. Keep store credentials in EAS.
+
+Use **Actions → Mobile EAS release → Run workflow** and choose `android`,
+`ios` or `all`. With `submit` disabled, the workflow builds an internal
+preview using `apps/mobile/eas.json`. Enable `submit` when the store accounts
+are ready. EAS builds using the Production profile and automatically submits
+the resulting binaries. Android submission creates a draft in the production
+track and iOS submission uploads the build to App Store Connect. Complete the
+store review and release steps in their respective consoles.

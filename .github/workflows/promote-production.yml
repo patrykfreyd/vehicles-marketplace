@@ -1,0 +1,56 @@
+name: Promote Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit SHA from a successful Test deployment
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify-test:
+    name: Verify Test passed
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Verify the SHA passed CI and Test deployment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          runs=$(gh api --method GET --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f branch=main -f event=push -f head_sha="$SHA" -f status=success --jq '.workflow_runs[].id')
+          for run in $runs; do
+            conclusion=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+              --jq '.jobs[] | select(.name == "Deploy Test / Deploy") | .conclusion')
+            if [[ "$conclusion" == success ]]; then
+              echo "Test passed in workflow run $run for $SHA"
+              exit 0
+            fi
+          done
+          echo "No successful Test deployment found for $SHA" >&2
+          exit 1
+
+  production:
+    name: Deploy Production
+    needs: verify-test
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      environment: production
+      sha: ${{ inputs.sha }}
+      mode: deploy
+    secrets: inherit

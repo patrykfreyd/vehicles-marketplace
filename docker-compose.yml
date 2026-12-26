@@ -15,13 +15,6 @@ services:
     build:
       context: .
       dockerfile: docker/web.Dockerfile
-      args:
-        # See docker/web.Dockerfile's comment — Next.js needs this at build
-        # time, not just runtime, so it can't come from `environment:`/
-        # `env_file:` alone. Read from whatever --env-file the `docker
-        # compose` invocation was given (Plan 07).
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
-        APP_URL: ${APP_URL:-http://localhost:3000}
     restart: unless-stopped
     depends_on:
       - api
@@ -62,14 +55,28 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - /data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   caddy:
     image: caddy
     restart: unless-stopped
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      API_URL: ${API_URL:-http://localhost:3001}
+      API_PORT: ${PORT:-3001}
     ports:
       - '80:80'
       - '443:443'

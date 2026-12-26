@@ -10,7 +10,7 @@
   },
   "description": "Generated TS client for web + mobile — see plans/05-backend-api-foundation.md §7.",
   "scripts": {
-    "generate:api-client": "openapi-typescript ../../apps/api/openapi.json -o src/generated/schema.d.ts",
+    "generate:api-client": "openapi-typescript ../../apps/api/openapi.json -o src/generated/schema.d.ts && prettier --write src/generated/schema.d.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

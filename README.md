@@ -61,6 +61,12 @@ pnpm dev
 docker compose --env-file .env.local -f docker-compose.yml -f docker-compose.local.yml up -d
 ```
 
+GitHub Actions checks pull requests and publishes SHA-tagged web, API and
+worker images on merges to `main`. Test is deployed automatically after its
+VPS and environment credentials are configured. Production promotion,
+rollback and the separate mobile EAS workflow are documented in the
+[deployment runbook](docs/deployment-runbook.md).
+
 **`APP_ENV` vs `NODE_ENV`**: `APP_ENV` (`local` | `test` | `production`) is
 this project's own environment discriminator — application code should
 branch on this, never on `NODE_ENV` alone. `NODE_ENV` controls

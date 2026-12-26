@@ -1,6 +1,6 @@
 # Plan 35 — CI/CD & Deployment Pipeline
 
-Status: Draft
+Status: Implemented in repository; hosted deployment and store validation pending provisioning
 Depends on: Plan 01 (Turborepo build scripts, the minimal PR check this
 plan extends), Plan 02 (environments, Docker Compose files, the manual
 runbook this plan automates), Plan 05 (`/health` endpoint used as the
@@ -39,7 +39,7 @@ redeploying a previous known-good tag, not reverting code and rebuilding.
 |---|---|---|
 | Container registry | **GitHub Container Registry (GHCR)** | Free/cheap, no separate account or provider to manage, integrates directly with the GitHub Actions workflow already building the images — consistent with keeping fixed infrastructure cost near zero |
 | Image tagging | **Immutable tags = commit SHA** — never `latest`, never rebuilt for Production | This is the literal mechanism behind "same artifact promoted": Test and Production both `docker compose pull` the identical SHA-tagged image; Production never triggers its own build |
-| Production approval gate | **GitHub Environments' built-in protection rules** (required reviewer on the `production` environment), not a custom-built approval system | GitHub already provides exactly this mechanism for free — building a bespoke approval workflow would be solving an already-solved problem |
+| Production approval gate | **GitHub Environments' built-in protection rules** (required reviewer on the `production` environment), not a custom-built approval system | Native approval is available for eligible repositories and account plans; configure it during Production provisioning |
 | Secrets split | GitHub Actions secrets hold only **deploy access** (SSH key, registry credentials) — the application's real runtime secrets (DB password, API keys, per Plan 02's `.env` contract) live **only** on the target server, never duplicated into GitHub | Minimizes what has to be kept in sync across two secret stores; the pipeline's job is "pull this image and restart the service," not "know the database password" |
 | Downtime | **A brief restart-window downtime is an accepted V1 trade-off** — no blue-green/zero-downtime deployment | Matches the stack doc's "boring infra" philosophy; blue-green deployment is real, justified future work (Plan 02 §36's scaling path) once uptime requirements actually demand it, not a default to build against day one |
 | Rollback | **Redeploy the previous known-good SHA's images** — a `workflow_dispatch` input taking a target SHA, not a git revert-and-rebuild | Cheap and immediate precisely because images are already immutably tagged and sitting in GHCR — rollback is "pull an older tag," not "wait for a new build" |
@@ -55,16 +55,18 @@ Pull Request
 Merge to main
   → build Docker images (web, api, worker) tagged with the commit SHA
   → push to GHCR
-  → SSH to Test host: docker compose pull && docker compose up -d
+  → SSH to Test host: pull SHA-tagged images and start database/cache
   → run `db:migrate:deploy` against Test's database
+  → start replacement application services via Docker Compose
   → call Test's /health endpoint — fail the workflow if unhealthy
   → (Test is now running the new build automatically)
 
 Manual production promotion (workflow_dispatch, gated by GitHub
 Environment protection — a human approves in the GitHub UI)
   → deploys the SAME SHA-tagged images already validated on Test
+  → SSH to Production host: pull SHA-tagged images and start database/cache
   → run `db:migrate:deploy` against Production's database
-  → SSH to Production host: docker compose pull && docker compose up -d
+  → start replacement application services via Docker Compose
   → call Production's /health endpoint — fail (and alert) if unhealthy
 
 Rollback (workflow_dispatch, target: a previous SHA)
@@ -111,12 +113,16 @@ EAS Build (triggered manually or on a release tag)
 - [ ] `pnpm lint`/`typecheck`/`build`/`test` remain green for the
       workflow-authoring changes themselves (linted YAML, etc.).
 
-## 8. Open questions for you
+## 8. Confirmed decisions
 
-1. Who should be the required reviewer(s) on the Production GitHub
-   Environment — just you, or others on the team as it grows?
-2. Do you already have Apple Developer / Google Play developer accounts
-   set up, or does provisioning those need tracking as a prerequisite
-   task before the mobile pipeline in §5 can actually submit builds?
-3. Confirm accepting brief restart-window downtime on deploy for V1
-   rather than investing in zero-downtime deployment now.
+1. The repository owner is the sole required Production reviewer. Deploy
+   Test first as the hosted development environment and configure Production later.
+2. Apple Developer and Google Play developer accounts will be provisioned
+   later. The manual EAS workflow and internal preview/production profiles
+   are ready for onboarding.
+3. Brief restart-window downtime is accepted for V1.
+
+Provisioning instructions, GitHub protection rules, deployment secrets,
+rollback and the deferred mobile prerequisites are in
+[`docs/deployment-runbook.md`](../docs/deployment-runbook.md). Live acceptance
+checks in §7 require the configured environments and actual workflow runs.

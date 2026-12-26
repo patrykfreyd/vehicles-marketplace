@@ -1,0 +1,88 @@
+name: Deploy registry images
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      sha:
+        required: true
+        type: string
+      mode:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - name: Validate target
+        env:
+          TARGET_ENV: ${{ inputs.environment }}
+          SHA: ${{ inputs.sha }}
+          MODE: ${{ inputs.mode }}
+          PRODUCTION_DEPLOY_ENABLED: ${{ vars.PRODUCTION_DEPLOY_ENABLED }}
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          [[ "$TARGET_ENV" =~ ^(test|production)$ ]]
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$MODE" =~ ^(deploy|rollback)$ ]]
+          if [[ "$TARGET_ENV" == production && "$PRODUCTION_DEPLOY_ENABLED" != true ]]; then
+            echo 'Enable production only after configuring the required reviewer in GitHub.' >&2
+            exit 1
+          fi
+
+      - name: Checkout release configuration
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+
+      - name: Upload and deploy release over SSH
+        env:
+          SHA: ${{ inputs.sha }}
+          TARGET_ENV: ${{ inputs.environment }}
+          MODE: ${{ inputs.mode }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.repository_owner }}
+        run: |
+          if [[ -z "$SSH_PRIVATE_KEY" || -z "$SSH_KNOWN_HOSTS" || -z "$DEPLOY_HOST" || -z "$DEPLOY_USER" ]]; then
+            echo 'Configure DEPLOY_HOST, DEPLOY_USER, SSH_PRIVATE_KEY and SSH_KNOWN_HOSTS for this environment.' >&2
+            exit 1
+          fi
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]]
+          [[ "$(git rev-parse HEAD)" == "$SHA" ]]
+
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh_cmd=(ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 "$DEPLOY_USER@$DEPLOY_HOST")
+          release="/opt/vehicles-marketplace/releases/$SHA"
+          image_prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+          "${ssh_cmd[@]}" "mkdir -p '$release'"
+          git archive --format=tar HEAD docker-compose.yml "docker-compose.$TARGET_ENV.yml" docker-compose.registry.yml "docker/Caddyfile.$TARGET_ENV" docker/deploy.sh |
+            "${ssh_cmd[@]}" "tar -xf - -C '$release'"
+          printf '%s' "$GHCR_TOKEN" |
+            "${ssh_cmd[@]}" "bash '$release/docker/deploy.sh' '$TARGET_ENV' '$SHA' '$image_prefix' '$MODE' '$REGISTRY_USER'"

@@ -10,7 +10,8 @@
  * matching the API's own `enableCors({ credentials: true })`.
  */
 import { createApiClient } from '@vehicles-marketplace/api-client';
+import { API_URL } from './api-origin';
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+export { API_URL };
 
 export const apiClient = createApiClient({ baseUrl: API_URL, credentials: 'include' });

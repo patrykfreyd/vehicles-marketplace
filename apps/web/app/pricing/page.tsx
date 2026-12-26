@@ -2,7 +2,11 @@ import { LandingPage } from '../_components/landing-page';
 import { publicMetadata } from '../_lib/public-pages';
 import { PricingCatalogue } from './pricing-catalogue';
 
-export const metadata = publicMetadata('Pricing', 'Marketplace pricing for sellers.', '/pricing');
+export const dynamic = 'force-dynamic';
+
+export function generateMetadata() {
+  return publicMetadata('Pricing', 'Marketplace pricing for sellers.', '/pricing');
+}
 
 export default function PricingPage() {
   return (

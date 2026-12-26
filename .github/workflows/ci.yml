@@ -5,10 +5,17 @@ on:
   push:
     branches: [main]
 
-# Minimal PR check: install, lint, typecheck, build, test. The full
-# build → test → production pipeline is Plan 35 (CI/CD & Deployment
-# Pipeline) — this just catches breakage immediately.
-#
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
 # postgres/redis: Plan 05 (Backend API Foundation) is the first plan whose
 # tests need real infra — apps/worker's WorkerModule/BullMQ tests skip
 # gracefully when DATABASE_URL/REDIS_URL aren't set (see
@@ -47,11 +54,18 @@ jobs:
       API_URL: http://localhost:3001
       DATABASE_URL: postgresql://user:pass@localhost:5432/marketplace
       REDIS_URL: redis://localhost:6379
+      AUTH_SECRET: ci-only-auth-secret-for-ephemeral-tests
       SWAGGER_USER: ci
       SWAGGER_PASSWORD: ci
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Validate GitHub Actions workflows
+        uses: docker://rhysd/actionlint:1.7.7
+
+      - name: Test deployment failure and rollback gates
+        run: bash docker/deploy.test.sh
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -74,10 +88,84 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Apply migrations to CI database
+        run: pnpm db:migrate:deploy
+
       - name: Test
-        run: pnpm test
+        # API and worker integration tests share this database and cache.
+        run: pnpm test --concurrency=1 -- --maxWorkers=2
 
       - name: Verify generated API client is up to date
         run: |
           pnpm generate:api-client
           git diff --exit-code -- packages/api-client/src/generated
+
+  images:
+    name: Publish ${{ matrix.service }} image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [web, api, worker]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check immutable SHA tag
+        id: image
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/$SERVICE:$GITHUB_SHA"
+          echo "tag=$image" >> "$GITHUB_OUTPUT"
+          if result=$(docker buildx imagetools inspect "$image" 2>&1); then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Reusing existing image $image"
+          elif grep -qiE 'manifest unknown|name unknown|not found' <<< "$result"; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$result" >&2
+            exit 1
+          fi
+
+      - name: Build and publish image
+        if: steps.image.outputs.exists == 'false'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/${{ matrix.service }}.Dockerfile
+          target: production
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  test-deploy:
+    name: Deploy Test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: images
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      environment: test
+      sha: ${{ github.sha }}
+      mode: deploy
+    secrets: inherit
